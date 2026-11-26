@@ -1,0 +1,21 @@
+# Local secrets and runtime credentials
+.env
+.env.local
+infra/.db-password
+infra/.workbench-password
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Frontend / Node
+node_modules/
+dist/
+.next/
+
+# Editor / OS
+.DS_Store
+Thumbs.db

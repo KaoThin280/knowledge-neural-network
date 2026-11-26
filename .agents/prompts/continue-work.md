@@ -1,0 +1,2 @@
+Dùng skill `resume-task` (`.agents/skills/resume-task/SKILL.md`) để tiếp tục `<task-id>` từ `docs/development/handoffs/<task-id>.md`.
+Đối chiếu checkpoint với trạng thái file và Docker/PostgreSQL thực tế trước khi chạy lại side effect, hoàn thiện các bước còn thiếu, chạy kiểm thử xác minh, cập nhật `CURRENT_STATE.md` + `CHANGELOG.md`, đóng checkpoint và báo cáo ngắn gọn bằng tiếng Việt kèm hướng dẫn kiểm thử.

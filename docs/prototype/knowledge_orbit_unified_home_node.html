@@ -1,0 +1,1296 @@
+<!doctype html>
+
+<!DOCTYPE html>
+
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Knowledge Orbit — Đồ thị tri thức 2D / Hyperbolic 3D</title>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#08101b;--panel:#101a2b;--panel2:#0c1524;--border:#25334c;--text:#edf3ff;--muted:#93a3bf;
+  --accent:#7ea9ff;--soft:#16243a;--soft2:#1b2b45;--success:#72d9ba;--warn:#f2c77a;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #bcd2ff;outline-offset:2px}
+.app{display:grid;grid-template-rows:64px minmax(0,1fr);grid-template-columns:280px minmax(0,1fr) 380px;height:100dvh;min-height:700px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 16px;background:#0d1523;border-bottom:1px solid var(--border)}
+.logo{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#86c8ff,#776fff);color:#08111e;font-size:22px;font-weight:800}
+.brand{font-size:18px;font-weight:800;letter-spacing:-.4px}.brand span{color:#a9beff}
+.head-note{font-size:12px;color:var(--muted)}
+.head-end{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #31445f;background:#17233a;color:#eff5ff;border-radius:10px;padding:8px 12px}
+.btn:hover{background:#20314e}
+.btn.primary{background:#2e478d;border-color:#6e8be0}
+.btn.ghost{background:#121d31}
+.btn.small{padding:6px 10px;font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#1d2a43;border:1px solid #334660;padding:4px 9px;font-size:11px;color:#d3def3}
+.panel{background:var(--panel);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.left{border-right:1px solid var(--border)}
+.right{border-left:1px solid var(--border)}
+.panelHead{padding:16px 16px 12px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#101b2d,#0e1829)}
+.label{font-size:10px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;color:#93a7c6;margin:0 0 8px}
+.input,.textarea,.select{width:100%;border:1px solid #334863;background:#141f33;color:var(--text);padding:10px 12px;border-radius:10px}
+.textarea{min-height:96px;resize:vertical}
+.smallInput{padding:8px 10px;font-size:13px}
+.panelBody{padding:14px 14px 18px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:14px}
+.section{background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:12px}
+.fixedList{max-height:280px;overflow:auto;padding-right:3px}
+.fixedList.tall{max-height:370px}
+.entry{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:#eaf0ff;padding:9px 10px;border-radius:10px}
+.entry:hover{background:#1f304e}
+.entry.on{background:#263859}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.tiny{font-size:11px;color:var(--muted)}
+.muted{color:var(--muted)}
+.viewport{position:relative;overflow:hidden;background:radial-gradient(ellipse at 46% 43%,#16263d 0%,#0c1525 50%,#07101a 92%)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.float{position:absolute;z-index:2;pointer-events:none}
+.topBar{top:16px;left:16px;right:16px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.bottomBar{left:16px;right:16px;bottom:16px;display:flex;justify-content:space-between;gap:12px;align-items:flex-end}
+.legend{max-width:420px;background:#0d1829e5;border:1px solid #2b3c57;color:#b4c3db;border-radius:12px;padding:10px 12px;font-size:12px}
+.controls{display:flex;gap:8px;pointer-events:auto}
+.right h2{margin:2px 0 6px;font-size:25px;letter-spacing:-.6px}
+.brief{margin:8px 0 0;color:#c4d1e6}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat{background:#152238;border:1px solid #2b3d59;border-radius:12px;padding:11px}
+.stat b{display:block;font-size:22px;line-height:1.1;margin-bottom:4px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.linkRow{display:flex;align-items:center;gap:9px;padding:8px 8px;border-radius:10px}
+.linkRow:hover{background:#19283f}
+.linkRow .name{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.linkRow .name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linkRow .actions{display:flex;gap:6px;align-items:center;flex:none}
+.pill{display:inline-flex;border-radius:999px;background:#22324b;border:1px solid #3a4e6c;color:#d6e0f5;padding:4px 9px;font-size:11px}
+.notice{background:#16263d;border:1px solid #314666;color:#bed0e8;border-radius:12px;padding:10px 12px;font-size:12px}
+.hr{height:1px;background:var(--border);margin:2px 0}
+.row{display:flex;gap:8px;align-items:center}
+.row > *{min-width:0}
+.grow{flex:1}
+.checkbox{width:16px;height:16px}
+.help{font-size:12px;color:var(--muted);line-height:1.55}
+.empty{padding:12px;color:#8195b4}
+.compTag{font-size:10px;border-radius:999px;background:#203251;border:1px solid #385273;padding:3px 8px;color:#caddf3}
+.count{margin-left:auto;font-size:10px;border-radius:999px;background:#24354e;padding:2px 8px;color:#ccd8ef}
+.hidden{display:none !important}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#30435f;border-radius:999px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-track{background:transparent}
+@media(max-width:1120px){.app{grid-template-columns:240px minmax(0,1fr) 340px}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:62px minmax(340px,52dvh) minmax(0,1fr)}.left{display:none}.right{grid-column:1;grid-row:3;border-left:0;border-top:1px solid var(--border)}.viewport{grid-column:1;grid-row:2}.topBar,.bottomBar{left:10px;right:10px;top:10px;bottom:10px}.legend{max-width:260px;font-size:11px}}
+
+/* Quick preview + slide-up node editor */
+.node-peek{position:absolute;z-index:15;width:min(294px,calc(100% - 20px));padding:13px 14px;background:#14243bef;border:1px solid #6382ad;border-radius:14px;box-shadow:0 16px 50px #0009;backdrop-filter:blur(14px);display:none;pointer-events:auto}
+.node-peek.shown{display:block}
+.node-peek{transition:opacity .14s ease;max-height:calc(100% - 16px);overflow:auto}
+.node-peek .peek-title{font-size:16px;font-weight:750;margin:2px 0 5px;overflow-wrap:anywhere}
+.node-peek .peek-brief{font-size:12px;line-height:1.55;color:#c0cee2;max-height:80px;overflow:auto;margin:0 0 10px;white-space:pre-wrap}
+.node-peek .peek-cat{font-size:10px;letter-spacing:.5px;color:#9fbbf1}
+.node-peek button{background:#4262a4;border:1px solid #819df2;border-radius:9px;color:white;padding:7px 12px}
+.sheet-backdrop{position:fixed;inset:0;background:#030815ab;z-index:50;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.sheet-backdrop.open{opacity:1;visibility:visible}
+.node-sheet{position:fixed;z-index:51;left:50%;bottom:0;width:min(760px,100%);max-height:min(86dvh,850px);overflow:hidden;display:flex;flex-direction:column;border:1px solid #4e678e;border-bottom:none;border-radius:22px 22px 0 0;background:#101c30;box-shadow:0 -18px 65px #000a;transform:translate(-50%,105%);transition:transform .32s cubic-bezier(.21,.84,.25,1);visibility:hidden}
+.node-sheet.open{transform:translate(-50%,0);visibility:visible}
+.node-sheet .sheet-grab{width:46px;height:5px;margin:10px auto 4px;border-radius:5px;background:#627490;flex:none}
+.node-sheet .sheet-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 21px 14px;border-bottom:1px solid #33445f;flex:none}
+.node-sheet .sheet-top h2{font-size:20px;margin:3px 0;line-height:1.25}
+.node-sheet .sheet-eyebrow{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#91acd7}
+.node-sheet .sheet-inner{padding:18px 22px 24px;overflow:auto;min-height:0}
+.node-sheet .sheet-brief{font-size:14px;line-height:1.6;color:#ccd9ee;white-space:pre-wrap}
+.node-sheet .sheet-description{white-space:pre-wrap;line-height:1.7;color:#e4edfa}
+.node-sheet .sheet-h{font-size:11px;font-weight:800;color:#92a9cc;letter-spacing:1px;text-transform:uppercase;margin:16px 0 7px}
+.node-sheet .sheet-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.node-sheet button{border-radius:9px;border:1px solid #455e82;background:#203453;color:#f0f5ff;padding:9px 13px;cursor:pointer}
+.node-sheet button.primary{background:#3d61aa;border-color:#88a5fa}
+.node-sheet label{display:block;font-size:12px;color:#b7cbe6;margin-bottom:11px}
+.node-sheet input,.node-sheet textarea{display:block;width:100%;margin-top:5px;border:1px solid #415779;background:#0a1729;color:#f2f7ff;border-radius:10px;padding:10px 12px;font:inherit}
+.node-sheet textarea{resize:vertical;min-height:84px}
+.node-sheet .sheet-extra{margin:6px 0 10px;padding:8px 12px;border-radius:10px;border:1px solid #30435f;background:#14243b}
+body.sheet-open{overflow:hidden}
+@media(max-width:700px){.node-peek{width:min(260px,calc(100% - 16px))}.node-sheet{max-height:90dvh}.node-sheet .sheet-inner{padding:14px 16px 20px}}
+
+
+/* Manual links: scoped responsive grid, safe from global entry/label styles */
+.kc-dialog #kcLinkList.kc-link-grid {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  align-content:start;
+  align-items:stretch;
+  gap:9px;
+  max-height:225px;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:9px 4px 5px 0;
+}
+.kc-dialog #kcLinkList .kc-link-card {
+  display:block !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:70px;
+  margin:0 !important;
+  padding:10px !important;
+  border:1px solid #34506e;
+  border-radius:11px;
+  background:#0d1c30;
+  color:#eaf1ff;
+  cursor:pointer;
+  text-align:left;
+}
+.kc-dialog #kcLinkList .kc-link-card:hover {background:#1a2f4d;border-color:#658cbd}
+.kc-dialog #kcLinkList .kc-link-card:has(input:checked) {background:#193b58;border-color:#63a3d8}
+.kc-dialog #kcLinkList .kc-link-main {
+  display:flex !important; flex-direction:row !important;
+  align-items:flex-start !important; gap:9px !important;
+  width:100%; min-width:0;
+}
+.kc-dialog #kcLinkList .kc-link-main input[type=checkbox] {
+  flex:0 0 16px !important;
+  position:static !important;
+  width:16px !important;height:16px !important;
+  min-width:16px !important;
+  margin:2px 0 0 !important;
+  padding:0 !important;
+  accent-color:#82b5ff;
+}
+.kc-dialog #kcLinkList .kc-link-name {
+  display:block; flex:1; min-width:0;
+  color:#edf4ff; font-weight:600;
+  line-height:1.35; overflow-wrap:anywhere;
+}
+.kc-dialog #kcLinkList .kc-link-category {
+  display:block; margin:6px 0 0 25px;
+  font-size:11px; line-height:1.3; color:#9cb6d9;
+  overflow-wrap:anywhere;
+}
+.kc-dialog #kcLinkList .kc-empty {grid-column:1/-1;padding:12px;color:#a6b8d3}
+@media(max-width:780px){
+  .kc-dialog #kcLinkList.kc-link-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+}
+@media(max-width:480px){
+  .kc-dialog #kcLinkList.kc-link-grid{grid-template-columns:minmax(0,1fr) !important}
+}
+
+
+#setHomeNodeBtn{white-space:normal;text-align:center;line-height:1.25}
+#setHomeNodeBtn:disabled{opacity:.78;cursor:default}
+#homeNodeInfo{margin:-3px 0 10px;color:#a9c6f4}
+</style>
+<style id="floatStyle">
+.floatSettings{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:6px 10px;border:1px solid #355070;border-radius:12px;background:#14233a;color:#c5d8f5;font:12px system-ui,sans-serif}
+.floatSettings label{display:flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer}
+.floatSettings input[type=range]{width:94px;accent-color:#89afff;cursor:pointer}
+.floatSettings input[type=checkbox]{accent-color:#89afff}
+.floatSettings output{min-width:22px;text-align:right;color:white;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.floatSettings{gap:5px;padding:4px 7px}.floatSettings input[type=range]{width:62px}.floatSettings .floatHeading{display:none}}
+</style>
+<style id="knowledgeCrudCss">
+.knowledge-create{background:#3767ad!important;border:1px solid #82a5e9!important;color:#fff!important;font-weight:700!important;white-space:nowrap}
+.kc-layer{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;background:#020611d9;padding:20px}.kc-layer.on{display:flex}
+.kc-dialog{width:min(820px,100%);max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;background:#101d30;color:#e9f2ff;border:1px solid #58729a;border-radius:18px;box-shadow:0 24px 80px #000b;font:14px/1.5 system-ui,sans-serif}
+.kc-header,.kc-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;border-bottom:1px solid #334966}.kc-footer{border-top:1px solid #334966;border-bottom:none;flex-wrap:wrap}.kc-main{overflow:auto;min-height:0;padding:18px 20px;display:grid;gap:14px}
+.kc-dialog label{display:block;color:#bed1eb;font-size:12px}.kc-dialog input:not([type=checkbox]),.kc-dialog textarea,.kc-dialog select{width:100%;margin-top:5px;border:1px solid #455b7c;border-radius:9px;background:#0b1729;color:#fff;padding:9px 11px;font:inherit}.kc-dialog textarea{min-height:84px;resize:vertical}
+.kc-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.kc-dialog button{cursor:pointer;border:1px solid #48638b;border-radius:9px;background:#1c3050;color:#fff;padding:8px 12px;font:inherit}.kc-dialog button:hover{background:#2b4872}.kc-dialog button.primary{background:#365eae;border-color:#8ca9e8}.kc-section{border:1px solid #304562;background:#12243a;border-radius:13px;padding:12px}.kc-section strong{display:block;margin-bottom:8px}.kc-entry{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:8px 0}.kc-entry label{display:flex;gap:9px;align-items:center;min-width:0}.kc-entry input{accent-color:#81aaff}.kc-scroll{max-height:170px;overflow:auto}.kc-note{font-size:12px;color:#9bb0cd}.kc-danger{border-color:#a45f64!important;color:#ffbabf!important}.kc-mini{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.kc-extra{border:1px solid #304562;border-radius:10px;padding:10px;margin:9px 0;background:#0b1728}.kc-extra>div{display:flex;justify-content:space-between;gap:10px}.kc-extra input{margin-bottom:7px}.kc-flex{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.kc-dialog [hidden]{display:none!important}
+@media(max-width:650px){.kc-layer{padding:8px}.kc-dialog{max-height:96dvh}.kc-main{padding:13px}.kc-cols{grid-template-columns:1fr}.kc-header,.kc-footer{padding:12px}}
+</style><style>
+/* Shared appearance follows the Hyperbolic 3D design tokens. */
+.app{grid-template-rows:72px minmax(0,1fr)}
+header{gap:12px;min-width:0}
+header .brand{white-space:nowrap}
+header .head-note{white-space:nowrap}
+header .head-end{gap:7px;min-width:0}
+header .btn{white-space:nowrap}
+.view-switch{display:flex;align-items:center;gap:3px;padding:4px;border:1px solid #3b5373;border-radius:12px;background:#111c2e}
+.view-switch .mode-btn{border:0;background:transparent;padding:7px 12px;font-weight:750}
+.view-switch .mode-btn.active{background:#3c5b9f;box-shadow:inset 0 0 0 1px #719be3;color:#fff}
+.viewport>#cv,.viewport>#cv2d{position:absolute;inset:0;width:100%;height:100%}
+.viewport>#cv[hidden],.viewport>#cv2d[hidden]{display:none !important}
+.viewport>.floatSettings{position:absolute;right:16px;top:53px;z-index:5;max-width:280px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 9px;border:1px solid #355070;border-radius:12px;background:#14233aee;box-shadow:0 7px 20px #02081170;pointer-events:auto}
+.viewport>.floatSettings input[type=range]{width:90px;min-width:80px;max-width:100%}
+.usage-help{pointer-events:auto;max-width:min(420px,calc(100vw - 45px));background:#101d31f0;border:1px solid #324866;border-radius:12px;color:#c5d5ee;box-shadow:0 12px 26px #0003;overflow:hidden;align-self:flex-end}
+.usage-help summary{cursor:pointer;list-style:none;padding:10px 13px;font-weight:750;color:#e3edff;user-select:none}
+.usage-help summary::-webkit-details-marker{display:none}
+.usage-help summary:after{content:' ▾';font-size:12px;color:#91b2e6}
+.usage-help[open] summary:after{content:' ▴'}
+.usage-help .help-content{padding:0 13px 12px;max-height:210px;overflow:auto;font-size:12px;line-height:1.7;color:#b7c9e6}
+.bottomBar{z-index:5;pointer-events:none}
+.usage-help,.bottomBar .controls{pointer-events:auto}
+.mode-label{font-size:11px;color:#9bbde8}
+#cv2d{cursor:grab}
+#cv2d.dragging{cursor:grabbing}
+@media(max-width:1380px){.app{grid-template-columns:244px minmax(0,1fr) 338px}header{padding:0 10px;gap:8px}header .head-note{display:none}header .btn{padding:7px 9px;font-size:12px}.view-switch .mode-btn{padding:7px 8px}}
+@media(max-width:1090px){.app{grid-template-columns:210px minmax(0,1fr) 305px}header .brand{font-size:15px}header .head-end{gap:4px}.view-switch .mode-btn{padding:6px}.floatSettings .floatHeading{display:none}}
+@media(max-width:860px){.app{grid-template-rows:62px minmax(340px,52dvh) minmax(0,1fr);grid-template-columns:minmax(0,1fr)}header .brand{font-size:14px}header .head-end #saveBtn,header .head-end #resetNodesBtn{display:none}.viewport>.floatSettings{top:47px;right:10px;max-width:230px}.usage-help{max-width:250px}}
+@media(max-width:460px){header .logo{display:none}header .head-end #homeBtn,header .head-end #resetBtn{display:none}.viewport>.floatSettings{font-size:11px}.viewport>.floatSettings input[type=range]{width:65px;min-width:65px}}
+</style></head>
+<body>
+<div class="app">
+<header>
+<div class="logo">◈</div>
+<div>
+<div class="brand">Knowledge <span>Orbit</span></div>
+<div class="head-note">Một kho tri thức · Hai chế độ hiển thị</div>
+</div>
+<div class="head-end"><div aria-label="Chọn kiểu xem" class="view-switch" role="group"><button aria-pressed="false" class="btn mode-btn" data-mode="2d" type="button">◫ 2D</button><button aria-pressed="true" class="btn mode-btn active" data-mode="3d" type="button">◈ 3D</button></div>
+<button class="btn" id="homeBtn" title="Trở về Node trung tâm mặc định">⌂ Về trung tâm</button>
+<button class="btn" id="resetBtn">↺ Đặt lại góc nhìn</button><button class="btn" id="resetNodesBtn" title="Đặt lại các vị trí Node đã kéo cho Node trung tâm hiện tại">↺ Bố cục Node</button>
+<button class="btn" id="saveBtn">💾 Lưu local</button>
+</div>
+</header>
+<aside class="panel left">
+<div class="panelHead">
+<p class="label">Tìm kiếm Node</p>
+<input class="input" id="globalSearch" placeholder="Python, SQL, Graph..."/>
+</div>
+<div class="panelBody">
+<div class="section">
+<div class="row" style="margin-bottom:10px">
+<div class="label" style="margin:0">Danh sách Node</div>
+<div class="count" id="nodeCountLabel"></div>
+</div>
+<div class="fixedList tall" id="nodeList"></div>
+</div>
+<div class="section">
+<div class="label">Chú giải màu sắc</div>
+<div id="catList"></div>
+</div>
+<div class="section help" id="leftInfo"></div>
+</div>
+</aside>
+<main class="viewport">
+<canvas id="cv"></canvas><canvas aria-label="Mạng tri thức 2D" hidden="" id="cv2d"></canvas>
+<div class="float topBar">
+<div class="row" style="gap:8px;align-items:flex-start;flex-wrap:wrap">
+<div class="badge" id="modeTag"></div>
+<div class="badge" id="countTag"></div>
+<div class="badge" id="componentTag"></div>
+</div>
+<div class="badge" id="externalTag"></div>
+</div>
+<div class="float bottomBar"><details class="usage-help" id="usageHelp"><summary>ⓘ Hướng dẫn thao tác</summary><div class="help-content" id="hintBox"></div></details>
+
+<div class="controls">
+<button class="btn" id="zoomOutBtn">−</button>
+<button class="btn" id="zoomInBtn">+</button>
+</div>
+</div>
+<div aria-label="Xem nhanh Node" class="node-peek" id="nodePeek" role="group"><div class="peek-cat" id="peekCategory"></div><div class="peek-title" id="peekTitle"></div><p class="peek-brief" id="peekBrief"></p><button class="peek-detail" type="button">Xem chi tiết ↗</button></div>
+<div aria-label="Điều khiển chuyển động trôi nổi" class="floatSettings" id="floatSettings">
+<label><input checked="" id="floatToggle" type="checkbox"/> <span class="floatHeading">Trôi nổi</span><span class="floatMini">✦</span></label>
+<label for="floatPower">Cường độ</label><input id="floatPower" max="100" min="0" step="5" type="range" value="40"/><output id="floatValue">40%</output>
+</div></main>
+<aside class="panel right">
+<div class="panelHead">
+<p class="label">Node hiện tại</p>
+<div id="homeNodeInfo" class="tiny" aria-live="polite">Tâm mặc định: Python</div>
+<div class="toolbar">
+<button class="btn small" id="editNodeBtn">✎ Chỉnh sửa thông tin</button>
+<button class="btn small" id="toggleLinkEditBtn">🔗 Chỉnh sửa liên kết</button>
+<button class="btn small" id="setHomeNodeBtn" type="button" title="Lưu Node đang chọn làm trung tâm mặc định của kho">◎ Đặt làm tâm kho tri thức</button>
+</div>
+</div>
+<div class="panelBody">
+<div class="section" id="nodeViewSection">
+<div id="nodeView"></div>
+<form class="hidden" id="nodeEditForm">
+<div class="row" style="margin-bottom:8px">
+<div class="grow">
+<div class="label">Tên thẻ</div>
+<input class="input smallInput" id="editTag"/>
+</div>
+<div class="grow">
+<div class="label">Phân loại</div>
+<input class="input smallInput" id="editCategory" list="categoryOptions"/>
+<datalist id="categoryOptions"></datalist>
+</div>
+</div>
+<div style="margin-bottom:8px">
+<div class="label">Brief</div>
+<textarea class="textarea" id="editBrief" style="min-height:78px"></textarea>
+</div>
+<div>
+<div class="label">Description</div>
+<textarea class="textarea" id="editDescription" style="min-height:120px"></textarea>
+</div>
+<div class="toolbar" style="margin-top:10px">
+<button class="btn primary small" id="saveNodeEditBtn" type="button">Lưu thông tin</button>
+<button class="btn small" id="cancelNodeEditBtn" type="button">Hủy</button>
+</div>
+</form>
+</div>
+<div class="section">
+<div class="grid2">
+<div class="stat"><b id="degreeStat">0</b><span class="tiny">Liên kết trực tiếp</span></div>
+<div class="stat"><b id="reachStat">0</b><span class="tiny">Node trong 2 bước</span></div>
+</div>
+<div class="grid2" style="margin-top:9px">
+<div class="stat"><b id="componentStat">0</b><span class="tiny">Kích thước cụm hiện tại</span></div>
+<div class="stat"><b id="externalStat">0</b><span class="tiny">Node ngoài cụm</span></div>
+</div>
+</div>
+<div class="section">
+<div class="row" style="margin-bottom:8px">
+<div>
+<div class="label" style="margin:0">Liên kết của Node</div>
+<div class="tiny" id="linkModeLabel">Chế độ xem</div>
+</div>
+<span class="count" id="linkCountBadge"></span>
+</div>
+<div class="row" style="margin-bottom:10px">
+<input class="input smallInput grow" id="linkedSearch" placeholder="Tìm trong danh sách liên kết..."/>
+</div>
+<div class="fixedList tall" id="linkedList"></div>
+</div>
+<div class="section hidden" id="overflowSection">
+<div class="row" style="margin-bottom:8px">
+<div>
+<div class="label" id="overflowLabel" style="margin:0">Node ngoài phần hiển thị</div>
+<div class="tiny" id="overflowSub"></div>
+</div>
+<button class="btn small" id="closeOverflowBtn">Đóng</button>
+</div>
+<div class="fixedList" id="overflowList"></div>
+</div>
+<div class="notice">Kéo nền để xoay, kéo Node để đổi vị trí 3D (giữ Shift để dịch chiều sâu), cuộn để zoom, click Node để chuyển tâm. Các node không nằm trong cụm của node hiện tại sẽ được gom thành <b>những khối cầu nhỏ ở rìa</b> để vẫn nhìn thấy sự tồn tại của các nhóm tri thức khác.</div>
+</div>
+</aside>
+</div>
+<script>
+// Gentle deterministic floating offsets, never persisted as graph coordinates.
+const floatPrefsKey='knowledge_orbit_float_settings';
+let floatOn=true,floatPower=.4;
+try{const saved=JSON.parse(localStorage.getItem(floatPrefsKey)||'{}'); if(typeof saved.enabled==='boolean')floatOn=saved.enabled;if(Number.isFinite(saved.power))floatPower=Math.max(0,Math.min(1,saved.power));}catch(e){}
+const floatToggle=document.getElementById('floatToggle'),floatRange=document.getElementById('floatPower'),floatValue=document.getElementById('floatValue');
+function updateFloatPrefs(){floatToggle.checked=floatOn;floatRange.value=Math.round(floatPower*100);floatValue.textContent=Math.round(floatPower*100)+'%';try{localStorage.setItem(floatPrefsKey,JSON.stringify({enabled:floatOn,power:floatPower}));}catch(e){}}
+floatToggle.addEventListener('change',()=>{floatOn=floatToggle.checked;updateFloatPrefs()});
+floatRange.addEventListener('input',()=>{floatPower=Number(floatRange.value)/100;updateFloatPrefs()});
+updateFloatPrefs();
+const floatReduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+function floatAmplitude(){return floatOn && !floatReduceMotion?.matches ? floatPower : 0}
+function floatClock(){return performance.now()/1000}
+function floatWave(id,t,axis){const seed=(Number(id)||0)*2.399963+axis*1.17; const freq=.27+(Math.abs(Math.sin(seed*3.17))*.21);return Math.sin(t*freq+seed)*.7+Math.sin(t*(freq*.53)+seed*2.27)*.3}
+
+
+'use strict';
+const STORAGE_KEY='knowledge_orbit_shared_2d_3d_v1';
+const DEFAULT_NODES=[
+{"id":0,"tag":"Python","category":"Programming","brief":"Ngôn ngữ lập trình dùng nhiều trong phân tích dữ liệu.","description":"Python là ngôn ngữ trung tâm trong nhiều workflow dữ liệu, tự động hóa và xây dựng ứng dụng. Trong kho tri thức này, Python đóng vai trò node gốc liên kết đến các thư viện, công cụ và khái niệm phân tích dữ liệu."},
+{"id":1,"tag":"Pandas","category":"Data","brief":"Xử lý bảng và DataFrame.","description":"Pandas hỗ trợ thao tác dữ liệu dạng bảng, làm sạch, lọc, gộp, pivot và time series. Đây là thư viện quan trọng khi làm EDA và ETL."},
+{"id":2,"tag":"NumPy","category":"Data","brief":"Tính toán vector và ma trận.","description":"NumPy cung cấp ndarray cùng các phép toán số hiệu năng cao, là nền tảng của nhiều thư viện khoa học dữ liệu."},
+{"id":3,"tag":"SQL","category":"Database","brief":"Ngôn ngữ truy vấn dữ liệu.","description":"SQL dùng để truy vấn, cập nhật và tổ chức dữ liệu trong hệ quản trị cơ sở dữ liệu quan hệ."},
+{"id":4,"tag":"EDA","category":"Analytics","brief":"Khám phá và phân tích dữ liệu ban đầu.","description":"EDA là quá trình quan sát, tóm tắt và trực quan hóa dữ liệu để hiểu phân phối, ngoại lệ và vấn đề chất lượng dữ liệu."},
+{"id":5,"tag":"Matplotlib","category":"Visualization","brief":"Vẽ biểu đồ với Python.","description":"Matplotlib là thư viện nền cho biểu đồ tĩnh trong Python."},
+{"id":6,"tag":"Seaborn","category":"Visualization","brief":"Trực quan hóa dữ liệu thống kê.","description":"Seaborn xây trên Matplotlib và cung cấp ngôn ngữ trực quan hóa thống kê đơn giản hơn."},
+{"id":7,"tag":"Scikit-learn","category":"AI","brief":"Thư viện machine learning phổ biến.","description":"Scikit-learn hỗ trợ pipeline ML cổ điển: tiền xử lý, huấn luyện, đánh giá, lựa chọn mô hình."},
+{"id":8,"tag":"DataFrame","category":"Data","brief":"Cấu trúc dữ liệu dạng bảng.","description":"DataFrame là cấu trúc 2 chiều gồm hàng và cột, thường được dùng trong Pandas."},
+{"id":9,"tag":"Array","category":"Data","brief":"Mảng số nhiều chiều.","description":"Array là cấu trúc n chiều cho dữ liệu số, đặc biệt quan trọng trong NumPy và deep learning."},
+{"id":10,"tag":"Statistics","category":"Analytics","brief":"Cơ sở thống kê.","description":"Statistics cung cấp nền tảng định lượng để mô tả và suy luận từ dữ liệu."},
+{"id":11,"tag":"Machine Learning","category":"AI","brief":"Mô hình học từ dữ liệu.","description":"Machine Learning là lĩnh vực xây dựng mô hình dự đoán hoặc phát hiện mẫu từ dữ liệu."},
+{"id":12,"tag":"Regression","category":"AI","brief":"Dự đoán giá trị liên tục.","description":"Regression dùng để dự đoán biến liên tục như giá hoặc nhu cầu."},
+{"id":13,"tag":"Classification","category":"AI","brief":"Dự đoán nhãn phân loại.","description":"Classification dự đoán lớp hoặc nhãn cho từng quan sát."},
+{"id":14,"tag":"PostgreSQL","category":"Database","brief":"Cơ sở dữ liệu quan hệ.","description":"PostgreSQL là hệ quản trị cơ sở dữ liệu mạnh, mở rộng tốt và chuẩn SQL cao."},
+{"id":15,"tag":"Supabase","category":"Database","brief":"Backend dựa trên PostgreSQL.","description":"Supabase cung cấp auth, database, storage và API xung quanh PostgreSQL."},
+{"id":16,"tag":"Data Cleaning","category":"Analytics","brief":"Làm sạch dữ liệu.","description":"Data Cleaning xử lý missing values, trùng lặp, kiểu dữ liệu và dữ liệu bất thường."},
+{"id":17,"tag":"Feature Engineering","category":"AI","brief":"Biến đổi và tạo đặc trưng.","description":"Feature Engineering giúp chuyển dữ liệu thô thành tín hiệu hữu ích cho mô hình."},
+{"id":18,"tag":"Probability","category":"Analytics","brief":"Lý thuyết xác suất.","description":"Probability mô tả tính ngẫu nhiên và là nền cho thống kê suy luận."},
+{"id":19,"tag":"Hypothesis Testing","category":"Analytics","brief":"Kiểm định giả thuyết.","description":"Hypothesis Testing dùng kiểm tra sự khác biệt có ý nghĩa thống kê hay không."},
+{"id":20,"tag":"Power BI","category":"Visualization","brief":"Báo cáo và dashboard.","description":"Power BI hỗ trợ dashboard và báo cáo phân tích cho doanh nghiệp."},
+{"id":21,"tag":"Dashboard","category":"Visualization","brief":"Tổng hợp số liệu trực quan.","description":"Dashboard gom các biểu đồ và chỉ số để theo dõi vận hành hoặc kinh doanh."},
+{"id":22,"tag":"API","category":"Programming","brief":"Giao diện kết nối phần mềm.","description":"API là cách để các hệ thống phần mềm giao tiếp và trao đổi dữ liệu."},
+{"id":23,"tag":"FastAPI","category":"Programming","brief":"Framework API Python.","description":"FastAPI giúp xây dựng API nhanh, typed và tài liệu tự động."},
+{"id":24,"tag":"Jupyter","category":"Programming","brief":"Notebook tương tác.","description":"Jupyter Notebook phù hợp thử nghiệm mã, tài liệu và giải thích phân tích."},
+{"id":25,"tag":"Kaggle","category":"Analytics","brief":"Nền tảng dataset và thi đấu.","description":"Kaggle cung cấp dataset, notebook và cuộc thi về khoa học dữ liệu."},
+{"id":26,"tag":"ETL","category":"Database","brief":"Trích xuất, biến đổi, nạp dữ liệu.","description":"ETL mô tả luồng đưa dữ liệu từ nguồn về kho hoặc hệ phân tích."},
+{"id":27,"tag":"Data Warehouse","category":"Database","brief":"Kho dữ liệu phân tích.","description":"Data Warehouse tối ưu cho tổng hợp, truy vấn lịch sử và BI."},
+{"id":28,"tag":"Clustering","category":"AI","brief":"Gom nhóm không giám sát.","description":"Clustering nhóm dữ liệu theo độ giống nhau mà không cần nhãn."},
+{"id":29,"tag":"Neural Network","category":"AI","brief":"Mạng nơ-ron nhân tạo.","description":"Neural Network là kiến trúc nền của nhiều mô hình học sâu."},
+{"id":30,"tag":"Deep Learning","category":"AI","brief":"Học sâu.","description":"Deep Learning sử dụng mạng nhiều tầng để học đặc trưng phức tạp."},
+{"id":31,"tag":"TensorFlow","category":"AI","brief":"Framework học máy.","description":"TensorFlow là framework triển khai và huấn luyện mô hình học máy."},
+{"id":32,"tag":"Git","category":"Programming","brief":"Quản lý phiên bản.","description":"Git theo dõi thay đổi mã nguồn và hỗ trợ cộng tác."},
+{"id":33,"tag":"Docker","category":"Programming","brief":"Đóng gói ứng dụng.","description":"Docker đóng gói ứng dụng và môi trường chạy thành container."},
+{"id":34,"tag":"A/B Testing","category":"Analytics","brief":"So sánh các phiên bản thử nghiệm.","description":"A/B Testing giúp so sánh tác động của hai biến thể lên chỉ số mục tiêu."},
+{"id":35,"tag":"Time Series","category":"Analytics","brief":"Dữ liệu và dự báo chuỗi thời gian.","description":"Time Series xử lý dữ liệu theo thời gian và bài toán dự báo."},
+{"id":36,"tag":"Plotly","category":"Visualization","brief":"Biểu đồ tương tác.","description":"Plotly tạo biểu đồ tương tác và dashboard nhúng web."},
+{"id":37,"tag":"D3.js","category":"Visualization","brief":"Đồ họa dữ liệu trên web.","description":"D3.js giúp xây dựng data visualization tùy biến mạnh trên nền SVG/Canvas."},
+{"id":38,"tag":"Knowledge Graph","category":"AI","brief":"Biểu diễn tri thức dạng node-edge.","description":"Knowledge Graph mô hình hóa thực thể và quan hệ giữa chúng, rất phù hợp để xây dựng kho tri thức có thể duyệt theo liên kết."},
+{"id":39,"tag":"Graph UI","category":"Visualization","brief":"Giao diện trực quan hóa mạng lưới.","description":"Graph UI tập trung vào cách hiển thị node, edge và tương tác điều hướng mạng tri thức."},
+{"id":40,"tag":"Supabase Schema","category":"Database","brief":"Thiết kế dữ liệu cho Supabase.","description":"Supabase Schema mô tả bảng node, edge, vote, profile và quyền truy cập."},
+{"id":41,"tag":"UI Design","category":"Design","brief":"Nguyên tắc thiết kế giao diện.","description":"UI Design tập trung vào cấu trúc màn hình, thành phần giao diện, trạng thái và khả năng sử dụng."},
+{"id":42,"tag":"Figma","category":"Design","brief":"Công cụ thiết kế giao diện và prototype.","description":"Figma hỗ trợ thiết kế màn hình, system component và prototype tương tác."},
+{"id":43,"tag":"CSS","category":"Programming","brief":"Ngôn ngữ tạo kiểu giao diện.","description":"CSS quyết định màu sắc, khoảng cách, bố cục và trải nghiệm responsive cho giao diện web."},
+{"id":44,"tag":"Design System","category":"Design","brief":"Bộ quy tắc và component UI.","description":"Design System giúp giữ sự nhất quán giữa nhiều màn hình và chế độ hiển thị."},
+{"id":45,"tag":"Isolated Note","category":"Misc","brief":"Một node độc lập chưa có liên kết.","description":"Node mẫu để kiểm tra cách hệ thống hiển thị node không có liên kết."},
+{"id":46,"tag":"Research Cluster A","category":"Misc","brief":"Nhóm tri thức khác không nối vào cụm hiện tại.","description":"Node mẫu nằm trong cụm độc lập để kiểm tra cơ chế hiển thị các khối cầu khác ở rìa."},
+{"id":47,"tag":"Research Cluster B","category":"Misc","brief":"Node thứ hai trong cụm độc lập.","description":"Liên kết với Research Cluster A và C."},
+{"id":48,"tag":"Research Cluster C","category":"Misc","brief":"Node thứ ba trong cụm độc lập.","description":"Node mẫu cho một cụm tách rời khỏi mạng chính."}
+];
+const DEFAULT_EDGES=[[0,1],[0,2],[0,3],[0,4],[0,7],[0,10],[0,11],[0,14],[0,22],[0,24],[0,32],[0,33],[1,8],[1,4],[1,5],[1,6],[1,16],[1,24],[2,9],[2,7],[2,29],[3,14],[3,15],[3,26],[3,27],[3,40],[4,10],[4,16],[4,25],[4,34],[5,6],[5,36],[6,10],[7,11],[7,12],[7,13],[7,17],[7,28],[8,16],[8,26],[9,29],[10,18],[10,19],[10,34],[11,12],[11,13],[11,17],[11,28],[11,29],[11,30],[11,38],[12,35],[13,34],[14,15],[14,27],[15,22],[16,26],[17,28],[17,29],[18,19],[18,34],[20,21],[21,36],[21,37],[22,23],[23,33],[24,25],[26,27],[28,29],[29,30],[30,31],[37,39],[38,39],[38,40],[39,40],[0,38],[41,42],[41,43],[41,44],[42,44],[46,47],[47,48]];
+let COLORS={"Programming":"#59b2ff","Data":"#70dcbb","Database":"#e6b36b","Analytics":"#e28ac9","Visualization":"#a591fa","AI":"#ff8c8c","Design":"#8fd4ff","Misc":"#b6c3d6"};
+let state=loadState();
+let center=state.nodes.some(n=>n.id===state.homeNodeId) ? state.homeNodeId : (state.nodes.some(n=>n.id===0)?0:(state.nodes[0]?.id??0)), rotX=-0.16, rotY=0.26, scale=1, drag=null, hover=null, hit=[], anim=0, renderData=null, linkEditMode=false, nodeEditMode=false;
+const POSITION_KEY='knowledge_hyper_node_positions_v3';
+let manualPositions={};try{manualPositions=JSON.parse(localStorage.getItem(POSITION_KEY)||'{}')||{}}catch(e){manualPositions={}}
+const manualKey=(nodeId)=>`${center}:${nodeId}`;
+function persistNodePosition(id, xyz){manualPositions[manualKey(id)]=xyz.map(v=>Math.round(v*100)/100);try{localStorage.setItem(POSITION_KEY,JSON.stringify(manualPositions))}catch(e){}}
+function inverseScreenDelta(dx,dy,screenDepth=0,k=1){
+  const factor=Math.max(.001,k),xx=dx/factor,yy=dy/factor,zz2=screenDepth/factor;
+  const cx=Math.cos(rotX),sx=Math.sin(rotX),cy=Math.cos(rotY),sy=Math.sin(rotY);
+  const Y=yy*cx+zz2*sx, Z=-yy*sx+zz2*cx;
+  return [xx*cy+Z*sy,Y,-xx*sy+Z*cy];
+}
+const canvas=document.getElementById('cv'); const ctx=canvas.getContext('2d'); let W=0,H=0,dpr=1;
+const $=id=>document.getElementById(id);
+const nodeMap=()=> new Map(state.nodes.map(n=>[n.id,n]));
+function loadState(){
+  try{const raw=localStorage.getItem(STORAGE_KEY)||localStorage.getItem('knowledge_orbit_hyper_v2')||localStorage.getItem('knowledge_atlas_2d_hyper_v2'); if(raw){const parsed=JSON.parse(raw); if(parsed && Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) return parsed;}}
+  catch(e){}
+  return {nodes:structuredClone(DEFAULT_NODES),edges:structuredClone(DEFAULT_EDGES)};
+}
+function saveState(){try{localStorage.setItem(STORAGE_KEY, JSON.stringify(state));}catch(e){console.warn('Không thể lưu dữ liệu:',e)}}
+
+// Home Node is persistent; center is only the currently viewed/active Node.
+function currentHomeNodeId(){
+  return state.nodes.some(n=>n.id===state.homeNodeId)
+    ? state.homeNodeId
+    : (state.nodes.some(n=>n.id===0) ? 0 : (state.nodes[0]?.id ?? null));
+}
+function refreshHomeControls(){
+  const id=currentHomeNodeId(), home=id===null?null:getNode(id);
+  const selected=getNode(center), isHome=selected && id===center;
+  const go=$('homeBtn');
+  if(go){go.textContent='⌂ Về '+(home?.tag || 'trung tâm');go.disabled=!home;go.title=home?'Trở về tâm mặc định: '+(home.tag||'Node #'+home.id):'Kho chưa có Node';}
+  const mark=$('setHomeNodeBtn');
+  if(mark){mark.disabled=!selected||!!isHome;mark.textContent=isHome?'✓ Đang là tâm kho':'◎ Đặt làm tâm kho tri thức';mark.classList.toggle('primary',!!isHome);}
+  const flag=$('homeNodeInfo');
+  if(flag)flag.textContent=home?('Tâm mặc định: '+(home.tag||'Node #'+home.id)):'Chưa có Node trung tâm';
+}
+function setHomeNode(id){
+  if(!getNode(id))return;
+  state.homeNodeId=id;
+  saveState();
+  refreshHomeControls();
+}
+
+function resetDerivedColors(){
+  const categories=[...new Set(state.nodes.map(n=>n.category))];
+  const palette=['#59b2ff','#70dcbb','#e6b36b','#e28ac9','#a591fa','#ff8c8c','#8fd4ff','#b6c3d6','#7ce0d1','#f1ab7a'];
+  categories.forEach((cat,i)=>{ if(!COLORS[cat]) COLORS[cat]=palette[i%palette.length]; });
+}
+function getNode(id){return state.nodes.find(n=>n.id===id)}
+function edgeKey(a,b){return a<b ? a+'-'+b : b+'-'+a}
+function adjacency(){
+  const map=new Map(state.nodes.map(n=>[n.id,new Set()]));
+  for(const [a,b] of state.edges){ if(map.has(a)&&map.has(b)){ map.get(a).add(b); map.get(b).add(a);} }
+  return map;
+}
+function neighborIds(id){
+  const adj=adjacency();
+  return [...(adj.get(id)||[])].sort((a,b)=>((adj.get(b)?.size||0)-(adj.get(a)?.size||0)) || String(getNode(a)?.tag).localeCompare(String(getNode(b)?.tag),'vi'));
+}
+function bfs(start,maxDepth=Infinity){
+  const adj=adjacency();
+  const depth=new Map([[start,0]]), parent=new Map(), queue=[start];
+  for(let i=0;i<queue.length;i++){
+    const a=queue[i]; const d=depth.get(a);
+    if(d>=maxDepth) continue;
+    const nbs=[...(adj.get(a)||[])].sort((x,y)=>(adj.get(y).size-adj.get(x).size) || (x-y));
+    for(const b of nbs){
+      if(depth.has(b)) continue;
+      depth.set(b,d+1); parent.set(b,a); queue.push(b);
+    }
+  }
+  return {depth,parent,queue,adj};
+}
+function connectedComponents(){
+  const adj=adjacency();
+  const seen=new Set(); const comps=[];
+  for(const n of state.nodes){
+    if(seen.has(n.id)) continue;
+    const stack=[n.id], comp=[]; seen.add(n.id);
+    while(stack.length){ const a=stack.pop(); comp.push(a); for(const b of (adj.get(a)||[])){ if(!seen.has(b)){ seen.add(b); stack.push(b); } } }
+    comps.push(comp.sort((a,b)=>a-b));
+  }
+  comps.sort((a,b)=>b.length-a.length);
+  return comps;
+}
+function resize(){const r=canvas.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+function vecNorm(v){const m=Math.hypot(v[0],v[1],v[2])||1; return [v[0]/m,v[1]/m,v[2]/m]}
+function vecScale(v,s){return [v[0]*s,v[1]*s,v[2]*s]}
+function vecAdd(a,b){return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]}
+function vecCross(a,b){return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]}
+function vecSub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
+function fibonacciSphere(i,total,bias=0){
+  const golden=Math.PI*(3-Math.sqrt(5));
+  const y=1-2*((i+0.5)/Math.max(total,1));
+  const r=Math.sqrt(Math.max(0,1-y*y));
+  const t=i*golden+bias;
+  return [Math.cos(t)*r,y,Math.sin(t)*r];
+}
+function evenRing(i,total,radius=1){
+  if(total<=1) return [1,0,0];
+  const angle=(Math.PI*2*i/total)-Math.PI/2;
+  const band=((i%2===0)?0.22:-0.22) * Math.min(1, total/8);
+  return vecNorm([Math.cos(angle),band,Math.sin(angle)]);
+}
+function childrenDirections(baseDir,count,depth){
+  const dir=vecNorm(baseDir);
+  let up=Math.abs(dir[1])>0.85 ? [1,0,0] : [0,1,0];
+  let u=vecNorm(vecCross(up,dir));
+  let v=vecNorm(vecCross(dir,u));
+  const spread=Math.min(0.58,0.32 + depth*0.05);
+  const dirs=[];
+  for(let i=0;i<count;i++){
+    const a=Math.PI*2*i/Math.max(count,1);
+    const radial=vecAdd(vecScale(u,Math.cos(a)*spread), vecScale(v,Math.sin(a)*spread));
+    dirs.push(vecNorm(vecAdd(vecScale(dir,1.0), radial)));
+  }
+  return dirs;
+}
+function buildRender(){
+  resetDerivedColors();
+  const root=getNode(center) || state.nodes[0]; if(!root) return;
+  const {depth,parent,queue,adj}=bfs(center,5);
+  const allComps=connectedComponents();
+  const currentComp=allComps.find(c=>c.includes(center)) || [center];
+  const externalComps=allComps.filter(c=>!c.includes(center));
+  const rootChildren=neighborIds(center);
+  const points=[]; const pointMap=new Map();
+  const byDepth=new Map();
+  queue.forEach(id=>{ const d=depth.get(id); if(!byDepth.has(d)) byDepth.set(d,[]); byDepth.get(d).push(id); });
+  const rootPoint={id:center,kind:'root',lvl:0,parent:null,p:[0,0,0]};
+  points.push(rootPoint); pointMap.set(center,rootPoint);
+
+  const shellRadiusForDepth=d=> 310*Math.tanh(d*0.52);
+  // Place first-degree nodes evenly around the center shell.
+  rootChildren.forEach((id,i)=>{
+    // Fibonacci sphere: true 3D distribution, including distinct positive/negative Z.
+    const dir=fibonacciSphere(i,rootChildren.length,0.71);
+    const p=vecScale(dir, shellRadiusForDepth(1));
+    const obj={id,kind:'node',lvl:1,parent:center,p,dir};
+    points.push(obj); pointMap.set(id,obj);
+  });
+  // deeper levels grouped around their parent direction.
+  for(let d=2; d<=5; d++){
+    const ids=(byDepth.get(d)||[]);
+    const groups=new Map();
+    ids.forEach(id=>{ const pid=parent.get(id); if(!groups.has(pid)) groups.set(pid,[]); groups.get(pid).push(id); });
+    for(const [pid,childIds] of groups){
+      const par=pointMap.get(pid) || rootPoint;
+      const baseDir=par.dir || vecNorm(par.p);
+      const dirs=childrenDirections(baseDir,childIds.length,d);
+      childIds.forEach((id,idx)=>{
+        const dir=dirs[idx];
+        const p=vecScale(dir, shellRadiusForDepth(d));
+        const obj={id,kind:'node',lvl:d,parent:pid,p,dir};
+        points.push(obj); pointMap.set(id,obj);
+      });
+    }
+  }
+
+  // External components as mini-spheres on the rim.
+  const externals=[];
+  externalComps.forEach((comp,ci)=>{
+    const centroidDir=vecNorm([Math.cos(ci*1.07+0.3), ((ci%2)?0.3:-0.34), Math.sin(ci*1.07+0.3)]);
+    const anchor=vecScale(centroidDir, 360);
+    const halo={id:'comp-'+ci,kind:'componentHalo',componentIndex:ci,p:anchor,size:comp.length,label:comp.length===1?'Node độc lập':'Cụm rời',ids:[...comp]};
+    externals.push(halo);
+    const visible=comp.slice(0, Math.min(comp.length,6));
+    visible.forEach((id,j)=>{
+      const local=fibonacciSphere(j, visible.length, ci*0.4);
+      const nodeP=vecAdd(anchor, vecScale(local, comp.length===1?0:28));
+      points.push({id,kind:'externalNode',lvl:99,parent:null,p:nodeP,componentIndex:ci});
+    });
+    if(comp.length>6){
+      const plusPos=vecAdd(anchor,[0,0,38]);
+      points.push({id:'more-comp-'+ci,kind:'more',lvl:99,parent:null,p:plusPos,count:comp.length-6,ids:comp.slice(6),label:'Node khác trong '+halo.label,componentIndex:ci});
+    }
+  });
+  for(const p of points){
+    const saved=manualPositions[manualKey(p.id)];
+    if(p.kind!=='root' && Array.isArray(saved)&&saved.length===3&&saved.every(Number.isFinite)) p.p=[...saved];
+  }
+  renderData={points,pointMap,adj,depth,parent,queue,currentComp,externalComps,externals};
+  updatePanels();
+}
+function project(p){
+  let [x,y,z]=p;
+  const cy=Math.cos(rotY), sy=Math.sin(rotY), cx=Math.cos(rotX), sx=Math.sin(rotX);
+  const xx=x*cy-z*sy, zz=x*sy+z*cy;
+  const yy=y*cx-zz*sx; const zz2=y*sx+zz*cx;
+  const perspective=920/(920+zz2);
+  const mul=scale*perspective*Math.min(W/760,H/620,1.15);
+  return {x:W/2+xx*mul,y:H/2+yy*mul,z:zz2,k:mul};
+}
+function line(a,b,color,alpha=0.28,width=1){
+  ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.strokeStyle=color; ctx.globalAlpha=alpha; ctx.lineWidth=width; ctx.stroke(); ctx.globalAlpha=1;
+}
+function drawSphereGrid(radius){
+  const cx=W/2, cy=H/2;
+  const g=ctx.createRadialGradient(cx-radius*0.26,cy-radius*0.28,4,cx,cy,radius);
+  g.addColorStop(0,'#263a63'); g.addColorStop(0.72,'#122139'); g.addColorStop(1,'#0d1729');
+  ctx.beginPath(); ctx.arc(cx,cy,radius,0,Math.PI*2); ctx.fillStyle=g; ctx.globalAlpha=.72; ctx.fill(); ctx.globalAlpha=1;
+  ctx.strokeStyle='#456089'; ctx.lineWidth=1.1; ctx.stroke();
+  for(let i=1;i<=4;i++){
+    ctx.beginPath(); ctx.arc(cx,cy,radius*i/5,0,Math.PI*2); ctx.strokeStyle='#405d8675'; ctx.setLineDash([3,7]); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+function floatingPosition(p){
+  const magnitude=floatAmplitude();if(!magnitude||p.kind==='root')return p.p;
+  const t=floatClock();const id=typeof p.id==='number'?p.id:(p.componentIndex??0)+1000;
+  const damp=(drag?.kind==='node' && drag.id===p.id)?0:(hover===p.id?.2:1);
+  const group=(p.componentIndex??0)+2000;
+  const drift=p.kind==='externalNode'?[
+    floatWave(group,t,0)*7+floatWave(id,t,0)*3,
+    floatWave(group,t,1)*7+floatWave(id,t,1)*3,
+    floatWave(group,t,2)*7+floatWave(id,t,2)*3
+  ]:p.kind==='componentHalo'?[floatWave(group,t,0)*7,floatWave(group,t,1)*7,floatWave(group,t,2)*7]:[
+    floatWave(id,t,0)*11,floatWave(id,t,1)*11,floatWave(id,t,2)*11
+  ];
+  // Project offsets onto the tangent plane to preserve hyperbolic radial depth.
+  const r=Math.hypot(...p.p)||1;
+  const unit=p.p.map(x=>x/r),dot=drift[0]*unit[0]+drift[1]*unit[1]+drift[2]*unit[2];
+  const tangential=drift.map((v,i)=>v-dot*unit[i]);
+  return p.p.map((v,i)=>v+tangential[i]*magnitude*damp);
+}
+
+function render(){
+  if(window.graphMode==='2d'){requestAnimationFrame(render);return;}
+  if(!renderData) return requestAnimationFrame(render);
+  ctx.clearRect(0,0,W,H);
+  const sphereR=Math.min(W*0.34,H*0.42)*scale;
+  drawSphereGrid(sphereR);
+  const projected=renderData.points.map(p=>({...p,s:project(floatingPosition(p))}));
+  const lookup=new Map(projected.filter(x=>typeof x.id==='number').map(x=>[x.id,x]));
+  // draw halos for external groups first
+  const haloItems=projected.filter(x=>x.kind==='componentHalo').sort((a,b)=>a.s.z-b.s.z);
+  haloItems.forEach(item=>{
+    const s=item.s; const haloR=Math.max(12, 18+Math.min(16,item.size*1.8))*Math.max(0.6,s.k);
+    ctx.beginPath(); ctx.arc(s.x,s.y,haloR,0,Math.PI*2); ctx.fillStyle='#102137'; ctx.globalAlpha=.28; ctx.fill(); ctx.globalAlpha=1;
+    ctx.strokeStyle='#52729f'; ctx.lineWidth=1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(s.x,s.y,haloR*0.63,0,Math.PI*2); ctx.strokeStyle='#395a85'; ctx.globalAlpha=.35; ctx.stroke(); ctx.globalAlpha=1;
+    ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillStyle='#d0ddf3'; ctx.fillText(item.size===1?'Isolated':('Cluster '+item.size), s.x, s.y+haloR+5);
+    hit.push({p:item,x:s.x,y:s.y,r:Math.max(haloR,16)});
+  });
+
+  // tree edges in current component
+  projected.forEach(p=>{
+    if(p.kind==='node' || p.kind==='root'){
+      if(p.parent!=null){ const par=lookup.get(p.parent); if(par) line(par.s,p.s,p.lvl===1?'#8fb0ff':'#6f89b4',p.lvl===1?0.7:0.22,p.lvl===1?1.8:1); }
+    }
+  });
+  // additional cross links inside visible set.
+  state.edges.forEach(([a,b])=>{
+    const na=lookup.get(a), nb=lookup.get(b);
+    if(!na||!nb) return;
+    const treeAB = na.parent===b || nb.parent===a;
+    if(treeAB) return;
+    line(na.s, nb.s, '#6983ad', 0.08, 0.65);
+  });
+  // draw nodes
+  const ordered=projected.filter(x=>x.kind!=='componentHalo').sort((a,b)=>a.s.z-b.s.z);
+  hit=[];
+  ordered.forEach(p=>{
+    const s=p.s; const node=(typeof p.id==='number') ? getNode(p.id) : null;
+    const isRoot=p.kind==='root'; const isMore=p.kind==='more'; const isExternal=p.kind==='externalNode';
+    let radius= isRoot ? 28 : isMore ? 12 : isExternal ? 8 : Math.max(4, 13-p.lvl*1.6);
+    radius *= Math.max(0.62, s.k);
+    const color=isRoot ? '#f0c66f' : isMore ? '#d8b0ff' : COLORS[node?.category] || '#99b0d3';
+    const alpha=Math.max(0.42, Math.min(1, 1-s.z/1200));
+    ctx.globalAlpha=alpha;
+    ctx.shadowColor=color; ctx.shadowBlur=isRoot?28:isExternal?8:10;
+    ctx.beginPath(); ctx.arc(s.x,s.y,radius,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); ctx.shadowBlur=0;
+    ctx.strokeStyle=(hover===p.id?'#fff8ed':'#d7e3f866'); ctx.lineWidth=hover===p.id?2.6:1; ctx.stroke(); ctx.globalAlpha=1;
+    const showText = isRoot || isMore || p.lvl===1 || hover===p.id || (p.lvl===2 && W>760) || isExternal;
+    if(showText){
+      const label=isMore?'···':(node?.tag || 'Cluster');
+      ctx.font=(isRoot?'bold 16px':hover===p.id?'bold 13px':'12px')+' system-ui,Segoe UI,sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillStyle=isRoot?'#fff2c9':'#ecf2ff'; ctx.shadowColor='#02060f'; ctx.shadowBlur=6;
+      ctx.fillText(label,s.x,s.y+radius+7); ctx.shadowBlur=0;
+    }
+    hit.push({p,x:s.x,y:s.y,r:Math.max(16,radius+6)});
+  });
+  if(anim<30) anim++;
+  requestAnimationFrame(render);
+}
+function findPoint(x,y){ return [...hit].reverse().find(h=>Math.hypot(h.x-x,h.y-y)<h.r)?.p; }
+function pos(evt){ const r=canvas.getBoundingClientRect(); return {x:evt.clientX-r.left,y:evt.clientY-r.top}; }
+function setCenter(id){ if(!getNode(id)) return; center=id; hover=null; anim=0; $('overflowSection').classList.add('hidden'); nodeEditMode=false; buildRender(); }
+function showOverflow(title, sub, ids){
+  $('overflowSection').classList.remove('hidden'); $('overflowLabel').textContent=title; $('overflowSub').textContent=sub;
+  const wrap=$('overflowList'); wrap.innerHTML='';
+  ids.forEach(id=>{ const n=getNode(id); if(!n) return; const btn=document.createElement('button'); btn.className='entry'; btn.innerHTML=`<i class="dot" style="background:${COLORS[n.category]||'#b7c5d8'}"></i><span>${n.tag}</span><span class="compTag">${n.category}</span>`; btn.onclick=()=>setCenter(id); wrap.append(btn); });
+  if(!ids.length) wrap.innerHTML='<div class="empty">Không có node nào.</div>';
+}
+function updateNodeList(){
+  const q=$('globalSearch').value.trim().toLowerCase();
+  const items=state.nodes.filter(n=>!q || n.tag.toLowerCase().includes(q) || n.category.toLowerCase().includes(q) || (n.brief||'').toLowerCase().includes(q)).sort((a,b)=>a.tag.localeCompare(b.tag,'vi'));
+  $('nodeCountLabel').textContent=items.length + ' node';
+  const wrap=$('nodeList'); wrap.innerHTML='';
+  items.forEach(n=>{ const btn=document.createElement('button'); btn.className='entry'+(n.id===center?' on':''); btn.innerHTML=`<i class="dot" style="background:${COLORS[n.category]||'#b7c5d8'}"></i><div style="display:flex;flex-direction:column;min-width:0"><span>${n.tag}</span><small class="tiny">${n.category}</small></div>`; btn.onclick=()=>setCenter(n.id); wrap.append(btn); });
+  if(!items.length) wrap.innerHTML='<div class="empty">Không tìm thấy node phù hợp.</div>';
+}
+function toggleEdge(a,b,checked){
+  const key=edgeKey(a,b); const set=new Set(state.edges.map(([x,y])=>edgeKey(x,y)));
+  if(checked){ if(!set.has(key)) state.edges.push([a,b]); }
+  else state.edges=state.edges.filter(([x,y])=>edgeKey(x,y)!==key);
+  saveState(); buildRender();
+}
+function linkedSearchItems(){
+  const q=$('linkedSearch').value.trim().toLowerCase(); const adj=adjacency(); const linked=adj.get(center)||new Set();
+  if(linkEditMode){
+    return state.nodes.filter(n=>n.id!==center && (!q || n.tag.toLowerCase().includes(q) || n.category.toLowerCase().includes(q) || linked.has(n.id))).sort((a,b)=>{const la=linked.has(a.id), lb=linked.has(b.id); return (lb-la) || a.tag.localeCompare(b.tag,'vi');});
+  }
+  return [...linked].map(id=>getNode(id)).filter(Boolean).filter(n=>!q || n.tag.toLowerCase().includes(q) || n.category.toLowerCase().includes(q) || (n.brief||'').toLowerCase().includes(q)).sort((a,b)=>a.tag.localeCompare(b.tag,'vi'));
+}
+function updateLinkedPanel(){
+  const adj=adjacency(); const linked=adj.get(center)||new Set();
+  $('linkModeLabel').textContent=linkEditMode ? 'Chế độ chỉnh sửa liên kết' : 'Chế độ xem';
+  $('linkCountBadge').textContent=linked.size + ' liên kết';
+  const wrap=$('linkedList'); wrap.innerHTML='';
+  const items=linkedSearchItems();
+  if(linkEditMode){
+    items.forEach(n=>{
+      const row=document.createElement('label'); row.className='linkRow';
+      row.innerHTML=`<input type="checkbox" class="checkbox" ${linked.has(n.id)?'checked':''}><div class="name"><i class="dot" style="background:${COLORS[n.category]||'#b7c5d8'}"></i><span>${n.tag}</span></div><span class="compTag">${n.category}</span><button type="button" class="btn small">Mở</button>`;
+      const cb=row.querySelector('input'); const btn=row.querySelector('button');
+      cb.onchange=()=>toggleEdge(center,n.id,cb.checked);
+      btn.onclick=(e)=>{e.preventDefault(); setCenter(n.id);};
+      wrap.append(row);
+    });
+  } else {
+    items.forEach(n=>{
+      const row=document.createElement('div'); row.className='linkRow';
+      row.innerHTML=`<div class="name"><i class="dot" style="background:${COLORS[n.category]||'#b7c5d8'}"></i><span>${n.tag}</span></div><span class="compTag">${n.category}</span><div class="actions"><button type="button" class="btn small openBtn">Mở</button></div>`;
+      row.querySelector('.openBtn').onclick=()=>setCenter(n.id);
+      wrap.append(row);
+    });
+  }
+  if(!items.length) wrap.innerHTML='<div class="empty">Không có node phù hợp với bộ lọc hiện tại.</div>';
+}
+function populateNodeView(){
+  const node=getNode(center); if(!node) return;
+  $('nodeView').innerHTML=`<h2>${escapeHtml(node.tag)}</h2>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <span class="pill" style="border-color:${COLORS[node.category]||'#415a7c'}">${escapeHtml(node.category)}</span>
+      <span class="compTag">ID ${node.id}</span>
+    </div>
+    <p class="brief">${escapeHtml(node.brief||'Chưa có tóm tắt.')}</p>
+    <div class="hr"></div>
+    <div class="help" style="color:#d2ddee">${escapeHtml(node.description||'Chưa có nội dung chi tiết.').replace(/\n/g,'<br>')}</div>`;
+  $('editTag').value=node.tag||''; $('editCategory').value=node.category||''; $('editBrief').value=node.brief||''; $('editDescription').value=node.description||'';
+  $('nodeView').classList.toggle('hidden', nodeEditMode); $('nodeEditForm').classList.toggle('hidden', !nodeEditMode);
+}
+function updatePanels(){
+  updateNodeList(); populateNodeView(); updateLinkedPanel(); refreshHomeControls();
+  const adj=adjacency(); const linked=adj.get(center)||new Set();
+  const compSize=renderData.currentComp.length; const extCount=state.nodes.length-compSize;
+  $('degreeStat').textContent=linked.size; $('reachStat').textContent=bfs(center,2).queue.length-1;
+  $('componentStat').textContent=compSize; $('externalStat').textContent=extCount;
+  $('modeTag').textContent='HYPERBOLIC · POINCARÉ-INSPIRED';
+  $('countTag').textContent=`${renderData.queue.length} node trong cụm chính · tối đa 5 tầng`;
+  $('componentTag').textContent=`Cụm hiện tại: ${compSize} node`;
+  $('externalTag').textContent=`Ngoài cụm: ${extCount} node`;
+  $('leftInfo').innerHTML=`<b>${state.nodes.length}</b> node · <b>${state.edges.length}</b> liên kết vô hướng.<br>Phân bố node bậc 1 đã được cập nhật để <b>đều hơn quanh tâm</b>. Các cụm không liên thông với node hiện tại được hiển thị thành <b>khối cầu nhỏ ở rìa</b>.`;
+  $('hintBox').innerHTML='Kéo nền: xoay · Kéo Node: sắp xếp 3D · Shift+kéo Node: chiều sâu · Cuộn: zoom · Click Node: chuyển tâm · <b>Không dùng kéo để đổi node trung tâm</b> · Các panel danh sách có vùng cuộn riêng.';
+  $('catList').innerHTML=Object.entries(COLORS).map(([cat,color])=>`<div class="entry" style="pointer-events:none"><i class="dot" style="background:${color}"></i><span>${cat}</span></div>`).join('');
+  $('categoryOptions').innerHTML=[...new Set(state.nodes.map(n=>n.category))].sort((a,b)=>a.localeCompare(b,'vi')).map(cat=>`<option value="${escapeAttr(cat)}"></option>`).join('');
+}
+function escapeHtml(str){ return String(str ?? '').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function escapeAttr(str){ return escapeHtml(str).replace(/"/g,'&quot;'); }
+function commitNodeEdit(){
+  const node=getNode(center); if(!node) return;
+  node.tag=$('editTag').value.trim() || node.tag;
+  node.category=$('editCategory').value.trim() || 'Uncategorized';
+  node.brief=$('editBrief').value.trim();
+  node.description=$('editDescription').value.trim();
+  nodeEditMode=false; saveState(); buildRender(); refreshHomeControls();
+}
+canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId); const p=pos(e),item=findPoint(p.x,p.y);
+  // Dragging a node edits its local 3D position. Dragging empty space rotates the sphere.
+  if(item && typeof item.id==='number' && item.id!==center){
+    const obj=renderData.points.find(x=>x.id===item.id);
+    const proj=project(obj.p);
+    drag={kind:'node',id:item.id,x:p.x,y:p.y,start:[...obj.p],projectionScale:proj.k, moved:false, depth:e.shiftKey};
+  } else drag={kind:'orbit',x:p.x,y:p.y,rx:rotX,ry:rotY,moved:false};
+});
+canvas.addEventListener('pointermove',e=>{
+  const p=pos(e);
+  if(drag){
+    const dx=p.x-drag.x,dy=p.y-drag.y;
+    if(Math.hypot(dx,dy)>4)drag.moved=true;
+    if(drag.kind==='node' && drag.moved){
+      const obj=renderData.points.find(x=>x.id===drag.id);
+      if(obj){
+        const depthMode=e.shiftKey||drag.depth;
+        // Shift + drag: vertical gesture moves the node along the screen depth axis.
+        const delta=depthMode?inverseScreenDelta(dx,0,dy,drag.projectionScale):inverseScreenDelta(dx,dy,0,drag.projectionScale);
+        obj.p=drag.start.map((v,i)=>Math.max(-470,Math.min(470,v+delta[i])));
+        obj.dir=vecNorm(obj.p);
+      }
+    } else if(drag.kind==='orbit'){
+      rotY=drag.ry+dx*0.007;
+      rotX=Math.max(-1.45,Math.min(1.45,drag.rx+dy*0.007));
+    }
+  } else {
+    const q=findPoint(p.x,p.y);hover=q?.id??null;
+    canvas.style.cursor=q&&typeof q.id==='number'&&q.id!==center?'move':q?'pointer':'grab';
+  }
+});
+canvas.addEventListener('pointerup',e=>{
+  if(!drag)return;
+  const p=pos(e),previous=drag;drag=null;
+  if(previous.kind==='node' && previous.moved){
+    const obj=renderData.points.find(x=>x.id===previous.id);
+    if(obj)persistNodePosition(obj.id,obj.p);
+  }else if(!previous.moved){
+    const q=findPoint(p.x,p.y);
+    if(q){
+      if(q.kind==='more')showOverflow(q.label,`${q.count} node chưa hiển thị trực tiếp`,q.ids);
+      else if(q.kind==='componentHalo')showOverflow(q.label,`${q.size} node trong khối cầu rời`,q.ids);
+      else if(typeof q.id==='number')setCenter(q.id);
+    }
+  }
+});
+canvas.addEventListener('pointercancel',()=>{
+  if(drag?.kind==='node' && drag.moved){const obj=renderData.points.find(x=>x.id===drag.id);if(obj)persistNodePosition(obj.id,obj.p)}
+  drag=null;
+});
+canvas.addEventListener('wheel',e=>{ e.preventDefault(); scale=Math.max(0.55, Math.min(1.65, scale*Math.exp(-e.deltaY*0.001))); },{passive:false});
+$('globalSearch').addEventListener('input', updateNodeList);
+$('linkedSearch').addEventListener('input', updateLinkedPanel);
+$('homeBtn').onclick=()=>{const id=currentHomeNodeId();if(id!==null)setCenter(id)};
+$('setHomeNodeBtn').onclick=()=>setHomeNode(center);
+$('resetBtn').onclick=()=>{rotX=-0.16; rotY=0.26; scale=1;};
+$('resetNodesBtn').onclick=()=>{for(const k of Object.keys(manualPositions))if(k.startsWith(center+':'))delete manualPositions[k];localStorage.setItem(POSITION_KEY,JSON.stringify(manualPositions));buildRender();};
+$('zoomInBtn').onclick=()=>{scale=Math.min(1.65,scale*1.14)};
+$('zoomOutBtn').onclick=()=>{scale=Math.max(0.55,scale/1.14)};
+$('saveBtn').onclick=()=>{saveState(); alert('Đã lưu trạng thái hiện tại vào localStorage của trình duyệt.');};
+$('toggleLinkEditBtn').onclick=()=>{linkEditMode=!linkEditMode; $('toggleLinkEditBtn').classList.toggle('primary',linkEditMode); updateLinkedPanel();};
+$('editNodeBtn').onclick=()=>{nodeEditMode=!nodeEditMode; populateNodeView();};
+$('cancelNodeEditBtn').onclick=()=>{nodeEditMode=false; populateNodeView();};
+$('saveNodeEditBtn').onclick=commitNodeEdit;
+$('closeOverflowBtn').onclick=()=>$('overflowSection').classList.add('hidden');
+window.addEventListener('resize', resize);
+resize(); buildRender(); requestAnimationFrame(render);
+</script>
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<section aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="node-sheet" id="nodeSheet" role="dialog">
+<div class="sheet-grab"></div>
+<div class="sheet-top"><div><div class="sheet-eyebrow">Thông tin Node · <span id="sheetCat"></span></div><h2 id="sheetTitle"></h2></div><button aria-label="Đóng" id="sheetClose" type="button">✕</button></div>
+<div class="sheet-inner">
+<div id="sheetView"><div class="sheet-h">Brief</div><div class="sheet-brief" id="sheetBrief"></div><div class="sheet-h">Description</div><div class="sheet-description" id="sheetDescription"></div><div hidden="" id="sheetExtras"></div><div class="sheet-actions"><button class="primary" id="sheetEditBtn" type="button">✎ Chỉnh sửa nội dung</button><button id="sheetFocusBtn" type="button">◎ Đặt làm Node hiện tại</button></div></div>
+<form hidden="" id="sheetEdit" onsubmit="return false"><label>Tên thẻ<input id="sheetTagEdit" required=""/></label><label>Phân loại<input id="sheetCatEdit"/></label><label>Brief<textarea id="sheetBriefEdit" rows="3"></textarea></label><label>Description<textarea id="sheetDescEdit" rows="8"></textarea></label><div class="sheet-actions"><button class="primary" id="sheetSaveEdit" type="button">Lưu thay đổi</button><button id="sheetCancelEdit" type="button">Hủy chỉnh sửa</button></div></form>
+</div>
+</section>
+<script>
+
+function qsNode(id){return getNode(id)}
+function qsSave(){saveState();buildRender()}
+function qsSelect(id){setCenter(id)}
+function qsHit(ev){const r=canvas.getBoundingClientRect();const p=findPoint(ev.clientX-r.left,ev.clientY-r.top);return typeof p?.id==='number'?p.id:null}
+function qsPlace(id){if(window.graphMode==='2d')return window.knowledge2D?.screenPosition(id)||null;const p=hit.find(h=>h.p.id===id);return p?{x:p.x,y:p.y}:null}
+const qsViewport=document.querySelector('.viewport');
+const qsCanvas=canvas;
+
+const qsPeek=document.getElementById('nodePeek');
+const qsSheet=document.getElementById('nodeSheet');
+const qsBackdrop=document.getElementById('sheetBackdrop');
+let qsHoverId=null,qsModalId=null,qsEdit=false,qsOverCard=false,qsPointerX=0,qsPointerY=0,qsCloseTimer=null;
+function qsText(id,txt){document.getElementById(id).textContent=txt||''}
+function qsHidePeek(force=false){if(!force&&qsOverCard)return;qsPeek.classList.remove('shown');qsHoverId=null}
+function qsPreview(id){
+ const n=qsNode(id);if(!n)return qsHidePeek(true);
+ qsHoverId=id;
+ qsText('peekCategory',n.category||'Chưa phân loại');
+ qsText('peekTitle',n.tag||'Chưa đặt tên');
+ qsText('peekBrief',n.brief||'Chưa có tóm tắt ngắn.');
+ const p=qsPlace(id);if(!p)return;
+ // Position entirely outside the node's hit area; prefer the side with room.
+ qsPeek.classList.add('shown');
+ const w=qsViewport.clientWidth,h=qsViewport.clientHeight;
+ const cardW=qsPeek.offsetWidth,cardH=qsPeek.offsetHeight;
+ const gap=46; // large enough for the root node too
+ let x,y;
+ if(p.x+gap+cardW+8<=w){ x=p.x+gap; y=p.y-cardH/2; }
+ else if(p.x-gap-cardW>=8){ x=p.x-gap-cardW; y=p.y-cardH/2; }
+ else if(p.y-gap-cardH>=8){ x=p.x-cardW/2; y=p.y-gap-cardH; }
+ else { x=p.x-cardW/2; y=p.y+gap; }
+ x=Math.max(8,Math.min(x,Math.max(8,w-cardW-8)));
+ y=Math.max(8,Math.min(y,Math.max(8,h-cardH-8)));
+ qsPeek.style.left=x+'px';qsPeek.style.top=y+'px';
+}
+qsCanvas.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch')return;
+ qsPointerX=e.clientX;qsPointerY=e.clientY;
+ if(qsSheet.classList.contains('open'))return;
+ const id=qsHit(e);
+ if(id!==null){clearTimeout(qsCloseTimer);qsOverCard=false;qsPreview(id)}
+ else if(!qsOverCard){clearTimeout(qsCloseTimer);qsCloseTimer=setTimeout(()=>qsHidePeek(),140)}
+});
+qsCanvas.addEventListener('pointerleave',()=>{qsCloseTimer=setTimeout(()=>qsHidePeek(),170)});
+qsPeek.addEventListener('pointerenter',()=>{qsOverCard=true;clearTimeout(qsCloseTimer)});
+qsPeek.addEventListener('pointerleave',()=>{qsOverCard=false;qsCloseTimer=setTimeout(()=>qsHidePeek(true),120)});
+qsCanvas.addEventListener('wheel',()=>qsHidePeek(true),{passive:true});
+qsCanvas.addEventListener('pointerdown',()=>qsHidePeek(true),{capture:true});
+qsPeek.querySelector('.peek-detail').addEventListener('click',()=>qsOpen(qsHoverId));
+function qsOpen(id){
+ if(id==null||!qsNode(id))return;
+ qsModalId=id; qsEdit=false;qsHidePeek(true);qsRefreshSheet();
+ qsBackdrop.classList.add('open');qsSheet.classList.add('open');
+ qsSheet.setAttribute('aria-hidden','false');document.body.classList.add('sheet-open');
+ qsSheet.querySelector('.sheet-inner').scrollTop=0;
+ document.getElementById('sheetClose').focus();
+}
+function qsClose(){qsSheet.classList.remove('open');qsBackdrop.classList.remove('open');document.body.classList.remove('sheet-open');qsSheet.setAttribute('aria-hidden','true');qsModalId=null;qsEdit=false;}
+function qsRefreshSheet(){
+ const n=qsNode(qsModalId);if(!n)return qsClose();
+ qsText('sheetTitle',n.tag||'Chưa đặt tên');qsText('sheetCat',n.category||'Chưa phân loại');
+ qsText('sheetBrief',n.brief||'Chưa có Brief.');qsText('sheetDescription',n.description||'Chưa có Description.');
+ const extras=n.subDescriptions||n.sections||n.extraContents||[];
+ const extraWrap=document.getElementById('sheetExtras'); extraWrap.replaceChildren();
+ if(Array.isArray(extras)&&extras.length){
+  for(const [i,x] of extras.entries()){
+   const item=document.createElement('div');item.className='sheet-extra';
+   item.textContent=typeof x==='string'?x:(x?.title?x.title+'\n':'')+(x?.content||x?.description||'');
+   extraWrap.append(item);
+  }
+ }
+ extraWrap.hidden=!extraWrap.childElementCount;
+ document.getElementById('sheetView').hidden=qsEdit;
+ document.getElementById('sheetEdit').hidden=!qsEdit;
+ if(qsEdit){document.getElementById('sheetTagEdit').value=n.tag||'';document.getElementById('sheetCatEdit').value=n.category||'';document.getElementById('sheetBriefEdit').value=n.brief||'';document.getElementById('sheetDescEdit').value=n.description||'';}
+}
+document.getElementById('sheetClose').addEventListener('click',qsClose);
+qsBackdrop.addEventListener('click',qsClose);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&qsSheet.classList.contains('open'))qsClose()});
+document.getElementById('sheetEditBtn').addEventListener('click',()=>{qsEdit=true;qsRefreshSheet();document.getElementById('sheetTagEdit').focus()});
+document.getElementById('sheetCancelEdit').addEventListener('click',()=>{qsEdit=false;qsRefreshSheet()});
+document.getElementById('sheetSaveEdit').addEventListener('click',()=>{
+ const n=qsNode(qsModalId);if(!n)return;
+ const tag=document.getElementById('sheetTagEdit').value.trim();
+ if(!tag){alert('Tên thẻ không được để trống.');return}
+ n.tag=tag;n.category=document.getElementById('sheetCatEdit').value.trim()||'Uncategorized';
+ n.brief=document.getElementById('sheetBriefEdit').value.trim();n.description=document.getElementById('sheetDescEdit').value.trim();
+ qsSave();qsEdit=false;qsRefreshSheet();
+});
+document.getElementById('sheetFocusBtn').addEventListener('click',()=>{if(qsModalId!==null)qsSelect(qsModalId);qsClose()});
+
+</script>
+<script id="knowledgeCrudScript">
+(()=>{
+'use strict';
+const IS3D=true;
+const all=()=>IS3D?state.nodes:data.nodes;
+const edges=()=>IS3D?state.edges:data.edges;
+const writeEdges=v=>{if(IS3D)state.edges=v;else data.edges=v};
+const item=id=>all().find(n=>n.id===id);
+const current=()=>IS3D?center:selection;
+const selectItem=id=>IS3D?setCenter(id):select(id);
+const refresh=()=>{if(IS3D)buildRender();else{layout();updatePanels();}};
+const persist=()=>{if(IS3D)saveState();else save();};
+const key=(a,b)=>a<b?`${a}-${b}`:`${b}-${a}`;
+const safe=(x)=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const activePairs=()=>new Set(edges().map(e=>key(e[0],e[1])));
+function setPair(a,b,on){if(a===b)return;const k=key(a,b);if(on){if(!activePairs().has(k)) edges().push([a,b]);}else writeEdges(edges().filter(e=>key(e[0],e[1])!==k));}
+function autoLink(id){
+ const n=item(id);if(!n)return 0;
+ const content=String(n.description||'').toLocaleLowerCase('vi');let count=0;
+ for(const m of all()){
+   if(m.id===id || !String(m.tag||'').trim())continue;
+   if(content.includes(m.tag.trim().toLocaleLowerCase('vi'))){
+     if(!activePairs().has(key(id,m.id))){setPair(id,m.id,true);count++}
+   }
+ }
+ return count;
+}
+const dialog=document.createElement('div');dialog.className='kc-layer';dialog.id='kcLayer';dialog.innerHTML=`
+ <section class="kc-dialog" role="dialog" aria-modal="true" aria-labelledby="kcTitle">
+ <div class="kc-header"><div><div class="kc-note" id="kcSubtitle">Kho kiến thức</div><h2 style="margin:2px 0" id="kcTitle">Tạo Node mới</h2></div><button type="button" id="kcClose" aria-label="Đóng">✕</button></div>
+ <div class="kc-main">
+   <div class="kc-cols"><label>Tên thẻ (Tag) <input id="kcTag" placeholder="VD: DataFrame"></label><label>Phân loại (tùy chọn) <input id="kcCategory" list="kcCategoryList" placeholder="VD: Data"><datalist id="kcCategoryList"></datalist></label></div>
+   <label>Brief — tóm tắt ngắn (tùy chọn)<textarea id="kcBrief" rows="2" placeholder="Nội dung ngắn giúp nhận biết node..."></textarea></label>
+   <label>Description — nội dung chính (tùy chọn)<textarea id="kcDescription" rows="5" placeholder="Nội dung kiến thức chính..."></textarea></label>
+   <div class="kc-section"><div class="kc-flex" style="justify-content:space-between"><strong>Nội dung phụ (tùy chọn)</strong><button type="button" id="kcAddExtra">+ Thêm phần</button></div><div id="kcExtras"></div></div>
+   <div class="kc-section"><div class="kc-flex"><strong style="margin:0">Liên kết thủ công</strong><span class="kc-note">Tick để tạo liên kết vô hướng, bỏ tick để hủy</span></div><input id="kcLinkSearch" placeholder="Tìm Node để liên kết..." aria-label="Tìm node liên kết"><div class="kc-scroll kc-link-grid" id="kcLinkList"></div></div>
+   <div class="kc-section"><label class="kc-mini"><input type="checkbox" id="kcAuto" checked> Tự động liên kết khi Tag của Node khác xuất hiện trong <b>Description chính</b></label><div class="kc-note">Chỉ thêm các liên kết trùng khớp khi lưu; không tự hủy liên kết cũ. Không quét Brief hay nội dung phụ.</div></div>
+   <div class="kc-section" id="kcDangerArea" hidden><strong>Hủy liên kết</strong><div class="kc-flex"><button type="button" id="kcClearCurrent" class="kc-danger">Hủy mọi liên kết của Node hiện tại</button><button type="button" id="kcClearCategory" class="kc-danger">Hủy liên kết theo phân loại</button><button type="button" id="kcClearAll" class="kc-danger">Hủy toàn bộ liên kết trong kho</button></div><div class="kc-note">Hủy theo phân loại: xóa các Edge có ít nhất một đầu thuộc phân loại đã chọn. Các thao tác yêu cầu xác nhận.</div></div>
+ </div><div class="kc-footer"><span class="kc-note" id="kcStatus">Node mới có thể không có bất kỳ liên kết nào.</span><div class="kc-flex"><button type="button" id="kcCancel">Hủy</button><button type="button" class="primary" id="kcSave">Lưu Node</button></div></div>
+ </section>`;
+document.body.append(dialog);
+const $=id=>document.getElementById(id);
+let editId=null,extras=[];let selected=new Set();
+const openNew=()=>open(null);
+function open(id){
+ editId=id;const n=id==null?null:item(id);
+ $('kcTitle').textContent=n?'Chỉnh sửa Node':'Tạo Node mới';$('kcSubtitle').textContent=n?`Node #${n.id}`:'Node độc lập hoặc có liên kết';
+ $('kcTag').value=n?.tag||'';$('kcCategory').value=n?.category||'';$('kcBrief').value=n?.brief||'';$('kcDescription').value=n?.description||'';
+ extras=structuredClone(n?.subDescriptions||n?.sections||n?.extraContents||[]).map(x=>typeof x==='string'?{title:'',content:x}:{title:x.title||'',content:x.content||x.description||''});
+ selected=new Set(n?edges().filter(e=>e.includes(n.id)).map(e=>e[0]===n.id?e[1]:e[0]):[]);
+ $('kcCategoryList').innerHTML=[...new Set(all().map(x=>x.category).filter(Boolean))].sort().map(x=>`<option value="${safe(x)}"></option>`).join('');
+ $('kcLinkSearch').value='';$('kcAuto').checked=true;$('kcDangerArea').hidden=!n;
+ $('kcStatus').textContent='Các thay đổi được lưu trên trình duyệt hiện tại.';
+ renderExtras();renderLinks();dialog.classList.add('on');$('kcTag').focus();
+}
+function close(){dialog.classList.remove('on');}
+function renderExtras(){
+ const box=$('kcExtras');box.replaceChildren();
+ extras.forEach((x,i)=>{
+  const row=document.createElement('div');row.className='kc-extra';
+  row.innerHTML=`<div><strong>Phần phụ ${i+1}</strong><button type="button" class="kc-danger">Xóa phần</button></div><label>Tiêu đề<input placeholder="Tên phần phụ..."></label><label>Nội dung<textarea rows="3" placeholder="Nội dung phụ..."></textarea></label>`;
+  const t=row.querySelector('input'),c=row.querySelector('textarea');t.value=x.title;c.value=x.content;
+  t.oninput=()=>extras[i].title=t.value;c.oninput=()=>extras[i].content=c.value;
+  row.querySelector('button').onclick=()=>{extras.splice(i,1);renderExtras()};box.append(row);
+ });
+}
+function renderLinks(){
+ const q=$('kcLinkSearch').value.trim().toLocaleLowerCase('vi');
+ const box=$('kcLinkList');box.replaceChildren();
+ const entries=all().filter(n=>n.id!==editId&&[n.tag,n.category,n.brief].some(v=>String(v||'').toLocaleLowerCase('vi').includes(q))).sort((a,b)=>Number(selected.has(b.id))-Number(selected.has(a.id))||String(a.tag).localeCompare(String(b.tag),'vi'));
+ entries.forEach(n=>{
+  const card=document.createElement('label');card.className='kc-link-card';
+  const main=document.createElement('span');main.className='kc-link-main';
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=selected.has(n.id);
+  cb.onchange=()=>{cb.checked?selected.add(n.id):selected.delete(n.id)};
+  const name=document.createElement('span');name.className='kc-link-name';name.textContent=n.tag||'(Chưa đặt tên)';
+  const cat=document.createElement('span');cat.className='kc-link-category';cat.textContent=n.category||'Chưa phân loại';
+  main.append(cb,name);card.append(main,cat);box.append(card);
+ });
+ if(!entries.length){const empty=document.createElement('div');empty.className='kc-empty';empty.textContent='Không có Node phù hợp.';box.append(empty)}
+}
+function saveNode(){
+ const tag=$('kcTag').value.trim();const cat=$('kcCategory').value.trim();
+ // Tag can be blank in the original concept; enforce unique identifiers only, not tag uniqueness.
+ const n=editId==null?{id:Math.max(-1,...all().map(n=>n.id))+1}:item(editId);
+ if(!n){alert('Không tìm thấy Node');return}
+ n.tag=tag;n.category=cat;n.brief=$('kcBrief').value.trim();n.description=$('kcDescription').value.trim();n.subDescriptions=extras.filter(x=>x.title.trim()||x.content.trim());
+ if(editId==null)all().push(n);
+ // Checkboxes express the complete set of direct relations at save time.
+ for(const other of all()){if(other.id!==n.id)setPair(n.id,other.id,selected.has(other.id));}
+ const added=$('kcAuto').checked?autoLink(n.id):0;
+ persist();refresh();close();selectItem(n.id);
+ if(!IS3D && typeof centerView==='function')centerView(n.id);
+ $('kcStatus').textContent=`Đã lưu. Tạo thêm ${added} liên kết tự động.`;
+}
+function clearWhere(predicate,question){
+ if(!confirm(question))return;
+ const before=edges().length;writeEdges(edges().filter(e=>!predicate(e)));const count=before-edges().length;
+ persist();refresh();$('kcStatus').textContent=`Đã hủy ${count} liên kết.`;renderLinks();
+}
+$('kcClose').onclick=close;$('kcCancel').onclick=close;
+dialog.addEventListener('pointerdown',e=>{if(e.target===dialog)close()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.classList.contains('on')){e.stopImmediatePropagation();close();}},true);
+$('kcAddExtra').onclick=()=>{extras.push({title:'',content:''});renderExtras()};
+$('kcLinkSearch').oninput=renderLinks;$('kcSave').onclick=saveNode;
+$('kcClearCurrent').onclick=()=>{if(editId!=null)clearWhere(e=>e.includes(editId),'Hủy tất cả liên kết của Node hiện tại?')};
+$('kcClearCategory').onclick=()=>{
+ const cats=[...new Set(all().map(n=>n.category||'').filter(Boolean))].sort();
+ const choice=prompt('Nhập chính xác tên phân loại muốn hủy liên kết:\n'+cats.join(', '),item(editId)?.category||'');
+ if(choice===null||!cats.includes(choice))return alert('Phân loại không hợp lệ.');
+ const ids=new Set(all().filter(n=>n.category===choice).map(n=>n.id));
+ clearWhere(e=>ids.has(e[0])||ids.has(e[1]),`Xóa mọi liên kết có Node thuộc phân loại "${choice}"?`);
+};
+$('kcClearAll').onclick=()=>clearWhere(()=>true,'Bạn có chắc muốn hủy TẤT CẢ liên kết trong kho?');
+const header=document.querySelector('header .head-actions')||document.querySelector('header .head-end')||document.querySelector('header');
+const createBtn=document.createElement('button');createBtn.className=IS3D?'btn knowledge-create':'knowledge-create';createBtn.id='createKnowledgeNode';createBtn.type='button';createBtn.textContent='＋ Tạo Node';createBtn.onclick=openNew;header.prepend(createBtn);
+const rightHead=document.querySelector('.right .panel-header .row')||document.querySelector('.right .panelHead .toolbar');
+if(rightHead){const editBtn=document.createElement('button');editBtn.type='button';editBtn.textContent='✎ Chỉnh sửa đầy đủ';editBtn.className=IS3D?'btn small':'button';editBtn.onclick=()=>open(current());rightHead.append(editBtn);}
+const sheetActions=document.querySelector('#sheetView .sheet-actions');
+if(sheetActions){const b=document.createElement('button');b.type='button';b.textContent='✎ Quản lý nội dung & liên kết';b.onclick=()=>{const id=typeof qsModalId==='undefined'?current():qsModalId;if(typeof qsClose==='function')qsClose();open(id)};sheetActions.append(b);}
+window.knowledgeCrud={openNew,openEdit:open,autoLink,clearAll:()=>clearWhere(()=>true,'Xóa toàn bộ liên kết?')};
+})();
+</script><script>
+// Unified viewer: the data model, editors, sidebar, and localStorage all belong to the 3D base.
+// The 2D view is a separate renderer only. No duplicate node/edge stores.
+(()=>{
+ 'use strict';
+ window.graphMode='3d';
+ const c=document.getElementById('cv2d'),g=c.getContext('2d');
+ const view=document.querySelector('.viewport');
+ const buttons=[...document.querySelectorAll('[data-mode]')];
+ const help=document.getElementById('usageHelp');
+ let ww=1,hh=1,pixelRatio=1;
+ let zoom2=1,pan2=[0,0],hover2=null,drag2=null,layoutVersion='',pts=new Map(),pos2=new Map(),drawPoints=[],movedPositions=new Map();
+ let currentCenter=center;
+ function hashKey(){return state.nodes.map(n=>n.id).join(',')+'|'+state.edges.map(e=>[...e].sort((a,b)=>a-b).join('-')).sort().join(',');}
+ function fit2(){
+  const a=[...pts.values()];if(!a.length)return;
+  const minX=Math.min(...a.map(p=>p.x))-110,maxX=Math.max(...a.map(p=>p.x))+110;
+  const minY=Math.min(...a.map(p=>p.y))-110,maxY=Math.max(...a.map(p=>p.y))+110;
+  const spanX=Math.max(210,maxX-minX),spanY=Math.max(210,maxY-minY);
+  zoom2=Math.max(.20,Math.min(2.2,Math.min(ww/spanX,hh/spanY)));
+  pan2=[-((minX+maxX)/2)*zoom2,-((minY+maxY)/2)*zoom2];
+ }
+ function vector(i,total){const a=i*Math.PI*(3-Math.sqrt(5));const r=Math.sqrt((i+.5)/Math.max(total,1));return [Math.cos(a)*r,Math.sin(a)*r]}
+ // Deterministic force relaxation for stable planar knowledge clusters.
+ function buildLayout(){
+  const key=hashKey();if(key===layoutVersion)return;
+  layoutVersion=key;
+  const comps=connectedComponents(),adj=adjacency();
+  pts=new Map();
+  // Bố cục cổ điển: cụm chính ở trên-trái, các cụm rời phân bố theo ô.
+  const cols=Math.max(1,Math.ceil(Math.sqrt(comps.length)));
+  comps.forEach((ids,ci)=>{
+    const gx=(ci%cols)*760, gy=Math.floor(ci/cols)*680;
+    const radius=Math.max(32,Math.min(360,95+Math.sqrt(ids.length)*33));
+    ids.forEach((id,i)=>{
+      const v=vector(i,ids.length);
+      pts.set(id,movedPositions.get(id)||{x:gx+v[0]*radius,y:gy+v[1]*radius});
+    });
+  });
+  // Giữ các cụm độc lập, chỉ thực hiện relaxation trong từng cụm.
+  for(let step=0;step<130;step++){
+    const forces=new Map(state.nodes.map(n=>[n.id,{x:0,y:0}]));
+    for(const ids of comps){for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+      const a=pts.get(ids[i]),b=pts.get(ids[j]);if(!a||!b)continue;
+      const dx=a.x-b.x,dy=a.y-b.y,dist2=dx*dx+dy*dy+90,dist=Math.sqrt(dist2);
+      const amp=Math.min(1.6,1400/dist2);
+      forces.get(ids[i]).x+=dx/dist*amp;forces.get(ids[i]).y+=dy/dist*amp;
+      forces.get(ids[j]).x-=dx/dist*amp;forces.get(ids[j]).y-=dy/dist*amp;
+    }}
+    for(const [u,v] of state.edges){const a=pts.get(u),b=pts.get(v);if(!a||!b)continue;
+      const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy)||1,amp=(dist-105)*.0008;
+      forces.get(u).x+=dx*amp;forces.get(u).y+=dy*amp;
+      forces.get(v).x-=dx*amp;forces.get(v).y-=dy*amp;
+    }
+    for(const [id,p] of pts){if(movedPositions.has(id))continue;
+      const f=forces.get(id);p.x+=Math.max(-3,Math.min(3,f.x));p.y+=Math.max(-3,Math.min(3,f.y));
+    }
+  }
+  fit2();
+ }
+ function resize2(){const r=c.getBoundingClientRect();if(!r.width||!r.height)return;ww=r.width;hh=r.height;pixelRatio=Math.min(devicePixelRatio||1,2);c.width=Math.round(ww*pixelRatio);c.height=Math.round(hh*pixelRatio);g.setTransform(pixelRatio,0,0,pixelRatio,0,0);}
+ function oscillate(id){
+  if(!floatOn||floatPower<=0||drag2?.kind==='node'&&drag2.id===id)return [0,0];
+  const t=performance.now()*.001;const amt=floatPower*8.5;
+  return [Math.sin(t*.68+id*1.3)*amt,Math.cos(t*.59+id*2.19)*amt*.85];
+ }
+ function screenPosition(id){const p=pts.get(id);if(!p)return null;const [ox,oy]=oscillate(id);return{x:ww/2+pan2[0]+(p.x+ox)*zoom2,y:hh/2+pan2[1]+(p.y+oy)*zoom2};}
+ function eventPoint(e){const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+ function findHit(x,y){for(let i=drawPoints.length-1;i>=0;i--){const p=drawPoints[i];if(Math.hypot(p.x-x,p.y-y)<p.r+6)return p.id;}return null;}
+ function draw2(){
+  requestAnimationFrame(draw2);
+  if(window.graphMode!=='2d')return;
+  resize2IfNeeded();
+  if(hashKey()!==layoutVersion){adjacencyCache=adjacency();buildLayout()}
+  g.clearRect(0,0,ww,hh);
+  const bg=g.createRadialGradient(ww*.5,hh*.45,50,ww*.5,hh*.5,Math.max(ww,hh)*.7);
+  bg.addColorStop(0,'#152a47');bg.addColorStop(1,'#081322');g.fillStyle=bg;g.fillRect(0,0,ww,hh);
+  const adj=adjacencyCache,comps=connectedComponents();
+  // Đường bao từng cụm được khôi phục như ở Atlas 2D đời cũ.
+  for(const comp of comps){
+    const coords=comp.map(id=>screenPosition(id)).filter(Boolean);if(!coords.length)continue;
+    const x=coords.reduce((sum,p)=>sum+p.x,0)/coords.length;
+    const y=coords.reduce((sum,p)=>sum+p.y,0)/coords.length;
+    const r=Math.max(42,...coords.map(p=>Math.hypot(p.x-x,p.y-y)+24*zoom2))+18;
+    g.beginPath();g.arc(x,y,r,0,2*Math.PI);
+    g.fillStyle=comp.includes(center)?'#253c5a16':'#5867a60d';g.fill();
+    g.strokeStyle=comp.includes(center)?'#698dc04d':'#6d7f9e4b';
+    g.lineWidth=1;g.setLineDash([5,7]);g.stroke();g.setLineDash([]);
+  }
+  for(const [a,b] of state.edges){
+    const p=screenPosition(a),q=screenPosition(b);if(!p||!q)continue;
+    const highlighted=a===center||b===center;
+    g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);
+    g.lineWidth=highlighted?Math.max(1.3,2*zoom2):Math.max(.6,zoom2);
+    g.strokeStyle=highlighted?'#98baff':'#52719770';g.stroke();
+  }
+  drawPoints=[];
+  const ordered=[...state.nodes].sort((a,b)=>Number(a.id===center)-Number(b.id===center));
+  for(const n of ordered){
+    const p=screenPosition(n.id);if(!p)continue;
+    const selected=n.id===center,linked=adj.get(center)?.has(n.id),active=n.id===hover2;
+    const r=(selected?20:linked?12:9)*Math.max(.6,Math.min(1.3,zoom2));
+    if(p.x< -120||p.x>ww+120||p.y< -120||p.y>hh+120)continue;
+    const color=COLORS[n.category]||'#91b6d6';
+    g.shadowColor=color;g.shadowBlur=selected?25:linked?11:active?12:4;
+    g.beginPath();g.arc(p.x,p.y,r,0,Math.PI*2);g.fillStyle=selected?'#ffcc75':color;g.fill();g.shadowBlur=0;
+    g.lineWidth=selected?2.5:active?2:1;g.strokeStyle=selected?'#fff1c8':active?'#fff':'#b8d4f5aa';g.stroke();
+    if(zoom2>.4||selected||active){
+      g.fillStyle=selected?'#ffe7b5':'#edf4ff';
+      g.font=(selected?'bold 14px':'12px')+' system-ui,sans-serif';g.textAlign='center';g.textBaseline='top';
+      g.shadowColor='#06101c';g.shadowBlur=5;g.fillText(n.tag||'Chưa đặt tên',p.x,p.y+r+7);g.shadowBlur=0;
+    }
+    drawPoints.push({id:n.id,x:p.x,y:p.y,r});
+  }
+ }
+ let adjacencyCache=adjacency();
+ let lastCanvasWidth=0,lastCanvasHeight=0;
+ function resize2IfNeeded(){const r=c.getBoundingClientRect();if(Math.abs(r.width-lastCanvasWidth)>.5||Math.abs(r.height-lastCanvasHeight)>.5){lastCanvasWidth=r.width;lastCanvasHeight=r.height;resize2()}}
+ function refreshLayout(){layoutVersion='';adjacencyCache=adjacency();buildLayout();}
+ function changeMode(mode){
+  if(mode!=='2d'&&mode!=='3d')return;
+  window.graphMode=mode;
+  c.hidden=mode!=='2d';document.getElementById('cv').hidden=mode!=='3d';
+  buttons.forEach(b=>{const active=b.dataset.mode===mode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+  qsHidePeek(true);
+  help.open=false;
+  if(mode==='2d'){
+    resize2();buildLayout();
+    document.getElementById('hintBox').innerHTML='<b>2D:</b> Kéo nền để di chuyển · Kéo Node để đổi vị trí · Cuộn để phóng to/thu nhỏ · Click Node để chọn · Rê chuột để xem nhanh và mở chi tiết.';
+    document.getElementById('modeTag').textContent='KNOWLEDGE ATLAS · 2D';
+    document.getElementById('resetBtn').textContent='↺ Vừa màn hình';
+    document.getElementById('resetNodesBtn').textContent='↺ Bố cục 2D';
+  }else{
+    resize();
+    document.getElementById('hintBox').innerHTML='Kéo nền để xoay · Kéo Node để đổi vị trí · <b>Shift + kéo Node</b> để đổi chiều sâu · Cuộn để zoom · Click Node để chuyển tâm.';
+    document.getElementById('modeTag').textContent='HYPERBOLIC · POINCARÉ-INSPIRED';
+    document.getElementById('resetBtn').textContent='↺ Góc nhìn';
+    document.getElementById('resetNodesBtn').textContent='↺ Bố cục Node';
+  }
+  try{localStorage.setItem('knowledge_orbit_last_view',mode);}catch(e){}
+ }
+ buttons.forEach(b=>b.addEventListener('click',()=>changeMode(b.dataset.mode)));
+ for(const [id,action] of [
+  ['resetBtn',()=>fit2()],
+  ['resetNodesBtn',()=>{movedPositions.clear();refreshLayout()}],
+  ['zoomInBtn',()=>{zoom2=Math.min(3,zoom2*1.13)}],
+  ['zoomOutBtn',()=>{zoom2=Math.max(.15,zoom2/1.13)}]
+ ]){
+  const button=document.getElementById(id),oldAction=button.onclick;
+  button.onclick=function(e){if(window.graphMode==='2d')action();else if(typeof oldAction==='function')oldAction.call(this,e)};
+ }
+ c.addEventListener('pointerdown',e=>{const p=eventPoint(e),id=findHit(p.x,p.y);c.setPointerCapture(e.pointerId);drag2={kind:id!==null?'node':'pan',id,x:p.x,y:p.y,pan:[...pan2],from:id!==null?{...pts.get(id)}:null,moved:false};qsHidePeek(true);c.classList.add('dragging')});
+ c.addEventListener('pointermove',e=>{
+  const p=eventPoint(e);
+  if(drag2){const dx=p.x-drag2.x,dy=p.y-drag2.y;if(Math.hypot(dx,dy)>4)drag2.moved=true;
+    if(drag2.kind==='pan'){pan2=[drag2.pan[0]+dx,drag2.pan[1]+dy]}
+    else if(drag2.moved){const q=pts.get(drag2.id);if(q){q.x=drag2.from.x+dx/zoom2;q.y=drag2.from.y+dy/zoom2;movedPositions.set(drag2.id,{x:q.x,y:q.y})}}
+  }else{
+    const id=findHit(p.x,p.y);hover2=id;c.style.cursor=id===null?'grab':'pointer';
+    if(id!==null&&!qsSheet.classList.contains('open')){qsPreview(id)}else if(!qsOverCard){clearTimeout(qsCloseTimer);qsCloseTimer=setTimeout(()=>qsHidePeek(),130)}
+  }
+ });
+ c.addEventListener('pointerleave',()=>{hover2=null;if(!qsOverCard)qsCloseTimer=setTimeout(()=>qsHidePeek(),140)});
+ c.addEventListener('pointerup',e=>{if(!drag2)return;const v=drag2;drag2=null;c.classList.remove('dragging');if(!v.moved&&v.kind==='node')setCenter(v.id)});
+ c.addEventListener('pointercancel',()=>{drag2=null;c.classList.remove('dragging')});
+ c.addEventListener('wheel',e=>{e.preventDefault();const p=eventPoint(e),old=zoom2,change=Math.exp(-e.deltaY*.001);zoom2=Math.min(3,Math.max(.15,zoom2*change));const k=zoom2/old;pan2=[p.x-ww/2-(p.x-ww/2-pan2[0])*k,p.y-hh/2-(p.y-hh/2-pan2[1])*k]},{passive:false});
+ // Wrap existing select / save actions so 2D selection stays synchronized and changes are rendered.
+ const _build=buildRender;
+ buildRender=function(){_build();adjacencyCache=adjacency();if(hashKey()!==layoutVersion)refreshLayout();if(window.graphMode==='2d')document.getElementById('modeTag').textContent='KNOWLEDGE ATLAS · 2D';};
+ const _set=setCenter;
+ setCenter=function(id){_set(id);currentCenter=id;};
+ window.knowledge2D={screenPosition,fit:fit2,refresh:refreshLayout,changeMode};
+ window.addEventListener('resize',resize2);
+ requestAnimationFrame(draw2);
+ let prefer='3d';try{prefer=localStorage.getItem('knowledge_orbit_last_view')||'3d'}catch(e){}changeMode(prefer);
+})();
+</script><script>
+(()=>{
+ const bar=document.querySelector('.head-end');
+ const exportBtn=document.createElement('button');exportBtn.className='btn';exportBtn.textContent='⇩ JSON';exportBtn.title='Xuất toàn bộ Node, Edge và nội dung phụ';
+ const importBtn=document.createElement('button');importBtn.className='btn';importBtn.textContent='⇧ JSON';importBtn.title='Nhập Node và Edge từ JSON';
+ const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
+ exportBtn.onclick=()=>{const blob=new Blob([JSON.stringify({nodes:state.nodes,edges:state.edges,homeNodeId:currentHomeNodeId()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='knowledge-graph.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+ importBtn.onclick=()=>file.click();file.onchange=async()=>{const f=file.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.nodes)||!Array.isArray(d.edges))throw Error('Thiếu mảng nodes/edges');const ids=new Set(d.nodes.map(n=>n.id));if(ids.size!==d.nodes.length||d.edges.some(e=>!Array.isArray(e)||e.length!==2||!ids.has(e[0])||!ids.has(e[1])||e[0]===e[1]))throw Error('ID hoặc Edge không hợp lệ');if(!confirm('Nhập dữ liệu sẽ thay thế kho đang mở. Tiếp tục?'))return;state={nodes:d.nodes,edges:d.edges,homeNodeId:ids.has(d.homeNodeId)?d.homeNodeId:(d.nodes.some(n=>n.id===0)?0:(d.nodes[0]?.id??null))};center=currentHomeNodeId();manualPositions={};saveState();buildRender();window.knowledge2D?.refresh();alert('Đã nhập dữ liệu thành công.')}catch(e){alert('Không thể nhập: '+e.message)}finally{file.value=''}};
+ bar.append(exportBtn,importBtn,file);
+})();
+</script></body>
+</html>

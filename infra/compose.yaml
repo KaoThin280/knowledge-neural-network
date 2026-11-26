@@ -1,0 +1,45 @@
+name: knn-local
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 1280m
+    shm_size: 128m
+    environment:
+      POSTGRES_DB: knn
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8"
+    secrets:
+      - db_password
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=40
+      - -c
+      - timezone=UTC
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../backend/migrations:/knn/migrations:ro
+      - ../backend/tests/integration:/knn/tests:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d knn"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  postgres_data:
+secrets:
+  db_password:
+    file: ${KNN_DB_PASSWORD_FILE:-./.db-password}
