@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="knn-api-base" content="" />
+  <title>Knowledge Orbit — Knowledge Neural Network</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="module" src="./app.js?v=center-node-label"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand-wrap" id="brandHome" type="button" aria-label="Knowledge Orbit — Trang chủ" title="Trang chủ">
+        <img class="logo" src="./favicon.svg" alt="" />
+        <span>
+          <span class="brand">Knowledge <span>Orbit</span></span>
+          <span class="head-note">Bản đồ tri thức 2D / 3D</span>
+        </span>
+      </button>
+
+      <div class="header-actions">
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <button class="btn nav-btn active" data-view="workspace" type="button">Kho tri thức</button>
+        <button class="btn nav-btn" data-view="community" type="button">Cộng đồng</button>
+        <button class="btn nav-btn hidden" data-view="admin" id="navAdminBtn" type="button">Quản trị</button>
+      </nav>
+
+      <div class="head-end">
+        <button class="btn mobile-only" id="mobileToolsBtn" aria-controls="graphToolbar" aria-expanded="false" type="button">Công cụ</button>
+        <div id="graphToolbar" class="toolbar-inline">
+          <button class="btn primary hidden" id="createNodeBtn" type="button">＋ Tạo Node</button>
+          <div class="view-switch" role="group" aria-label="Chế độ đồ thị">
+            <button class="btn mode-btn" data-mode="2d" type="button">◫ 2D</button>
+            <button class="btn mode-btn active" data-mode="3d" type="button">◈ 3D</button>
+          </div>
+          <button class="btn" id="homeBtn" type="button" title="Về Node trung tâm">⌂ Node trung tâm</button>
+          <button class="btn" id="resetBtn" type="button">↺ Góc nhìn</button>
+          <button class="btn" id="resetNodesBtn" type="button" title="Đặt lại vị trí các Node đã kéo">↺ Bố cục Node</button>
+        </div>
+
+        <div class="user-box">
+          <span class="badge" id="userBadge" role="button" tabindex="0" title="Tài khoản">Khách (Guest)</span>
+          <button class="btn small hidden" id="accountOpenBtn" type="button" title="Hồ sơ, mật khẩu, đánh giá & MCP Token">⚙ Tài khoản</button>
+          <button class="btn primary small" id="authOpenBtn" type="button">Đăng nhập</button>
+          <button class="btn small hidden" id="logoutBtn" type="button">Đăng xuất</button>
+        </div>
+      </div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- VIEW 1: WORKSPACE (2D / 3D GRAPH) -->
+    <section id="view-workspace" class="workspace-grid">
+      <aside class="panel left" id="leftPanel">
+        <div class="panelHead">
+          <div class="row space-between">
+            <p class="label" style="margin:0">Kho đang mở</p>
+            <div class="row" style="gap:6px">
+              <span class="badge" id="repoVisibilityBadge"></span>
+              <button class="btn small mobile-only" id="mobileLeftCloseBtn" type="button" aria-label="Đóng danh sách">«</button>
+            </div>
+          </div>
+          <select class="select smallInput" id="repoSelect" aria-label="Chọn kho"></select>
+          <div class="repo-actions-grid" style="margin-top:8px">
+            <button class="btn small primary hidden" id="createRepoBtn" type="button">＋ Tạo</button>
+            <button class="btn small hidden" id="editRepoBtn" type="button">✎ Sửa</button>
+            <button class="btn small hidden" id="copyRepoBtn" type="button" title="Sao chép làm kho của tôi">⧉ Sao chép</button>
+            <button class="btn small hidden" id="ioOpenBtn" type="button" title="Xuất JSON hoặc nhập JSON / CSV">⇅ Nhập / Xuất</button>
+            <button class="btn small hidden" id="voteUpBtn" type="button" title="Vote up (+1)">▲ Vote up</button>
+            <button class="btn small hidden" id="bulkUnlinkBtn" type="button">✂ Hủy lk</button>
+            <button class="btn small danger hidden" id="deleteByCatBtn" type="button" title="Xóa hàng loạt Node theo phân loại">🗑 Xóa loại</button>
+            <button class="btn small danger hidden" id="deleteRepoBtn" type="button">✕ Xóa</button>
+          </div>
+          <div id="workspaceReadOnlyBar" class="notice hidden" style="margin:8px 0 0;padding:8px 10px;display:grid;gap:6px"></div>
+          <div style="margin-top:10px">
+            <input class="input smallInput" id="globalSearch" placeholder="Tìm Node, alias, phân loại..." />
+          </div>
+        </div>
+        <div class="panelBody">
+          <div class="section" id="nodeListSection">
+            <div class="section-head">
+              <div class="row" style="gap:6px;min-width:0">
+                <div class="label" style="margin:0">Danh sách Node</div>
+                <span class="count" id="nodeCountLabel">0</span>
+              </div>
+              <button class="btn small ghost section-toggle-btn" id="toggleNodeListBtn" type="button" aria-expanded="true" aria-controls="nodeList" title="Thu gọn danh sách Node">▾ Thu gọn</button>
+            </div>
+            <div class="fixedList tall collapsible-body" id="nodeList"></div>
+          </div>
+          <div class="section" id="catListSection">
+            <div class="section-head">
+              <div class="row" style="gap:6px;min-width:0">
+                <div class="label" style="margin:0">Chú giải màu Category</div>
+                <span class="count" id="catCountLabel">0</span>
+              </div>
+              <button class="btn small ghost section-toggle-btn" id="toggleCatListBtn" type="button" aria-expanded="true" aria-controls="catList" title="Thu gọn chú giải màu Category">▾ Thu gọn</button>
+            </div>
+            <div class="fixedList collapsible-body" id="catList"></div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="viewport" id="viewport">
+        <button class="btn panel-toggle left-toggle" type="button" aria-label="Thu gọn Kho đang mở" title="Thu gọn Kho đang mở" aria-controls="leftPanel" aria-expanded="true">«</button>
+        <button class="btn panel-toggle right-toggle" type="button" aria-label="Thu gọn Node đang chọn" title="Thu gọn Node đang chọn" aria-controls="rightPanel" aria-expanded="true">»</button>
+        <canvas id="cv3d"></canvas>
+        <canvas id="cv2d" hidden></canvas>
+
+        <div class="mobile-drawer-bar mobile-only" id="mobileDrawerBar">
+          <button class="btn small" id="mobileLeftToggleBtn" type="button" aria-controls="leftPanel" aria-expanded="false">» Kho &amp; Node</button>
+          <button class="btn small" id="mobileRightToggleBtn" type="button" aria-controls="rightPanel" aria-expanded="false">Chi tiết «</button>
+        </div>
+
+        <div class="float topBar">
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <div class="badge" id="countTag">0 node trong cụm chính</div>
+            <div class="badge" id="componentTag">Cụm hiện tại: 0</div>
+          </div>
+          <div class="badge" id="externalTag">Ngoài cụm: 0</div>
+        </div>
+
+        <div class="ui-settings-wrap" id="uiSettingsWrap">
+          <button class="btn small" id="uiSettingsBtn" type="button" aria-expanded="false" aria-controls="uiSettingsPopover">⚙ Cài đặt UI</button>
+          <div class="controls" role="group" aria-label="Thu phóng đồ thị">
+            <button class="btn" id="zoomOutBtn" type="button" aria-label="Thu nhỏ">−</button>
+            <span id="zoomPercent" title="Mức thu phóng so với góc nhìn ban đầu">100%</span>
+            <button class="btn" id="zoomInBtn" type="button" aria-label="Phóng to">+</button>
+          </div>
+          <div class="ui-settings-popover hidden" id="uiSettingsPopover" role="region" aria-label="Cài đặt hiển thị đồ thị">
+            <div class="ui-settings-row">
+              <div class="ui-settings-header"><span>Kiểu đồ thị</span></div>
+              <div class="ui-settings-segmented" role="group" aria-label="Kiểu hiển thị đồ thị">
+                <button class="btn style-btn active" data-graph-style="orbit" type="button">Chi tiết</button>
+                <button class="btn style-btn" data-graph-style="obsidian" type="button">Đơn giản</button>
+              </div>
+            </div>
+            <div class="ui-settings-row">
+              <div class="ui-settings-header">
+                <label for="nodeScaleRange">Kích thước Node</label>
+                <output class="tiny" id="nodeScaleValue">100%</output>
+              </div>
+              <input type="range" id="nodeScaleRange" step="5" value="100" />
+            </div>
+            <div class="ui-settings-row">
+              <div class="ui-settings-header">
+                <label class="row" style="gap:6px;cursor:pointer">
+                  <input type="checkbox" id="floatToggle" checked />
+                  <span>Hiệu ứng trôi nổi ✦</span>
+                </label>
+                <output class="tiny" id="floatValue">35%</output>
+              </div>
+              <input type="range" id="floatPower" min="0" max="100" step="5" value="35" />
+            </div>
+          </div>
+        </div>
+
+        <div class="float bottomBar">
+          <details class="usage-help" id="usageHelp">
+            <summary>ⓘ Hướng dẫn thao tác</summary>
+            <div class="help-content" id="hintBox">
+              Kéo nền: xoay 3D · Kéo Node: di chuyển vị trí (Shift + kéo để đổi chiều sâu) · Cuộn: zoom · Click Node: chuyển tâm · Rê chuột: xem nhanh · Chuột phải: mở menu thao tác nhanh.
+            </div>
+          </details>
+          <button class="btn" id="aiDrawerToggleBtn" type="button" title="Mở Trợ lý AI & Đề xuất thay đổi">✨ Trợ lý AI</button>
+        </div>
+
+        <div class="empty-canvas hidden" id="emptyCanvas">
+          <h2 id="emptyCanvasTitle">Chưa có kho tri thức</h2>
+          <p id="emptyCanvasDesc" class="muted">Đăng nhập để tạo kho cá nhân hoặc chuyển sang tab Cộng đồng để xem kho công khai.</p>
+          <div class="toolbar" style="justify-content:center;margin-top:12px">
+            <button class="btn primary hidden" id="emptyCreateRepoBtn" type="button">＋ Tạo kho đầu tiên</button>
+            <button class="btn" id="emptyGoCommunityBtn" type="button">Mở Cộng đồng</button>
+          </div>
+        </div>
+      </main>
+
+      <aside class="panel right" id="rightPanel">
+        <div class="panelHead">
+          <div class="row space-between">
+            <p class="label" style="margin:0">Node đang chọn</p>
+            <button class="btn small mobile-only" id="mobileRightCloseBtn" type="button" aria-label="Đóng chi tiết">»</button>
+          </div>
+          <div id="homeNodeInfo" class="tiny">Tâm mặc định: —</div>
+          <div id="readOnlyBanner" class="notice hidden" style="margin:8px 0 0;padding:9px 11px;display:grid;gap:7px">
+            <div id="readOnlyBannerText">Kho mẫu/công khai chỉ đọc — Đăng nhập hoặc tạo/chọn kho cá nhân để chỉnh sửa Node &amp; liên kết.</div>
+            <div class="toolbar" id="readOnlyBannerActions"></div>
+          </div>
+          <div class="node-actions-grid" id="nodeOwnerActions" style="margin-top:8px">
+            <button class="btn small" id="editNodeBtn" type="button">✎ Sửa nhanh</button>
+            <button class="btn small" id="fullEditNodeBtn" type="button">✎ Sửa đầy đủ</button>
+            <button class="btn small" id="toggleLinkEditBtn" type="button">🔗 Liên kết</button>
+            <button class="btn small" id="autoLinkBtn" type="button">⚡ Auto-link</button>
+            <button class="btn small" id="setHomeNodeBtn" type="button">◎ Đặt tâm</button>
+            <button class="btn small danger" id="deleteNodeBtn" type="button">✕ Xóa</button>
+          </div>
+        </div>
+        <div class="panelBody">
+          <div class="section" id="nodeViewSection">
+            <div id="nodeDetailBox"></div>
+            <form class="hidden" id="nodeEditForm">
+              <div class="field" style="margin-bottom:8px">
+                <span class="label" style="margin:0">Tên Node *</span>
+                <input class="input smallInput" id="editNodeName" required placeholder="Tên khái niệm..." />
+              </div>
+              <div class="field" style="margin-bottom:8px">
+                <span class="label" style="margin:0">Phân loại (cách nhau dấu phẩy)</span>
+                <input class="input smallInput" id="editNodeCategories" list="categoryOptions" placeholder="VD: AI, Data" />
+                <datalist id="categoryOptions"></datalist>
+              </div>
+              <div class="field" style="margin-bottom:8px">
+                <span class="label" style="margin:0">Tóm tắt (Brief)</span>
+                <textarea class="textarea" id="editNodeBrief" style="min-height:72px" placeholder="Tóm tắt ngắn..."></textarea>
+              </div>
+              <div class="field" style="margin-bottom:8px">
+                <span class="label" style="margin:0">Nội dung chính (Description)</span>
+                <textarea class="textarea" id="inlineEditDescription" style="min-height:110px" placeholder="Nội dung chi tiết... Gõ @ để liên kết Node"></textarea>
+                <div class="tiny">Mẹo: gõ @ để chọn &amp; liên kết Node có sẵn, hoặc gõ new(Tên mới) để tự tạo &amp; liên kết Node mới.</div>
+              </div>
+              <p id="nodeEditError" class="error-text" style="margin:0 0 8px"></p>
+              <div class="toolbar">
+                <button class="btn primary small" id="saveNodeEditBtn" type="submit">Lưu thông tin</button>
+                <button class="btn small" id="cancelNodeEditBtn" type="button">Hủy</button>
+                <button class="btn small ghost" id="openFullFromInlineBtn" type="button">Sửa đầy đủ ↗</button>
+              </div>
+            </form>
+          </div>
+          <div class="section">
+            <div class="grid2">
+              <div class="stat"><b id="degreeStat">0</b><span class="tiny">Liên kết trực tiếp</span></div>
+              <div class="stat"><b id="reachStat">0</b><span class="tiny">Node trong 2 bước</span></div>
+            </div>
+            <div class="grid2" style="margin-top:8px">
+              <div class="stat"><b id="componentStat">0</b><span class="tiny">Cụm hiện tại</span></div>
+              <div class="stat"><b id="externalStat">0</b><span class="tiny">Ngoài cụm</span></div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="row space-between" style="margin-bottom:6px">
+              <div>
+                <div class="label" style="margin:0">Liên kết của Node</div>
+                <div class="tiny" id="linkModeLabel">Chế độ xem</div>
+              </div>
+              <span class="count" id="linkCountBadge">0</span>
+            </div>
+            <input class="input smallInput" id="linkedSearch" placeholder="Tìm trong danh sách liên kết..." style="margin-bottom:8px" />
+            <div class="fixedList" id="linkedList"></div>
+          </div>
+        </div>
+      </aside>
+      <div class="mobile-backdrop" id="mobileBackdrop" aria-hidden="true"></div>
+    </section>
+
+    <!-- VIEW 2: COMMUNITY -->
+    <section id="view-community" class="page-view hidden">
+      <div class="page-head">
+        <div>
+          <h1>Cộng đồng kho tri thức công khai</h1>
+          <p class="muted">Mọi người (kể cả Guest) có thể duyệt, xem đồ thị 2D/3D hoặc sao chép làm kho cá nhân.</p>
+        </div>
+        <div class="row">
+          <input class="input smallInput" id="communitySearch" placeholder="Tìm tên kho, mô tả, tác giả..." style="width:260px" />
+          <button class="btn" id="communityRefreshBtn" type="button">↻ Tải lại</button>
+        </div>
+      </div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <div class="badge" id="communityCacheBadge">Redis cache: —</div>
+        <button class="badge" id="communityReviewBadge" type="button" style="cursor:pointer" title="Đánh giá ứng dụng từ cộng đồng">★ — / 5</button>
+      </div>
+      <div id="communityList" class="card-grid"></div>
+    </section>
+
+    <!-- VIEW 3: ADMIN -->
+    <section id="view-admin" class="page-view hidden">
+      <div class="page-head">
+        <div>
+          <h1>Trang quản trị hệ thống</h1>
+          <p class="muted">Theo dõi <code>admin_statistics</code>, tài khoản, báo cáo vi phạm và nhật ký hệ thống.</p>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="adminRefreshStatsBtn" type="button">↻ Làm mới thống kê</button>
+          <button class="btn" id="adminCreateSampleBtn" type="button">＋ Tạo kho mẫu</button>
+        </div>
+      </div>
+
+      <div class="admin-tabs" role="tablist" aria-label="Phân mục quản trị">
+        <button class="btn active" data-admin-tab="overview" type="button" role="tab" aria-selected="true">Tổng quan &amp; Tài khoản</button>
+        <button class="btn" data-admin-tab="reports" id="adminReportsTabBtn" type="button" role="tab" aria-selected="false">Báo cáo vi phạm</button>
+        <button class="btn" data-admin-tab="logs" type="button" role="tab" aria-selected="false">Nhật ký hệ thống</button>
+      </div>
+
+      <div id="adminTab-overview">
+        <div id="adminStatsGrid" class="stats-grid"></div>
+        <div class="section" style="margin-top:16px">
+          <div class="row space-between" style="margin-bottom:10px">
+            <div class="label" style="margin:0">Danh sách tài khoản</div>
+            <span class="count" id="adminUserCount">0</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Email</th><th>Username</th><th>Vai trò</th><th>Trạng thái</th><th>Số kho</th><th>Thao tác</th></tr>
+              </thead>
+              <tbody id="adminUsersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminTab-reports" class="hidden">
+        <div class="section">
+          <div class="row space-between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+            <div class="row" style="gap:8px">
+              <div class="label" style="margin:0">Báo cáo vi phạm kho công khai</div>
+              <span class="count" id="adminReportCount">0</span>
+            </div>
+            <div class="row" style="gap:8px">
+              <select class="select smallInput" id="adminReportStatusFilter" aria-label="Lọc trạng thái báo cáo" style="width:auto">
+                <option value="">Tất cả trạng thái</option>
+                <option value="open">Mới (open)</option>
+                <option value="reviewing">Đang xử lý (reviewing)</option>
+                <option value="resolved">Đã xử lý (resolved)</option>
+                <option value="dismissed">Đã bỏ qua (dismissed)</option>
+              </select>
+              <button class="btn small" id="adminRefreshReportsBtn" type="button">↻ Tải lại</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Thời gian</th><th>Kho bị báo cáo</th><th>Người báo cáo</th><th>Lý do</th><th>Trạng thái</th><th>Thao tác</th></tr>
+              </thead>
+              <tbody id="adminReportsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminTab-logs" class="hidden">
+        <div class="section">
+          <div class="row space-between" style="margin-bottom:10px">
+            <div class="row" style="gap:8px">
+              <div class="label" style="margin:0">Nhật ký kiểm toán (Audit Logs)</div>
+              <span class="count" id="adminAuditLogsCount">0</span>
+            </div>
+            <button class="btn small" id="adminRefreshLogsBtn" type="button">↻ Tải lại</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Thời gian</th><th>Tài khoản</th><th>Hành động</th><th>Tài nguyên</th><th>Nguồn</th><th>Kết quả</th></tr>
+              </thead>
+              <tbody id="adminAuditLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section" style="margin-top:16px">
+          <div class="row space-between" style="margin-bottom:10px">
+            <div class="label" style="margin:0">Lịch sử nhập dữ liệu (Import Jobs)</div>
+            <span class="count" id="adminImportJobsCount">0</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Thời gian</th><th>Người dùng</th><th>Kho tri thức</th><th>Trạng thái</th><th>Tóm tắt lỗi</th></tr>
+              </thead>
+              <tbody id="adminImportJobsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- AI ASSISTANT & PROPOSALS DRAWER -->
+  <aside id="aiDrawer" class="ai-drawer hidden" aria-hidden="true" aria-label="Trợ lý AI và Đề xuất thay đổi"></aside>
+
+  <!-- FLOATING HOVER PEEK CARD (FOR GRAPH NODES & INLINE [[REFS]]) -->
+  <div class="node-peek" id="nodePeek" role="group" aria-label="Xem nhanh Node" style="position:fixed;z-index:90">
+    <div class="peek-cat" id="peekCategory"></div>
+    <div class="peek-title" id="peekTitle"></div>
+    <p class="peek-brief" id="peekBrief"></p>
+    <div class="row">
+      <button class="btn small primary" id="peekDetailBtn" type="button">Xem chi tiết ↗</button>
+      <button class="btn small" id="peekFocusBtn" type="button">◎ Chọn tâm</button>
+    </div>
+  </div>
+
+  <!-- SLIDE-UP NODE DETAIL SHEET -->
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <section class="node-sheet" id="nodeSheet" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="sheet-grab"></div>
+    <div class="sheet-top">
+      <div>
+        <div class="sheet-eyebrow" id="sheetCat">Thông tin Node</div>
+        <h2 id="sheetTitle"></h2>
+      </div>
+      <button type="button" class="btn small" id="sheetClose" aria-label="Đóng">✕</button>
+    </div>
+    <div class="sheet-inner">
+      <div id="sheetView">
+        <div id="sheetPills"></div>
+        <div class="sheet-h">Tóm tắt (Brief)</div>
+        <div class="sheet-brief" id="sheetBrief"></div>
+        <div class="sheet-h">Nội dung chính (Description)</div>
+        <div class="sheet-description" id="sheetDescription"></div>
+        <div id="sheetExtras"></div>
+        <div id="sheetReadOnlyNotice" class="notice hidden" style="margin:14px 0 0;padding:9px 11px;display:grid;gap:7px"></div>
+        <div class="toolbar" style="margin-top:16px">
+          <button type="button" class="btn primary hidden" id="sheetEditBtn">✎ Chỉnh sửa nhanh</button>
+          <button type="button" class="btn hidden" id="sheetFullEditBtn">✎ Chỉnh sửa đầy đủ &amp; liên kết</button>
+          <button type="button" class="btn" id="sheetFocusBtn">◎ Đặt làm Node trung tâm xem</button>
+        </div>
+      </div>
+      <form id="sheetEditForm" class="hidden" style="display:grid;gap:10px">
+        <label class="field">
+          <span>Tên Node *</span>
+          <input class="input" id="sheetNameEdit" required placeholder="Tên khái niệm..." />
+        </label>
+        <label class="field">
+          <span>Phân loại (cách nhau dấu phẩy)</span>
+          <input class="input" id="sheetCatEdit" list="categoryOptions" placeholder="VD: AI, Data" />
+        </label>
+        <label class="field">
+          <span>Tóm tắt (Brief)</span>
+          <textarea class="textarea" id="sheetBriefEdit" rows="3" placeholder="Tóm tắt ngắn..."></textarea>
+        </label>
+        <label class="field">
+          <span>Nội dung chính (Description)</span>
+          <textarea class="textarea" id="sheetEditDescription" style="min-height:130px" placeholder="Nội dung chi tiết... Gõ @ để liên kết Node"></textarea>
+          <div class="tiny">Mẹo: gõ @ để chọn &amp; liên kết Node có sẵn, hoặc gõ new(Tên mới) để tự tạo &amp; liên kết Node mới.</div>
+        </label>
+        <p id="sheetEditError" class="error-text" style="margin:0"></p>
+        <div class="toolbar" style="margin-top:4px">
+          <button type="submit" class="btn primary" id="sheetSaveEditBtn">Lưu thay đổi</button>
+          <button type="button" class="btn" id="sheetCancelEditBtn">Hủy chỉnh sửa</button>
+          <button type="button" class="btn ghost" id="sheetJumpFullBtn">Mở trình sửa đầy đủ ↗</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- CUSTOM CONTEXT MENU (RIGHT CLICK) -->
+  <div class="context-menu hidden" id="contextMenu" role="menu"></div>
+
+  <!-- @ MENTION AUTOCOMPLETE MENU -->
+  <div class="mention-menu hidden" id="mentionMenu" role="listbox" aria-label="Gợi ý liên kết Node"></div>
+
+  <!-- HUMAN-FRIENDLY AUTH MODAL -->
+  <dialog id="authDialog" class="modal">
+    <form id="authForm" class="auth-modal-card">
+      <div class="auth-hero">
+        <button type="button" class="btn small ghost auth-close-btn" id="authCloseBtn" aria-label="Đóng">✕</button>
+        <div class="logo">◈</div>
+        <h2 id="authTitle">Chào mừng trở lại</h2>
+        <p id="authSubtitle">Đăng nhập để tạo và quản lý kho tri thức của riêng bạn.</p>
+      </div>
+      <div id="authInfoHint" class="notice hidden"></div>
+      <div id="authFields" class="modal-body"></div>
+      <div id="authDevHint" class="notice hidden"></div>
+      <p id="authError" class="error-text"></p>
+      <div style="padding:0 24px 8px;display:grid;gap:11px">
+        <button type="submit" class="btn primary btn-full" id="authSubmitBtn">Đăng nhập</button>
+        <div id="authSocialBlock" style="display:grid;gap:11px">
+          <div class="auth-divider"><span>hoặc</span></div>
+          <button type="button" class="auth-google-btn" id="googleOAuthBtn">Tiếp tục với Google</button>
+        </div>
+      </div>
+      <div class="auth-footer-links" id="authFooterLinks"></div>
+    </form>
+  </dialog>
+
+  <!-- GENERIC EDITOR MODAL -->
+  <dialog id="editorDialog" class="modal">
+    <form id="editorForm" class="modal-card">
+      <div class="modal-head">
+        <h2 id="editorTitle">Chỉnh sửa</h2>
+        <button type="button" class="btn small" id="editorCloseBtn">✕</button>
+      </div>
+      <div id="editorFields" class="modal-body"></div>
+      <p id="editorError" class="error-text"></p>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="editorCancelBtn">Hủy</button>
+        <button type="submit" class="btn primary" id="editorSaveBtn">Lưu</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- IMPORT / EXPORT MODAL -->
+  <dialog id="ioDialog" class="modal"></dialog>
+
+  <!-- 4-TAB ACCOUNT & MCP MODAL -->
+  <dialog id="accountDialog" class="modal"></dialog>
+</body>
+</html>

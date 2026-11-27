@@ -1,0 +1,1544 @@
+{
+  "schema_version": "1.0",
+  "repository": {
+    "name": "Excel",
+    "description": "Kho tri thức thực chiến về Microsoft Excel: từ đối tượng cơ bản, công thức và toán tử, hệ thống hàm cơ bản đến mảng động nâng cao, định dạng trực quan hóa cho tới phân tích dữ liệu với PivotTable và Power Query.",
+    "visibility": "public",
+    "home_node_ref": "excel_overview"
+  },
+  "categories": [
+    {
+      "ref": "cat_core",
+      "name": "Đối tượng cơ bản",
+      "color": "#60a5fa"
+    },
+    {
+      "ref": "cat_calc",
+      "name": "Tính toán & Công thức",
+      "color": "#fbbf24"
+    },
+    {
+      "ref": "cat_func",
+      "name": "Hàm",
+      "color": "#22c55e"
+    },
+    {
+      "ref": "cat_func_basic",
+      "name": "Hàm cơ bản & Điều kiện",
+      "color": "#2dd4bf"
+    },
+    {
+      "ref": "cat_func_lookup",
+      "name": "Hàm tra cứu & Mảng động",
+      "color": "#a78bfa"
+    },
+    {
+      "ref": "cat_func_text_date",
+      "name": "Hàm văn bản & Thời gian",
+      "color": "#fb923c"
+    },
+    {
+      "ref": "cat_format",
+      "name": "Format & Trực quan hóa",
+      "color": "#f472b6"
+    },
+    {
+      "ref": "cat_analysis",
+      "name": "Phân tích dữ liệu",
+      "color": "#38bdf8"
+    }
+  ],
+  "nodes": [
+    {
+      "ref": "excel_overview",
+      "name": "Microsoft Excel",
+      "other_names": [
+        "Excel",
+        "Bảng tính Excel",
+        "MS Excel"
+      ],
+      "category_refs": [
+        "cat_core",
+        "cat_analysis"
+      ],
+      "brief": "Phần mềm bảng tính mạnh mẽ giúp lưu trữ, tính toán, trực quan hóa và phân tích dữ liệu từ cơ bản đến nâng cao.",
+      "description": "Microsoft Excel là công cụ bảng tính tiêu chuẩn trong công việc văn phòng, tài chính, kế toán, quản trị và phân tích dữ liệu. Việc làm chủ Excel đi theo lộ trình 5 trụ cột: hiểu đối tượng cơ bản, nắm công thức và toán tử, sử dụng thành thạo hệ thống hàm, trình bày/format chuyên nghiệp, và phân tích dữ liệu bằng PivotTable hay Power Query.",
+      "sections": [
+        {
+          "title": "Lộ trình học Excel hiệu quả",
+          "content": "1. Làm quen cấu trúc Workbook -> Worksheet -> Cell -> Range và tham chiếu ô ($A$1).\n2. Viết công thức cơ bản, hiểu thứ tự ưu tiên toán tử và cách xử lý lỗi.\n3. Thành thạo các nhóm hàm: Cơ bản, Logic/Điều kiện, Tra cứu, Văn bản/Thời gian và Mảng động.\n4. Chuẩn hóa dữ liệu với Excel Table, Data Validation, Number Format, Conditional Formatting và Biểu đồ.\n5. Tổng hợp và tự động hóa báo cáo với PivotTable và Power Query."
+        },
+        {
+          "title": "Nguyên tắc tổ chức dữ liệu sạch",
+          "content": "- Mỗi cột chỉ chứa 1 thuộc tính (ví dụ: Ngày, Mã SP, Doanh thu).\n- Không gộp ô (Merge Cells) trong vùng dữ liệu thô.\n- Dòng đầu tiên là tiêu đề duy nhất, không để dòng trống chen ngang.\n- Chuyển bảng dữ liệu sang dạng Excel Table (Ctrl + T) để công thức và báo cáo tự động mở rộng."
+        }
+      ]
+    },
+    {
+      "ref": "workbook",
+      "name": "Workbook (Sổ tính)",
+      "other_names": [
+        "Sổ tính",
+        "File Excel",
+        ".xlsx"
+      ],
+      "category_refs": [
+        "cat_core"
+      ],
+      "brief": "Tệp tin Excel hoàn chỉnh (.xlsx, .xlsm) chứa một hoặc nhiều trang tính (Worksheet) cùng các thiết lập, biểu đồ và kết nối dữ liệu.",
+      "description": "Workbook là đơn vị lưu trữ cao nhất trong Microsoft Excel, tương ứng với một tệp tin trên máy tính. Một Workbook có thể chứa nhiều Worksheet để phân tách dữ liệu đầu vào, bảng tính trung gian và bảng báo cáo tổng hợp.",
+      "sections": [
+        {
+          "title": "Các định dạng tệp phổ biến",
+          "content": "- `.xlsx`: Định dạng chuẩn mặc định từ Excel 2007 trở đi, không chứa macro VBA.\n- `.xlsm`: Định dạng hỗ trợ lưu và chạy Macro/VBA.\n- `.xlsb`: Định dạng nhị phân (Binary), dung lượng nhỏ hơn và mở nhanh hơn với file dữ liệu lớn.\n- `.csv`: Tệp văn bản ngăn cách bằng dấu phẩy, chỉ lưu dữ liệu thô, không giữ công thức hay định dạng."
+        },
+        {
+          "title": "Thao tác quản lý Workbook",
+          "content": "- Tạo mới: `Ctrl + N`, Lưu: `Ctrl + S`, Lưu bản sao: `F12`.\n- Bảo vệ cấu trúc sổ tính: Tab `Review` -> `Protect Workbook` để khóa việc thêm/xóa/đổi tên sheet.\n- Chia sẻ & cộng tác: Lưu trên OneDrive/SharePoint để nhiều người chỉnh sửa đồng thời (Co-authoring)."
+        }
+      ]
+    },
+    {
+      "ref": "worksheet",
+      "name": "Worksheet (Trang tính)",
+      "other_names": [
+        "Sheet",
+        "Trang tính",
+        "Tab tính"
+      ],
+      "category_refs": [
+        "cat_core"
+      ],
+      "brief": "Một trang lưới gồm các hàng (Row) và cột (Column) bên trong Workbook, nơi nhập liệu, viết công thức và đặt biểu đồ.",
+      "description": "Worksheet (gọi tắt là Sheet) là không gian làm việc chính trong Excel, được tổ chức thành lưới gồm 1.048.576 hàng (đánh số 1 đến 1.048.576) và 16.384 cột (từ A đến XFD). Mỗi Workbook nên tách bạch các sheet như `Data`, `Lookup`, `Dashboard`.",
+      "sections": [
+        {
+          "title": "Quản lý Sheet chuyên nghiệp",
+          "content": "- Đổi tên ngắn gọn, không dấu hoặc dùng gạch dưới (vd: `Data_2026`, `BaoCao`) để công thức liên sheet gọn gàng.\n- Tô màu thẻ tab (Tab Color) để phân loại: xanh cho dữ liệu gốc, vàng cho tính toán, đỏ cho báo cáo cuối.\n- Chuyển nhanh giữa các sheet bằng phím tắt `Ctrl + PageUp` / `Ctrl + PageDown`."
+        },
+        {
+          "title": "Tham chiếu giữa các Worksheet",
+          "content": "Cú pháp tham chiếu ô ở sheet khác là `TenSheet!DiaChiO`, ví dụ `Data!B2`. Nếu tên sheet có khoảng trắng, phải đặt trong dấu nháy đơn: `'Doanh Thu'!B2:B100`."
+        }
+      ]
+    },
+    {
+      "ref": "cell",
+      "name": "Cell (Ô dữ liệu)",
+      "other_names": [
+        "Ô",
+        "Ô tính",
+        "Active Cell"
+      ],
+      "category_refs": [
+        "cat_core"
+      ],
+      "brief": "Đơn vị cơ bản nhất của trang tính, là giao điểm của một cột và một hàng (ví dụ A1, C5), dùng để chứa giá trị hoặc công thức.",
+      "description": "Cell (ô) là phần tử nhỏ nhất chứa dữ liệu trong Excel. Địa chỉ của ô được xác định bằng chữ cái của cột kết hợp với số thứ tự của hàng (ví dụ: `B3` là giao của cột B và hàng 3). Mỗi ô tách biệt giữa giá trị hiển thị (Display Value) và giá trị thực/công thức bên trong (Formula Bar).",
+      "sections": [
+        {
+          "title": "Các kiểu dữ liệu trong một ô",
+          "content": "- **Số (Number)**: Mặc định căn phải. Bao gồm số nguyên, số thập phân, tiền tệ, phần trăm, và cả Ngày/Giờ (thực chất là số serial).\n- **Văn bản (Text)**: Mặc định căn trái. Bất kỳ chuỗi nào có chữ cái hoặc bắt đầu bằng dấu nháy đơn `'`.\n- **Logic (Boolean)**: `TRUE` hoặc `FALSE`, mặc định căn giữa.\n- **Công thức (Formula)**: Bắt đầu bằng dấu `=`, tự động tính toán lại khi ô tham chiếu thay đổi."
+        },
+        {
+          "title": "Phím tắt thao tác với ô",
+          "content": "- `F2`: Sửa nội dung trực tiếp trong ô.\n- `Alt + Enter`: Xuống dòng trong cùng một ô.\n- `Ctrl + 1`: Mở hộp thoại Format Cells.\n- `Ctrl + ;` / `Ctrl + Shift + ;`: Chèn nhanh ngày / giờ hiện tại."
+        }
+      ]
+    },
+    {
+      "ref": "range",
+      "name": "Range (Vùng dữ liệu)",
+      "other_names": [
+        "Vùng ô",
+        "Khối ô",
+        "Cell Range"
+      ],
+      "category_refs": [
+        "cat_core"
+      ],
+      "brief": "Tập hợp một hoặc nhiều ô liên tiếp hay rời rạc được chọn cùng lúc, ký hiệu dạng Ô_đầu:Ô_cuối (ví dụ A1:D10).",
+      "description": "Range (vùng dữ liệu) là khối các ô hình chữ nhật được xác định bởi ô góc trên bên trái và ô góc dưới bên phải, ngăn cách bằng dấu hai chấm (`:`). Hầu hết các hàm tổng hợp, tra cứu, định dạng và biểu đồ trong Excel đều làm việc trên Range.",
+      "sections": [
+        {
+          "title": "Các cách ký hiệu vùng",
+          "content": "- Vùng liên tiếp: `A1:C10` (từ A1 đến C10).\n- Toàn bộ cột hoặc hàng: `B:B` (cả cột B), `2:5` (từ hàng 2 đến hàng 5).\n- Nhiều vùng rời rạc: Ngăn cách bằng dấu phẩy trong hàm, ví dụ `=SUM(A1:A10, C1:C10)`.\n- Giao của hai vùng (Intersection): Dùng dấu cách, ví dụ `=B1:B10 A5:D5` trả về ô `B5`."
+        },
+        {
+          "title": "Chọn vùng nhanh bằng bàn phím",
+          "content": "- `Ctrl + Shift + Phím mũi tên`: Mở rộng vùng chọn đến ô có dữ liệu cuối cùng theo hướng mũi tên.\n- `Ctrl + A`: Chọn toàn bộ khối dữ liệu liên tục quanh ô hiện tại.\n- `Ctrl + Space` / `Shift + Space`: Chọn cả cột / cả hàng hiện tại."
+        }
+      ]
+    },
+    {
+      "ref": "cell_reference",
+      "name": "Tham chiếu tuyệt đối & tương đối ($A$1)",
+      "other_names": [
+        "Cell Reference",
+        "Cố định ô",
+        "Phím F4",
+        "Tham chiếu hỗn hợp"
+      ],
+      "category_refs": [
+        "cat_core",
+        "cat_calc"
+      ],
+      "brief": "Cơ chế quyết định địa chỉ ô thay đổi hay giữ nguyên khi sao chép công thức, điều khiển bằng ký hiệu $ (nhấn F4).",
+      "description": "Hiểu rõ tham chiếu tương đối, tuyệt đối và hỗn hợp là kỹ năng nền tảng quan trọng nhất khi viết công thức Excel. Ký hiệu `$` đặt trước tên cột hoặc số hàng dùng để 'khóa' thành phần đó không bị trượt khi bạn kéo (Fill) hoặc copy công thức sang các ô khác.",
+      "sections": [
+        {
+          "title": "3 loại tham chiếu chính",
+          "content": "- **Tương đối (`A1`)**: Cả cột và hàng tự động dịch chuyển theo vị trí sao chép. Ví dụ kéo từ dòng 2 xuống dòng 3 thì `A2` thành `A3`.\n- **Tuyệt đối (`$A$1`)**: Khóa cố định cả cột A lẫn hàng 1. Dùng cho ô chứa hằng số chung như tỷ giá, thuế suất VAT, bảng tra cứu.\n- **Hỗn hợp (`$A1` hoặc `A$1`)**: Chỉ khóa cột (`$A1`) hoặc chỉ khóa hàng (`A$1`). Cực kỳ hữu ích khi tạo bảng tính 2 chiều (bảng cửu chương, ma trận doanh thu theo tháng × sản phẩm)."
+        },
+        {
+          "title": "Mẹo thực hành với phím F4",
+          "content": "Khi con trỏ đang nằm ở địa chỉ ô trong công thức, nhấn phím `F4` (hoặc `Fn + F4` trên một số laptop) để xoay vòng nhanh qua 4 trạng thái: `A1` -> `$A$1` -> `A$1` -> `$A1` -> `A1`."
+        }
+      ]
+    },
+    {
+      "ref": "excel_table",
+      "name": "Excel Table (Bảng dữ liệu)",
+      "other_names": [
+        "Table",
+        "Structured Table",
+        "Ctrl + T"
+      ],
+      "category_refs": [
+        "cat_core",
+        "cat_analysis"
+      ],
+      "brief": "Đối tượng bảng thông minh (Ctrl + T) giúp dữ liệu tự động mở rộng phạm vi, hỗ trợ công thức có cấu trúc và kết nối mượt với PivotTable.",
+      "description": "Excel Table không đơn thuần là kẻ khung viền cho vùng dữ liệu. Khi chuyển một vùng dữ liệu thành Table (`Ctrl + T`), Excel quản lý nó như một thực thể có tên, tiêu đề cố định, định dạng xen kẽ dòng, và tự động cập nhật mọi công thức, biểu đồ, PivotTable khi bạn thêm dòng hoặc cột mới.",
+      "sections": [
+        {
+          "title": "Lợi ích vượt trội của Excel Table",
+          "content": "- **Tự động mở rộng (Auto-Expand)**: Thêm dòng mới ở cuối bảng, công thức và định dạng tự động sao chép xuống.\n- **Tham chiếu có cấu trúc (Structured References)**: Thay vì `=SUM(D2:D500)`, bạn viết `=SUM(tblBanHang[ThanhTien])`, dễ đọc và không lo thiếu dòng.\n- **Dòng tổng cộng (Total Row)**: Bật nhanh bằng `Ctrl + Shift + T` để tính Sum, Average, Count mà không cần viết tay.\n- **Slicer trực quan**: Chèn nút lọc Slicer ngay trên Table."
+        },
+        {
+          "title": "Cách tạo và đặt tên chuẩn",
+          "content": "1. Đặt con trỏ trong vùng dữ liệu sạch -> nhấn `Ctrl + T` -> tick `My table has headers` -> OK.\n2. Vào tab `Table Design` -> mục `Table Name` -> đặt tên gợi nhớ như `tbl_DonHang`, `tbl_NhanVien`."
+        }
+      ]
+    },
+    {
+      "ref": "named_range",
+      "name": "Named Range (Đặt tên vùng)",
+      "other_names": [
+        "Name Manager",
+        "Defined Name",
+        "Đặt tên ô"
+      ],
+      "category_refs": [
+        "cat_core",
+        "cat_calc"
+      ],
+      "brief": "Gán một tên gợi nhớ (ví dụ Thue_VAT, DS_SanPham) cho một ô, vùng ô hoặc hằng số để công thức ngắn gọn, dễ đọc và dễ bảo trì.",
+      "description": "Named Range cho phép thay thế các tham chiếu khó nhớ như `'Config'!$B$2` hay `Data!$C$2:$C$1000` bằng những tên mang ý nghĩa nghiệp vụ. Mặc định Named Range mang tính chất tham chiếu tuyệt đối.",
+      "sections": [
+        {
+          "title": "Cách tạo và quản lý Named Range",
+          "content": "- **Cách nhanh**: Chọn ô/vùng -> gõ tên vào ô `Name Box` (góc trái thanh công thức) -> nhấn `Enter`.\n- **Quản lý toàn bộ**: Vào tab `Formulas` -> `Name Manager` (phím tắt `Ctrl + F3`) để xem, sửa phạm vi hoặc xóa tên.\n- **Quy tắc đặt tên**: Bắt đầu bằng chữ cái hoặc `_`, không chứa khoảng trắng, không trùng địa chỉ ô (như `Q1`, `C2025`)."
+        },
+        {
+          "title": "Ứng dụng thực tế",
+          "content": "- Dùng trong công thức: `=GiaBan * (1 + Thue_VAT)` thay vì `=B2 * (1 + $H$1)`.\n- Dùng làm nguồn danh sách xổ xuống (Drop-down List) trong `Data Validation`.\n- Điều hướng nhanh đến vùng quan trọng bằng cách chọn tên trong `Name Box`."
+        }
+      ]
+    },
+    {
+      "ref": "formulas_operators",
+      "name": "Công thức cơ bản & Thứ tự ưu tiên",
+      "other_names": [
+        "Formulas",
+        "Operators",
+        "Toán tử Excel",
+        "PEMDAS"
+      ],
+      "category_refs": [
+        "cat_calc"
+      ],
+      "brief": "Mọi công thức Excel bắt đầu bằng dấu =, kết hợp toán tử số học, so sánh, nối chuỗi và tuân theo thứ tự ưu tiên tính toán chuẩn.",
+      "description": "Công thức (Formula) là biểu thức tính toán do người dùng viết bắt đầu bằng dấu `=`. Hiểu đúng 4 nhóm toán tử và thứ tự ưu tiên giúp tránh sai lệch kết quả khi viết các biểu thức phức tạp.",
+      "sections": [
+        {
+          "title": "4 nhóm toán tử trong Excel",
+          "content": "- **Số học**: `+` (cộng), `-` (trừ), `*` (nhân), `/` (chia), `%` (phần trăm), `^` (lũy thừa).\n- **So sánh** (trả về `TRUE`/`FALSE`): `=`, `>`, `<`, `>=`, `<=`, `<>` (khác).\n- **Nối văn bản**: `&` (ví dụ `=A2 & \" \" & B2`).\n- **Tham chiếu**: `:` (vùng), `,` (hợp nhiều vùng), khoảng trắng (giao vùng)."
+        },
+        {
+          "title": "Thứ tự ưu tiên tính toán (từ cao đến thấp)",
+          "content": "1. Ngoặc đơn `(...)` — luôn tính trong ngoặc trước.\n2. Toán tử tham chiếu (`:`, khoảng trắng, `,`).\n3. Số âm (`-5`), Phần trăm (`%`), Lũy thừa (`^`).\n4. Nhân và Chia (`*`, `/`) — tính từ trái sang phải.\n5. Cộng và Trừ (`+`, `-`) — tính từ trái sang phải.\n6. Nối chuỗi (`&`), cuối cùng là So sánh (`=`, `<>`, `<`, `>`).\n*Ví dụ*: `=10 + 2 * 5` ra `20`, còn `=(10 + 2) * 5` ra `60`."
+        }
+      ]
+    },
+    {
+      "ref": "formula_errors",
+      "name": "Lỗi công thức phổ biến (#N/A, #REF!, #VALUE!, #DIV/0!)",
+      "other_names": [
+        "Excel Errors",
+        "Sửa lỗi công thức",
+        "#NAME?",
+        "#SPILL!"
+      ],
+      "category_refs": [
+        "cat_calc"
+      ],
+      "brief": "Nhận diện nhanh nguyên nhân và cách khắc phục các mã lỗi thường gặp trong Excel để gỡ rối công thức chính xác.",
+      "description": "Khi Excel không thể tính ra kết quả hợp lệ, ô sẽ hiển thị mã lỗi bắt đầu bằng dấu `#`. Đọc hiểu đúng mã lỗi giúp bạn định vị ngay nguyên nhân gốc thay vì che lỗi mù quáng.",
+      "sections": [
+        {
+          "title": "Bảng tra cứu các lỗi phổ biến nhất",
+          "content": "- **`#DIV/0!`**: Chia cho số `0` hoặc ô trống. Khắc phục: kiểm tra mẫu số khác 0 hoặc bọc `IFERROR`.\n- **`#N/A`**: Không tìm thấy giá trị tra cứu (thường gặp ở `VLOOKUP`, `MATCH`, `XLOOKUP`). Kiểm tra khoảng trắng thừa, khác kiểu số/text.\n- **`#VALUE!`**: Sai kiểu dữ liệu (ví dụ cộng số với chuỗi chữ `=\"100đ\" + 50`).\n- **`#REF!`**: Tham chiếu ô không còn tồn tại (do bạn vừa xóa hàng, cột hoặc sheet mà công thức đang trỏ tới).\n- **`#NAME?`**: Sai chính tả tên hàm, thiếu ngoặc kép quanh chuỗi text, hoặc tên Named Range không tồn tại.\n- **`#SPILL!`**: Vùng kết quả của hàm mảng động (`FILTER`, `UNIQUE`, `SORT`) bị ô khác chắn ngang. Xóa nội dung các ô cản đường."
+        },
+        {
+          "title": "Công cụ gỡ lỗi có sẵn",
+          "content": "Vào tab `Formulas` -> nhóm `Formula Auditing`:\n- `Evaluate Formula`: Chạy từng bước công thức để xem bước nào phát sinh lỗi.\n- `Trace Precedents` / `Trace Dependents`: Vẽ mũi tên chỉ ô đầu vào và ô phụ thuộc."
+        }
+      ]
+    },
+    {
+      "ref": "function_hub",
+      "name": "Hệ thống Hàm trong Excel",
+      "other_names": [
+        "Excel Functions",
+        "Thư viện hàm",
+        "Danh mục hàm"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_calc"
+      ],
+      "brief": "Tập hợp các công thức dựng sẵn của Excel được phân nhóm rõ ràng: Cơ bản, Điều kiện & Logic, Tra cứu, Văn bản & Thời gian, Mảng động.",
+      "description": "Hàm (Function) là các công thức được Excel lập trình sẵn nhằm thực hiện nhanh các phép tính từ cộng tổng đơn giản đến tra cứu chéo và lọc mảng động. Mỗi hàm gồm Tên hàm và các Đối số (Arguments) đặt trong cặp ngoặc đơn, trong đó đối số nằm trong ngoặc vuông `[...]` là tùy chọn.",
+      "sections": [
+        {
+          "title": "5 nhóm hàm cốt lõi cần làm chủ",
+          "content": "1. **Hàm cơ bản**: `SUM`, `AVERAGE`, `COUNT/COUNTA`, `MIN/MAX`, `ROUND`.\n2. **Hàm điều kiện & Logic**: `IF`, `AND/OR`, `IFERROR`, `SUMIFS`, `COUNTIFS`.\n3. **Hàm tra cứu**: `VLOOKUP`, `XLOOKUP`, `INDEX & MATCH`.\n4. **Hàm văn bản & Thời gian**: `TEXT`, `LEFT/RIGHT/MID`, `TEXTJOIN/CONCAT`, `DATEDIF/TODAY`.\n5. **Hàm mảng động (Excel 365/2021+)**: `FILTER`, `UNIQUE`, `SORT`."
+        },
+        {
+          "title": "Lưu ý về dấu phân tách đối số",
+          "content": "Tùy thiết lập vùng (Regional Settings) trên Windows, dấu ngăn cách đối số trong hàm có thể là dấu phẩy `,` (chuẩn US/Anh) hoặc dấu chấm phẩy `;` (chuẩn Châu Âu/Việt Nam). Hãy quan sát khung gợi ý ScreenTip hiện ra ngay khi bạn gõ tên hàm."
+        }
+      ]
+    },
+    {
+      "ref": "fn_sum",
+      "name": "Hàm SUM",
+      "other_names": [
+        "SUM",
+        "Tính tổng",
+        "AutoSum"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_basic"
+      ],
+      "brief": "Hàm tính tổng giá trị các số, ô hoặc vùng dữ liệu; là hàm được sử dụng thường xuyên nhất trong Excel.",
+      "description": "Hàm SUM cộng toàn bộ các giá trị số trong danh sách đối số được truyền vào, tự động bỏ qua ô trống và ô chứa văn bản trong vùng tham chiếu.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "SUM là hàm toán học cơ bản dùng để cộng dồn các giá trị số trong một hoặc nhiều ô, vùng dữ liệu (Range)."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Giúp tính nhanh tổng doanh thu, tổng chi phí, tổng số lượng mà không phải cộng tay từng ô bằng dấu `+`, đồng thời tự động cập nhật khi số liệu thay đổi và tránh lỗi `#VALUE!` nếu trong vùng có lẫn chữ."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=SUM(number1, [number2], ...)`\n- `number1` (bắt buộc): Số, địa chỉ ô hoặc vùng cần tính tổng.\n- `[number2], ...` (tùy chọn): Các số hoặc vùng bổ sung (tối đa 255 đối số).\n- Phím tắt AutoSum cực nhanh: `Alt + =`."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Tính tổng doanh thu từ ô C2 đến C50: `=SUM(C2:C50)`\n- Tính tổng hai quý riêng biệt: `=SUM(B2:B10, D2:D10)`\n- Tính tổng cột trong Excel Table: `=SUM(tblBanHang[ThanhTien])`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_average",
+      "name": "Hàm AVERAGE",
+      "other_names": [
+        "AVERAGE",
+        "Trung bình cộng"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_basic"
+      ],
+      "brief": "Hàm tính trung bình cộng của các giá trị số trong vùng dữ liệu, tự động bỏ qua ô trống và văn bản nhưng tính cả số 0.",
+      "description": "Hàm AVERAGE cộng tất cả các giá trị số trong vùng chỉ định rồi chia cho số lượng ô có chứa số.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "AVERAGE là hàm thống kê cơ bản tính giá trị trung bình cộng (arithmetic mean) của một tập hợp số."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Dùng để đánh giá mức trung bình như điểm trung bình học kỳ, doanh số trung bình/ngày, đơn giá trung bình. Lưu ý quan trọng: ô chứa số `0` VẪN được tính vào mẫu số chia, còn ô rỗng và ô chữ thì bị bỏ qua."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=AVERAGE(number1, [number2], ...)`\n- `number1` (bắt buộc): Số hoặc vùng dữ liệu đầu tiên.\n- `[number2], ...` (tùy chọn): Các vùng hoặc giá trị bổ sung."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Tính điểm trung bình của học sinh ở vùng B2:F2: `=AVERAGE(B2:F2)`\n- Tính doanh thu trung bình Q1 và Q2: `=AVERAGE(B2:B13, C2:C13)`\n- Nếu B2:B5 là `{10, 20, \"\", 0}`, kết quả là `(10+20+0)/3 = 10`."
+        }
+      ]
+    },
+    {
+      "ref": "fn_count_counta",
+      "name": "Hàm COUNT & COUNTA",
+      "other_names": [
+        "COUNT",
+        "COUNTA",
+        "COUNTBLANK",
+        "Đếm ô"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_basic"
+      ],
+      "brief": "COUNT đếm số ô chứa giá trị số (kể cả ngày tháng), trong khi COUNTA đếm tất cả các ô không trống (số, chữ, lỗi).",
+      "description": "Cặp hàm COUNT và COUNTA giúp kiểm kê số lượng bản ghi trong bảng dữ liệu và nhanh chóng phát hiện ô bị bỏ trống.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "- `COUNT`: Hàm thống kê chỉ đếm các ô chứa **dữ liệu dạng số** (bao gồm cả ngày tháng vì Excel lưu ngày là số).\n- `COUNTA` (Count All): Hàm đếm mọi ô **không trống** (bao gồm số, văn bản, giá trị logic, lỗi, thậm chí công thức trả về chuỗi rỗng `\"\"`)."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Phân biệt rõ giúp tránh đếm sai tổng số nhân viên hay đơn hàng: khi đếm cột Họ tên (văn bản) phải dùng `COUNTA`, còn muốn biết bao nhiêu dòng đã nhập số tiền/điểm số thì dùng `COUNT`."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "- `=COUNT(value1, [value2], ...)`\n- `=COUNTA(value1, [value2], ...)`\n- Mở rộng: dùng `=COUNTBLANK(range)` để đếm số ô đang bị để trống."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "Giả sử vùng A2:A6 chứa `{100, \"An\", \"\", 250, \"Bình\"}`:\n- `=COUNT(A2:A6)` -> trả về `2` (chỉ đếm 100 và 250).\n- `=COUNTA(A2:A6)` -> trả về `4` (đếm 100, \"An\", 250, \"Bình\").\n- Đếm tổng số nhân sự theo cột Mã NV (B2:B100): `=COUNTA(B2:B100)`."
+        }
+      ]
+    },
+    {
+      "ref": "fn_min_max",
+      "name": "Hàm MIN & MAX",
+      "other_names": [
+        "MIN",
+        "MAX",
+        "Giá trị lớn nhất",
+        "Giá trị nhỏ nhất"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_basic"
+      ],
+      "brief": "Tìm giá trị nhỏ nhất (MIN) và giá trị lớn nhất (MAX) trong một vùng dữ liệu số hoặc ngày tháng.",
+      "description": "Cặp hàm MIN và MAX giúp xác định nhanh hai cực trị của tập dữ liệu, thường dùng trong báo cáo hiệu suất, kiểm soát biên độ giá và tìm ngày sớm nhất/muộn nhất.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "- `MIN`: Trả về giá trị số nhỏ nhất trong tập đối số.\n- `MAX`: Trả về giá trị số lớn nhất trong tập đối số."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Giúp nhanh chóng xác định sản phẩm bán chạy nhất, chi phí thấp nhất, ngày giao hàng gần nhất hoặc giới hạn trần/sàn trong công thức tính thưởng (ví dụ thưởng tối đa không quá 5 triệu)."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "- `=MIN(number1, [number2], ...)`\n- `=MAX(number1, [number2], ...)`\n- Cả hai hàm đều bỏ qua ô trống và ô chứa văn bản trong vùng tham chiếu."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Tìm doanh số cao nhất tháng: `=MAX(D2:D50)`\n- Tìm ngày đặt hàng sớm nhất: `=MIN(A2:A50)`\n- Khống chế tiền thưởng (10% doanh số ở B2) tối đa không vượt 5.000.000: `=MIN(B2*10%, 5000000)`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_round",
+      "name": "Hàm ROUND",
+      "other_names": [
+        "ROUND",
+        "ROUNDUP",
+        "ROUNDDOWN",
+        "Làm tròn số"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_basic"
+      ],
+      "brief": "Làm tròn giá trị thực của một số đến số chữ số thập phân (hoặc hàng chục, hàng nghìn) chỉ định, khác với chỉ ẩn số lẻ bằng định dạng.",
+      "description": "Hàm ROUND thay đổi trực tiếp giá trị lưu trữ bên trong ô theo quy tắc làm tròn toán học, giúp tránh sai số cộng dồn trong kế toán và hóa đơn.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "ROUND là hàm toán học dùng để làm tròn một số đến vị trí chữ số xác định (thập phân hoặc phần nguyên)."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Khác với nút Decrease Decimal (chỉ làm tròn phần hiển thị, giá trị gốc vẫn còn số lẻ gây lệch tổng khi cộng), hàm ROUND làm tròn giá trị thực để báo cáo tài chính, hóa đơn VAT khớp chính xác từng đồng."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=ROUND(number, num_digits)`\n- `number`: Số hoặc công thức cần làm tròn.\n- `num_digits`: Số chữ số muốn giữ.\n  - `> 0`: Làm tròn phần thập phân (`2` giữ 2 số lẻ).\n  - `= 0`: Làm tròn đến số nguyên gần nhất.\n  - `< 0`: Làm tròn sang trái dấu phẩy (`-3` làm tròn đến hàng nghìn).\n- Biến thể: `ROUNDUP` (luôn làm tròn lên), `ROUNDDOWN` (luôn làm tròn xuống)."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Làm tròn 15.678 đến 2 chữ số thập phân: `=ROUND(15.678, 2)` -> `15.68`\n- Làm tròn tiền lương 12.456.780 về hàng nghìn: `=ROUND(12456780, -3)` -> `12457000`\n- Làm tròn lên số thùng hàng cần dùng: `=ROUNDUP(A2/24, 0)`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_if",
+      "name": "Hàm IF",
+      "other_names": [
+        "IF",
+        "IFS",
+        "Hàm điều kiện"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_basic"
+      ],
+      "brief": "Hàm logic cốt lõi kiểm tra một điều kiện đúng hay sai để trả về hai kết quả tương ứng; có thể lồng nhau để phân loại nhiều mức.",
+      "description": "Hàm IF cho phép bảng tính tự ra quyết định dựa trên dữ liệu, là nền tảng để xây dựng xếp loại, tính chiết khấu, kiểm tra tồn kho và cảnh báo KPI.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "IF là hàm logic kiểm tra một biểu thức điều kiện (`logical_test`). Nếu điều kiện đúng (`TRUE`), hàm trả về giá trị thứ nhất; nếu sai (`FALSE`), hàm trả về giá trị thứ hai."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Tự động hóa các quy tắc nghiệp vụ có tính phân nhánh (nếu... thì... ngược lại...), giảm thao tác phân loại thủ công và hạn chế sai sót."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=IF(logical_test, value_if_true, [value_if_false])`\n- `logical_test`: Biểu thức so sánh (dùng `=`, `>`, `<`, `>=`, `<=`, `<>`).\n- `value_if_true`: Kết quả khi điều kiện ĐÚNG (chuỗi chữ phải đặt trong `\" \"`).\n- `value_if_false`: Kết quả khi điều kiện SAI.\n- Với nhiều nhánh (3+ mức), có thể lồng IF hoặc dùng hàm `IFS(đk1, kq1, đk2, kq2, ...)`."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Xếp loại Đạt/Không đạt nếu điểm ở B2 >= 5: `=IF(B2>=5, \"Đạt\", \"Không đạt\")`\n- IF lồng nhau phân loại học lực:\n  `=IF(B2>=8, \"Giỏi\", IF(B2>=6.5, \"Khá\", IF(B2>=5, \"Trung bình\", \"Yếu\")))`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_and_or",
+      "name": "Hàm AND & OR",
+      "other_names": [
+        "AND",
+        "OR",
+        "NOT",
+        "Toán tử logic"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_basic"
+      ],
+      "brief": "Kết hợp nhiều điều kiện logic cùng lúc: AND đòi hỏi tất cả đều đúng, OR chỉ cần ít nhất một điều kiện đúng; thường lồng trong IF.",
+      "description": "AND và OR mở rộng sức mạnh của hàm IF và Conditional Formatting khi quy tắc nghiệp vụ phụ thuộc đồng thời vào nhiều tiêu chí.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "- `AND`: Trả về `TRUE` chỉ khi **tất cả** các điều kiện bên trong đều đúng; chỉ cần 1 điều kiện sai sẽ trả về `FALSE`.\n- `OR`: Trả về `TRUE` khi **ít nhất một** điều kiện đúng; chỉ trả về `FALSE` khi tất cả đều sai."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Giúp biểu diễn các điều kiện phức hợp gọn gàng thay vì phải viết nhiều tầng hàm `IF` lồng nhau khó đọc và dễ nhầm lẫn."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "- `=AND(logical1, [logical2], ...)`\n- `=OR(logical1, [logical2], ...)`\n- Thường đặt trực tiếp vào đối số `logical_test` của hàm `IF`."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Xét thưởng khi Doanh số (B2) >= 100 triệu VÀ Tỷ lệ thu hồi nợ (C2) >= 95%:\n  `=IF(AND(B2>=100000000, C2>=0.95), \"Thưởng\", \"Không\")`\n- Miễn phí ship nếu đơn hàng (B2) >= 500k HOẶC khách hạng VIP (C2=\"VIP\"):\n  `=IF(OR(B2>=500000, C2=\"VIP\"), 0, 30000)`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_iferror",
+      "name": "Hàm IFERROR",
+      "other_names": [
+        "IFERROR",
+        "IFNA",
+        "Bẫy lỗi"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_basic"
+      ],
+      "brief": "Bắt và thay thế mọi lỗi công thức (#N/A, #DIV/0!, #VALUE!...) bằng một giá trị thay thế sạch sẽ như 0 hoặc thông báo tùy chỉnh.",
+      "description": "IFERROR giúp bảng báo cáo chuyên nghiệp hơn bằng cách xử lý êm đẹp các lỗi phát sinh khi chia cho 0 hoặc tra cứu không tìm thấy dữ liệu.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "IFERROR là hàm xử lý lỗi kiểm tra xem một biểu thức có sinh ra mã lỗi Excel hay không; nếu không lỗi thì giữ nguyên kết quả, nếu có lỗi thì trả về giá trị dự phòng."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Ngăn chặn lỗi lan truyền sang các hàm tổng hợp (`SUM`, `AVERAGE` sẽ lỗi theo nếu vùng chứa dù chỉ 1 ô `#N/A` hoặc `#DIV/0!`), đồng thời giúp báo cáo dễ nhìn hơn. (Nên dùng `IFNA` nếu chỉ muốn bắt riêng lỗi `#N/A`)."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=IFERROR(value, value_if_error)`\n- `value`: Công thức hoặc ô cần kiểm tra.\n- `value_if_error`: Giá trị trả về nếu `value` bị lỗi (ví dụ `0`, `\"\"`, `\"Chưa có dữ liệu\"`)."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Tính tỷ lệ tăng trưởng, tránh lỗi `#DIV/0!` khi doanh thu kỳ trước (B2) bằng 0:\n  `=IFERROR((C2-B2)/B2, 0)`\n- Bọc ngoài VLOOKUP khi mã sản phẩm chưa có trong danh mục:\n  `=IFERROR(VLOOKUP(A2, DanhMuc!$A$2:$C$50, 2, FALSE), \"Mã mới\")`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_sumifs",
+      "name": "Hàm SUMIFS",
+      "other_names": [
+        "SUMIFS",
+        "SUMIF",
+        "Tính tổng có điều kiện"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_basic"
+      ],
+      "brief": "Tính tổng các giá trị thỏa mãn đồng thời một hoặc nhiều điều kiện (theo thời gian, chi nhánh, sản phẩm, ngưỡng số...).",
+      "description": "SUMIFS là một trong những hàm quan trọng nhất để lập báo cáo tổng hợp động mà không cần PivotTable, hỗ trợ tới 127 cặp điều kiện.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "SUMIFS là hàm tính tổng có điều kiện đa tiêu chí, chỉ cộng những ô trong vùng tổng mà các ô tương ứng trên các vùng điều kiện đều thỏa mãn tiêu chí đặt ra."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Dùng rộng rãi trong báo cáo tài chính, bán hàng và nhân sự (ví dụ: tổng doanh thu theo từng tháng × từng khu vực × từng nhóm hàng). Nên ưu tiên học SUMIFS thay cho SUMIF vì SUMIFS làm được cả 1 lẫn nhiều điều kiện."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=SUMIFS(sum_range, criteria_range1, criteria1, [criteria_range2, criteria2], ...)`\n- `sum_range`: Vùng chứa số cần cộng (đặt ĐẦU TIÊN — khác với SUMIF).\n- `criteria_range1`: Vùng kiểm tra điều kiện 1 (phải có cùng số dòng với `sum_range`).\n- `criteria1`: Điều kiện 1 (chuỗi, số, biểu thức như `\">=100\"`, hoặc ký tự đại diện `*`, `?`)."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Tính tổng doanh thu (cột D) của khu vực \"Hà Nội\" (cột B) cho sản phẩm \"Laptop\" (cột C):\n  `=SUMIFS(D2:D500, B2:B500, \"Hà Nội\", C2:C500, \"Laptop\")`\n- Tính tổng doanh thu trong tháng 1/2026 (cột A là ngày):\n  `=SUMIFS(D2:D500, A2:A500, \">=2026-01-01\", A2:A500, \"<=2026-01-31\")`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_countifs",
+      "name": "Hàm COUNTIFS",
+      "other_names": [
+        "COUNTIFS",
+        "COUNTIF",
+        "Đếm có điều kiện"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_basic"
+      ],
+      "brief": "Đếm số dòng dữ liệu thỏa mãn đồng thời một hoặc nhiều điều kiện; cực kỳ hữu ích để thống kê tần suất và kiểm tra trùng lặp.",
+      "description": "COUNTIFS cho phép đếm chính xác số lượng đơn hàng, nhân viên hoặc giao dịch khớp với nhiều tiêu chí cùng lúc.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "COUNTIFS là hàm thống kê đếm số lượng ô/dòng thỏa mãn đồng thời tất cả các cặp `(vùng_điều_kiện, điều_kiện)` được khai báo."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Phục vụ thống kê số lượng đơn hàng theo trạng thái, đếm số nhân sự đạt KPI theo phòng ban, và phát hiện bản ghi trùng lặp (khi `COUNTIFS(...) > 1`)."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=COUNTIFS(criteria_range1, criteria1, [criteria_range2, criteria2], ...)`\n- Các `criteria_range` bắt buộc có cùng kích thước (số dòng và số cột).\n- Hỗ trợ toán tử so sánh trong ngoặc kép (`\">50\"`, `\"<>Hủy\"`) và ký tự đại diện (`*` thay cho chuỗi bất kỳ, `?` thay cho 1 ký tự)."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Đếm số đơn hàng có trạng thái \"Hoàn thành\" (cột E) với giá trị > 1.000.000 (cột D):\n  `=COUNTIFS(E2:E500, \"Hoàn thành\", D2:D500, \">1000000\")`\n- Kiểm tra mã đơn hàng ở A2 có bị trùng trong cột A không:\n  `=IF(COUNTIFS($A$2:$A$500, A2)>1, \"Trùng\", \"Duy nhất\")`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_vlookup",
+      "name": "Hàm VLOOKUP",
+      "other_names": [
+        "VLOOKUP",
+        "HLOOKUP",
+        "Dò tìm dọc"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_lookup"
+      ],
+      "brief": "Hàm tra cứu dọc kinh điển: tìm giá trị ở cột đầu tiên bên trái của bảng và trả về dữ liệu tương ứng ở cột thứ n bên phải.",
+      "description": "VLOOKUP (Vertical Lookup) là hàm tra cứu phổ biến nhất lịch sử Excel, tương thích mọi phiên bản, thường dùng để ghép đơn giá, tên sản phẩm hoặc xếp hạng từ bảng danh mục.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "VLOOKUP tìm kiếm một giá trị khóa (`lookup_value`) theo chiều dọc ở cột ngoài cùng bên trái của bảng tham chiếu, sau đó dóng ngang sang phải để lấy giá trị ở cột chỉ định."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Giúp liên kết dữ liệu giữa nhiều bảng (ví dụ bảng Đơn hàng chỉ có Mã SP -> kéo Tên SP và Đơn giá từ bảng Danh mục SP) mà không phải gõ lặp lại, đảm bảo tính nhất quán dữ liệu."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup])`\n- `lookup_value`: Giá trị cần dò tìm.\n- `table_array`: Bảng tra cứu (nhớ cố định bằng `$`, cột chứa khóa phải là cột đầu tiên bên trái).\n- `col_index_num`: Số thứ tự cột cần lấy kết quả (tính từ 1 trong `table_array`).\n- `range_lookup`: `FALSE` hoặc `0` (dò chính xác — dùng 95% trường hợp); `TRUE` hoặc `1` (dò gần đúng theo khoảng tăng dần)."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Lấy Đơn giá (cột thứ 3) từ bảng `DanhMuc!$A$2:$D$100` theo Mã SP ở ô A2:\n  `=VLOOKUP(A2, DanhMuc!$A$2:$D$100, 3, FALSE)`\n- Lưu ý nhược điểm: không dò được sang trái và dễ sai khi chèn thêm cột giữa bảng (khắc phục bằng `XLOOKUP` hoặc `INDEX & MATCH`)."
+        }
+      ]
+    },
+    {
+      "ref": "fn_xlookup",
+      "name": "Hàm XLOOKUP",
+      "other_names": [
+        "XLOOKUP",
+        "Tra cứu hiện đại"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_lookup"
+      ],
+      "brief": "Hàm tra cứu thế hệ mới (Excel 365/2021+) thay thế hoàn hảo VLOOKUP & HLOOKUP: dò được sang trái, mặc định tìm chính xác và tích hợp sẵn xử lý lỗi.",
+      "description": "XLOOKUP khắc phục toàn bộ hạn chế cố hữu của VLOOKUP: không cần đếm số cột, không hỏng khi chèn/xóa cột, hỗ trợ tìm từ dưới lên và trả về cùng lúc nhiều cột.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "XLOOKUP là hàm tra cứu linh hoạt tìm kiếm một giá trị trong một mảng/cột tìm kiếm (`lookup_array`) và trả về phần tử tương ứng từ mảng/cột kết quả (`return_array`)."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Giúp công thức tra cứu ngắn gọn, an toàn và mạnh mẽ hơn nhiều so với VLOOKUP và INDEX/MATCH; không cần bọc thêm `IFERROR` vì có sẵn tham số `if_not_found`."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=XLOOKUP(lookup_value, lookup_array, return_array, [if_not_found], [match_mode], [search_mode])`\n- `lookup_value`: Giá trị cần tìm.\n- `lookup_array`: Cột/hàng chứa giá trị tìm.\n- `return_array`: Cột/hàng chứa kết quả cần lấy (nằm bên trái hay bên phải đều được).\n- `[if_not_found]`: Giá trị trả về nếu không tìm thấy (vd: `\"Không thấy\"`).\n- `[match_mode]`: Mặc định `0` (chính xác); `-1` (nhỏ hơn gần nhất); `1` (lớn hơn gần nhất); `2` (ký tự đại diện).\n- `[search_mode]`: `1` (từ đầu đến cuối), `-1` (từ cuối lên đầu — lấy giao dịch gần nhất)."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Tìm Tên NV ở cột A dựa theo Email ở cột C (dò ngược sang trái):\n  `=XLOOKUP(F2, $C$2:$C$100, $A$2:$A$100, \"Chưa đăng ký\")`\n- Lấy giá nhập mới nhất (dòng xuất hiện cuối cùng) của Mã SP ở F2:\n  `=XLOOKUP(F2, NhapKho!$B$2:$B$500, NhapKho!$E$2:$E$500, 0, 0, -1)`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_index_match",
+      "name": "Hàm INDEX & MATCH",
+      "other_names": [
+        "INDEX",
+        "MATCH",
+        "INDEX MATCH",
+        "Tra cứu 2 chiều"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_lookup"
+      ],
+      "brief": "Bộ đôi hàm tra cứu linh hoạt hoạt động trên mọi phiên bản Excel: MATCH tìm vị trí dòng/cột, INDEX lấy giá trị tại tọa độ đó.",
+      "description": "Trước khi XLOOKUP ra đời, kết hợp INDEX và MATCH là tiêu chuẩn vàng cho các bài toán tra cứu sang trái, tra cứu 2 chiều (dòng & cột) và xử lý file lớn mượt mà.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "- `MATCH`: Tìm vị trí (số thứ tự) của một giá trị trong một hàng hoặc một cột.\n- `INDEX`: Trả về giá trị nằm tại giao điểm của số dòng và số cột chỉ định trong một vùng dữ liệu.\n- Khi kết hợp, `MATCH` cung cấp tọa độ động cho `INDEX`."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Tương thích 100% các phiên bản Excel cũ lẫn mới, không bị gãy công thức khi chèn/xóa cột ở giữa, dò được sang trái và đặc biệt xuất sắc cho tra cứu ma trận 2 chiều."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp cơ bản (1 chiều):\n`=INDEX(return_range, MATCH(lookup_value, lookup_range, 0))`\nCú pháp 2 chiều (theo cả dòng và cột):\n`=INDEX(data_matrix, MATCH(row_val, row_headers, 0), MATCH(col_val, col_headers, 0))`\n- Tham số `0` trong `MATCH` yêu cầu khớp chính xác."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Tra cứu ngược: lấy Mã NV (cột A) từ Họ tên (cột B) khớp với ô E2:\n  `=INDEX($A$2:$A$100, MATCH(E2, $B$2:$B$100, 0))`\n- Tra cứu cước vận chuyển theo Tỉnh (A2:A20) và Trọng lượng (B1:F1):\n  `=INDEX($B$2:$F$20, MATCH(H2, $A$2:$A$20, 0), MATCH(I2, $B$1:$F$1, 0))`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_text",
+      "name": "Hàm TEXT",
+      "other_names": [
+        "TEXT",
+        "Định dạng số thành chuỗi"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_text_date"
+      ],
+      "brief": "Chuyển đổi số hoặc ngày tháng sang chuỗi văn bản theo mã định dạng tùy chỉnh (như dd/mm/yyyy, #,##0), cực hữu ích khi ghép câu báo cáo.",
+      "description": "Khi nối trực tiếp một ô chứa ngày tháng hoặc tiền tệ với văn bản bằng dấu `&`, Excel sẽ hiển thị số thô (ví dụ ngày biến thành `46023`). Hàm TEXT giải quyết triệt để vấn đề này.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "TEXT là hàm văn bản chuyển một giá trị số (tiền tệ, phần trăm, ngày giờ) thành chuỗi ký tự có định dạng hiển thị theo mẫu (`format_text`)."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Giúp tạo tiêu đề động cho báo cáo, ghép số liệu vào câu nhận xét đẹp mắt, hoặc trích xuất thứ trong tuần, tên tháng, năm-tháng (YYYY-MM) để gom nhóm dữ liệu."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=TEXT(value, format_text)`\n- `value`: Giá trị số, ngày tháng hoặc công thức.\n- `format_text`: Chuỗi mã định dạng đặt trong ngoặc kép (vd: `\"dd/mm/yyyy\"`, `\"#,##0\"`, `\"0.0%\"`, `\"dddd\"`).\n- Lưu ý: Kết quả trả về là **Text**, không dùng để cộng trừ trực tiếp."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Ghép câu báo cáo động: `=\"Doanh thu ngày \" & TEXT(A2, \"dd/mm/yyyy\") & \" đạt \" & TEXT(B2, \"#,##0\") & \" đ\"`\n- Chuyển ngày 15/03/2026 thành chuỗi năm-tháng để gom nhóm: `=TEXT(A2, \"yyyy-mm\")` -> `\"2026-03\"`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_left_right_mid",
+      "name": "Hàm LEFT / RIGHT / MID",
+      "other_names": [
+        "LEFT",
+        "RIGHT",
+        "MID",
+        "Tách chuỗi",
+        "Cắt văn bản"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_text_date"
+      ],
+      "brief": "Bộ ba hàm cắt chuỗi văn bản cơ bản: lấy ký tự từ bên trái (LEFT), bên phải (RIGHT) hoặc từ vị trí bất kỳ ở giữa (MID).",
+      "description": "LEFT, RIGHT và MID là công cụ không thể thiếu để bóc tách mã sản phẩm, mã nhân viên, mã khu vực, số điện thoại hoặc làm sạch dữ liệu chuỗi.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "- `LEFT`: Trích xuất `n` ký tự tính từ đầu (bên trái) chuỗi.\n- `RIGHT`: Trích xuất `n` ký tự tính từ cuối (bên phải) chuỗi.\n- `MID`: Trích xuất `n` ký tự bắt đầu từ vị trí `start_num` bất kỳ trong chuỗi."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Cho phép tách thông tin cấu trúc ẩn bên trong một mã định danh (ví dụ `HN-LAP-2026` chứa Khu vực, Loại hàng và Năm) mà không cần nhập lại thủ công. Thường kết hợp với `FIND`/`SEARCH` và `LEN` để tách chuỗi có độ dài thay đổi."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "- `=LEFT(text, [num_chars])`\n- `=RIGHT(text, [num_chars])`\n- `=MID(text, start_num, num_chars)`\n- Nếu bỏ qua `[num_chars]` ở LEFT/RIGHT, mặc định lấy 1 ký tự."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "Giả sử ô A2 chứa mã `\"HN-LAP-2026\"`:\n- Lấy mã khu vực: `=LEFT(A2, 2)` -> `\"HN\"`\n- Lấy năm sản xuất: `=RIGHT(A2, 4)` -> `\"2026\"`\n- Lấy loại sản phẩm ở giữa: `=MID(A2, 4, 3)` -> `\"LAP\"`\n- Tách tên miền email sau dấu `@` ở ô B2: `=MID(B2, FIND(\"@\", B2)+1, LEN(B2))`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_textjoin_concat",
+      "name": "Hàm TEXTJOIN & CONCAT",
+      "other_names": [
+        "TEXTJOIN",
+        "CONCAT",
+        "CONCATENATE",
+        "Nối chuỗi"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_text_date"
+      ],
+      "brief": "Nối nhiều ô hoặc cả một vùng văn bản thành một chuỗi duy nhất; TEXTJOIN mạnh hơn nhờ tự chèn dấu phân cách và bỏ qua ô trống.",
+      "description": "CONCAT và TEXTJOIN là phiên bản hiện đại thay thế cho hàm CONCATENATE cũ kỹ và toán tử `&`, hỗ trợ truyền thẳng một Range thay vì phải chọn từng ô lẻ.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "- `CONCAT`: Nối liền tất cả văn bản từ các ô hoặc vùng dữ liệu được chỉ định (không tự chèn dấu ngăn cách).\n- `TEXTJOIN`: Nối văn bản từ nhiều ô/vùng với một ký tự phân cách (`delimiter`) chung và có tùy chọn tự động bỏ qua ô trống."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Tiết kiệm rất nhiều công sức khi ghép Họ + Tên đệm + Tên (tránh bị 2 dấu cách nếu thiếu tên đệm), ghép địa chỉ đầy đủ, hoặc gom danh sách sản phẩm trong cùng một đơn hàng vào 1 ô."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "- `=CONCAT(text1, [text2], ...)`\n- `=TEXTJOIN(delimiter, ignore_empty, text1, [text2], ...)`\n  - `delimiter`: Ký tự phân cách (vd: `\", \"`, `\" - \"`, `\" \"`).\n  - `ignore_empty`: `TRUE` để bỏ qua ô rỗng (nên dùng), `FALSE` để giữ lại."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Ghép Họ (A2), Tên đệm (B2 — có thể trống), Tên (C2):\n  `=TEXTJOIN(\" \", TRUE, A2:C2)` -> `\"Nguyễn An\"` (không bị dư dấu cách).\n- Ghép mã đơn hàng không cần dấu cách: `=CONCAT(A2, \"-\", B2)`\n- Nối danh sách các sản phẩm thỏa điều kiện (kết hợp FILTER): `=TEXTJOIN(\", \", TRUE, FILTER(C2:C50, A2:A50=E2))`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_datedif_today",
+      "name": "Hàm DATEDIF & TODAY",
+      "other_names": [
+        "DATEDIF",
+        "TODAY",
+        "NOW",
+        "EDATE",
+        "Tính tuổi",
+        "Tính thâm niên"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_text_date"
+      ],
+      "brief": "TODAY trả về ngày hiện tại tự động cập nhật; DATEDIF tính khoảng cách giữa hai mốc thời gian theo số năm, tháng hoặc ngày.",
+      "description": "Cặp hàm TODAY và DATEDIF rất quen thuộc trong nhân sự, quản lý hợp đồng và theo dõi công nợ để tính tuổi, thâm niên công tác và số ngày quá hạn.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "- `TODAY()`: Hàm không có đối số, luôn trả về ngày hiện tại theo đồng hồ hệ thống mỗi khi mở hoặc tính lại file (dùng `NOW()` nếu cần cả giờ phút).\n- `DATEDIF`: Hàm tính chênh lệch giữa ngày bắt đầu và ngày kết thúc theo đơn vị năm (`\"Y\"`), tháng (`\"M\"`) hoặc ngày (`\"D\"`)."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Tự động cập nhật tuổi nhân viên, thời gian thử việc, thâm niên làm việc và cảnh báo hợp đồng sắp hết hạn mà không cần sửa ngày thủ công mỗi hôm."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "- `=TODAY()`\n- `=DATEDIF(start_date, end_date, unit)`\n  - `start_date`: Ngày bắt đầu (phải <= `end_date`, nếu không sẽ báo lỗi `#NUM!`).\n  - `unit`: `\"Y\"` (số năm tròn), `\"M\"` (số tháng tròn), `\"D\"` (số ngày), `\"YM\"` (số tháng lẻ sau khi trừ năm), `\"MD\"` (số ngày lẻ).\n  - *Lưu ý*: DATEDIF là hàm ẩn nên Excel không hiện gợi ý cú pháp khi gõ, bạn cứ gõ đúng tên hàm và mở ngoặc."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Tính tuổi nhân viên có ngày sinh ở B2: `=DATEDIF(B2, TODAY(), \"Y\")`\n- Hiển thị thâm niên chi tiết (năm & tháng) từ ngày vào làm ở C2:\n  `=DATEDIF(C2, TODAY(), \"Y\") & \" năm \" & DATEDIF(C2, TODAY(), \"YM\") & \" tháng\"`\n- Tính số ngày quá hạn thanh toán (hạn ở D2): `=MAX(0, TODAY() - D2)`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_filter",
+      "name": "Hàm FILTER",
+      "other_names": [
+        "FILTER",
+        "Lọc mảng động",
+        "Dynamic Array"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_lookup"
+      ],
+      "brief": "Hàm mảng động (Excel 365/2021+) lọc ra toàn bộ các dòng dữ liệu thỏa mãn một hoặc nhiều điều kiện và tự động tràn kết quả ra các ô lân cận.",
+      "description": "FILTER thay đổi hoàn toàn cách làm báo cáo trong Excel: chỉ cần viết 1 công thức duy nhất tại 1 ô, bảng kết quả lọc sẽ tự động co giãn theo dữ liệu gốc theo thời gian thực.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "FILTER là hàm mảng động trích xuất một tập con các dòng (hoặc cột) từ vùng dữ liệu nguồn dựa trên điều kiện logic (`include`), kết quả tự động 'tràn' (Spill) xuống các ô trống bên dưới."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Khắc phục hạn chế của `VLOOKUP`/`XLOOKUP` (chỉ trả về 1 kết quả đầu tiên): `FILTER` trả về **tất cả** các bản ghi khớp điều kiện, cập nhật tức thì mà không cần bấm Refresh như Filter thủ công hay PivotTable."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=FILTER(array, include, [if_empty])`\n- `array`: Bảng dữ liệu cần lấy kết quả.\n- `include`: Mảng điều kiện TRUE/FALSE có cùng chiều với `array`.\n  - Kết hợp điều kiện **VÀ** bằng phép nhân: `(đk1)*(đk2)`.\n  - Kết hợp điều kiện **HOẶC** bằng phép cộng: `(đk1)+(đk2)`.\n- `[if_empty]`: Giá trị hiển thị nếu không có dòng nào khớp (tránh lỗi `#CALC!`)."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Lọc toàn bộ đơn hàng (A2:E100) của khu vực \"TP.HCM\" (cột B):\n  `=FILTER(A2:E100, B2:B100=\"TP.HCM\", \"Không có đơn\")`\n- Lọc đơn hàng của \"TP.HCM\" VÀ doanh thu (cột E) > 10 triệu:\n  `=FILTER(A2:E100, (B2:B100=\"TP.HCM\")*(E2:E100>10000000), \"Trống\")`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_unique",
+      "name": "Hàm UNIQUE",
+      "other_names": [
+        "UNIQUE",
+        "Lọc giá trị duy nhất",
+        "Distinct"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_lookup"
+      ],
+      "brief": "Hàm mảng động tự động trích xuất danh sách các giá trị duy nhất (loại bỏ trùng lặp) từ một cột hoặc bảng mà không làm thay đổi dữ liệu gốc.",
+      "description": "UNIQUE giúp tạo nhanh danh mục khách hàng, sản phẩm hoặc phòng ban tự động cập nhật khi có dữ liệu mới phát sinh, thay thế thao tác Remove Duplicates thủ công.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "UNIQUE là hàm mảng động trả về danh sách các giá trị không trùng lặp (distinct) hoặc các giá trị chỉ xuất hiện đúng 1 lần duy nhất trong một vùng dữ liệu."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Lý tưởng để làm nguồn danh sách động cho `Data Validation` (Drop-down), làm cột tiêu đề dòng cho báo cáo `SUMIFS`/`COUNTIFS`, và đếm số lượng khách hàng duy nhất khi kết hợp `COUNTA(UNIQUE(...))`."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=UNIQUE(array, [by_col], [exactly_once])`\n- `array`: Vùng hoặc bảng cần lấy giá trị duy nhất.\n- `[by_col]`: `FALSE` (mặc định — so sánh theo dòng), `TRUE` (so sánh theo cột).\n- `[exactly_once]`: `FALSE` (mặc định — lấy mỗi giá trị 1 lần), `TRUE` (chỉ lấy những giá trị xuất hiện duy nhất 1 lần trong gốc)."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Lấy danh sách tên sản phẩm duy nhất từ cột B (B2:B500): `=UNIQUE(B2:B500)`\n- Đếm số khách hàng khác nhau đã mua hàng: `=COUNTA(UNIQUE(C2:C500))`\n- Lấy danh sách sản phẩm duy nhất đã được sắp xếp A-Z: `=SORT(UNIQUE(B2:B500))`"
+        }
+      ]
+    },
+    {
+      "ref": "fn_sort",
+      "name": "Hàm SORT",
+      "other_names": [
+        "SORT",
+        "SORTBY",
+        "Sắp xếp động"
+      ],
+      "category_refs": [
+        "cat_func",
+        "cat_func_lookup"
+      ],
+      "brief": "Hàm mảng động sắp xếp tự động một vùng dữ liệu tăng dần hoặc giảm dần theo cột chỉ định mà không làm xáo trộn bảng dữ liệu gốc.",
+      "description": "SORT (và người anh em SORTBY) cho phép tạo bảng xếp hạng Top doanh số hoặc danh sách theo thứ tự bảng chữ cái luôn tự động cập nhật mỗi khi số liệu thay đổi.",
+      "sections": [
+        {
+          "title": "1. Khái niệm",
+          "content": "SORT là hàm mảng động sắp xếp nội dung của một vùng hoặc mảng theo một hoặc nhiều cột/hàng, trả về một mảng kết quả mới đã sắp xếp tại vị trí đặt công thức."
+        },
+        {
+          "title": "2. Ý nghĩa",
+          "content": "Tạo bảng xếp hạng (Leaderboard) động, kết hợp hoàn hảo với `FILTER` và `UNIQUE` để xây dựng mini-dashboard gọn nhẹ mà không cần thao tác sắp xếp tay mỗi lần cập nhật dữ liệu."
+        },
+        {
+          "title": "3. Cú pháp & Cách sử dụng",
+          "content": "Cú pháp: `=SORT(array, [sort_index], [sort_order], [by_col])`\n- `array`: Vùng dữ liệu cần sắp xếp.\n- `[sort_index]`: Số thứ tự cột dùng để sắp xếp (mặc định là `1`).\n- `[sort_order]`: `1` = tăng dần A-Z / nhỏ-lớn (mặc định); `-1` = giảm dần Z-A / lớn-nhỏ.\n- `[by_col]`: `FALSE` (sắp theo dòng — mặc định), `TRUE` (sắp theo cột)."
+        },
+        {
+          "title": "4. Ví dụ sử dụng cụ thể",
+          "content": "- Sắp xếp bảng nhân viên (A2:C50) theo Doanh số (cột 3) giảm dần:\n  `=SORT(A2:C50, 3, -1)`\n- Lọc đơn hàng \"Miền Bắc\" rồi sắp xếp theo Doanh thu (cột 4) giảm dần:\n  `=SORT(FILTER(A2:D100, B2:B100=\"Miền Bắc\"), 4, -1)`"
+        }
+      ]
+    },
+    {
+      "ref": "number_format",
+      "name": "Number Format (Định dạng số)",
+      "other_names": [
+        "Định dạng số",
+        "Custom Format",
+        "Ctrl + 1"
+      ],
+      "category_refs": [
+        "cat_format"
+      ],
+      "brief": "Kiểm soát cách hiển thị số, tiền tệ, phần trăm, ngày tháng mà vẫn giữ nguyên bản chất giá trị số bên trong để tính toán.",
+      "description": "Number Format quyết định bộ mặt của con số trong Excel (như `1,500,000 đ`, `25.5%`, `15/03/2026`). Quy tắc vàng: luôn dùng Number Format để thêm đơn vị (`đ`, `kg`, `cái`) thay vì gõ tay chữ vào ô, vì gõ chữ sẽ làm hỏng công thức tính toán.",
+      "sections": [
+        {
+          "title": "Các định dạng chuẩn & Phím tắt",
+          "content": "- `Ctrl + 1`: Mở hộp thoại Format Cells.\n- `Ctrl + Shift + 1`: Định dạng số có dấu phân cách hàng nghìn (`1,234.00`).\n- `Ctrl + Shift + 5`: Định dạng phần trăm (`%`).\n- `Ctrl + Shift + 3`: Định dạng ngày tháng (`dd-mmm-yy`)."
+        },
+        {
+          "title": "Custom Number Format nâng cao",
+          "content": "Cấu trúc 4 phần cách nhau bởi dấu `;`: `Số_Dương; Số_Âm; Số_0; Văn_Bản`.\n- Thêm đơn vị nhưng vẫn tính tổng được: `#,##0 \"đ\"` hoặc `#,##0 \"sp\"`.\n- Hiển thị số âm màu đỏ trong ngoặc, ẩn số 0 thành dấu gạch: `#,##0;[Red](#,##0);\"-\"`.\n- Rút gọn số hàng triệu: `#,##0.0,, \"Tr\"` (15,500,000 hiển thị `15.5 Tr`)."
+        }
+      ]
+    },
+    {
+      "ref": "conditional_formatting",
+      "name": "Conditional Formatting (Định dạng có điều kiện)",
+      "other_names": [
+        "Định dạng có điều kiện",
+        "Tô màu tự động",
+        "Data Bars",
+        "Color Scales"
+      ],
+      "category_refs": [
+        "cat_format",
+        "cat_calc"
+      ],
+      "brief": "Tự động tô màu ô, vẽ thanh dữ liệu (Data Bars) hoặc gắn biểu tượng cảnh báo dựa trên giá trị ô hoặc công thức logic.",
+      "description": "Conditional Formatting biến bảng số liệu khô khan thành báo cáo trực quan giúp người đọc phát hiện ngay điểm bất thường, KPI vượt chuẩn, giá trị trùng lặp hoặc hạn chót sắp tới.",
+      "sections": [
+        {
+          "title": "Các kiểu định dạng có điều kiện phổ biến",
+          "content": "- **Highlight Cells Rules**: Tô màu ô lớn hơn/nhỏ hơn ngưỡng, chứa văn bản cụ thể, hoặc **Duplicate Values** (tìm nhanh ô trùng lặp).\n- **Top/Bottom Rules**: Làm nổi bật Top 10 giá trị cao nhất hoặc các ô trên/dưới mức trung bình.\n- **Data Bars / Color Scales / Icon Sets**: Vẽ thanh tiến độ, bản đồ nhiệt (heatmap) hoặc đèn giao thông xanh/vàng/đỏ ngay trong ô."
+        },
+        {
+          "title": "Tô màu cả dòng bằng công thức (Use a formula)",
+          "content": "Để tô màu toàn bộ dòng (ví dụ vùng `A2:F50`) khi cột Trạng thái (`$F2`) là `\"Quá hạn\"`:\n1. Chọn vùng `A2:F50` -> `Home` -> `Conditional Formatting` -> `New Rule` -> `Use a formula...`\n2. Nhập công thức: `=$F2=\"Quá hạn\"` (khóa cột `$F`, để dòng `2` tương đối).\n3. Chọn màu nền đỏ nhạt -> OK."
+        }
+      ]
+    },
+    {
+      "ref": "data_validation",
+      "name": "Data Validation (Xác thực dữ liệu)",
+      "other_names": [
+        "Xác thực dữ liệu",
+        "Drop-down List",
+        "Danh sách xổ xuống"
+      ],
+      "category_refs": [
+        "cat_format",
+        "cat_core"
+      ],
+      "brief": "Kiểm soát dữ liệu đầu vào hợp lệ cho từng ô (tạo danh sách chọn Drop-down, giới hạn khoảng số/ngày) nhằm ngăn ngừa lỗi nhập liệu.",
+      "description": "Data Validation là tuyến phòng thủ đầu tiên giúp dữ liệu luôn sạch và đồng nhất (ví dụ tránh việc cùng một thành phố nhưng người gõ 'HCM', người gõ 'TP.HCM', người gõ 'Hồ Chí Minh' làm sai lệch SUMIFS và PivotTable).",
+      "sections": [
+        {
+          "title": "Cách tạo Drop-down List chuyên nghiệp",
+          "content": "1. Chuẩn bị danh mục chuẩn trên một sheet riêng (nên đặt trong Excel Table hoặc dùng hàm `UNIQUE`).\n2. Chọn vùng ô cần nhập liệu -> tab `Data` -> `Data Validation`.\n3. Tại mục `Allow`, chọn `List`.\n4. Tại mục `Source`, trỏ đến vùng danh mục (ví dụ `=DanhMuc!$A$2:$A$20` hoặc `=E2#` nếu dùng mảng động) -> OK."
+        },
+        {
+          "title": "Các chế độ kiểm soát khác",
+          "content": "- **Whole number / Decimal**: Chỉ cho phép nhập số trong khoảng hợp lệ (ví dụ điểm từ 0 đến 10).\n- **Date**: Chỉ cho phép nhập ngày trong năm hiện tại.\n- **Custom**: Dùng công thức để chặn nhập trùng mã (`=COUNTIF($A$2:$A$100, A2)=1`).\n- Tùy chỉnh tab `Error Alert` để hiện thông báo hướng dẫn rõ ràng khi người dùng nhập sai."
+        }
+      ]
+    },
+    {
+      "ref": "charts",
+      "name": "Biểu đồ (Charts)",
+      "other_names": [
+        "Charts",
+        "Trực quan hóa dữ liệu",
+        "Combo Chart",
+        "Sparklines"
+      ],
+      "category_refs": [
+        "cat_format",
+        "cat_analysis"
+      ],
+      "brief": "Chuyển đổi bảng số liệu thành hình ảnh trực quan (Cột, Đường, Tròn, Kết hợp) giúp truyền đạt xu hướng, tỷ trọng và so sánh nhanh chóng.",
+      "description": "Một biểu đồ tốt giúp người xem nắm bắt thông điệp chính chỉ trong 3 giây. Chọn đúng loại biểu đồ phù hợp với bản chất dữ liệu là yếu tố quyết định chất lượng báo cáo.",
+      "sections": [
+        {
+          "title": "Cách chọn đúng loại biểu đồ",
+          "content": "- **Biểu đồ Cột / Thanh (Column / Bar)**: So sánh giá trị giữa các danh mục (doanh thu theo chi nhánh, sản phẩm).\n- **Biểu đồ Đường (Line)**: Thể hiện xu hướng biến động theo thời gian (tháng, quý, năm).\n- **Biểu đồ Tròn / Vành khuyên (Pie / Donut)**: Thể hiện cơ cấu tỷ trọng (chỉ nên dùng khi có <= 5 nhóm).\n- **Biểu đồ Kết hợp (Combo Chart)**: Kết hợp Cột (Doanh thu) và Đường (Tỷ lệ lợi nhuận % ở trục tung phụ Secondary Axis).\n- **Sparklines**: Biểu đồ mini nằm gọn trong 1 ô cạnh bảng số liệu."
+        },
+        {
+          "title": "Nguyên tắc thiết kế biểu đồ đẹp",
+          "content": "- Đặt tiêu đề biểu đồ nêu rõ thông điệp (ví dụ: 'Doanh thu Q4 tăng 22% nhờ nhóm Laptop').\n- Bỏ bớt đường lưới (Gridlines) rườm rà, gắn trực tiếp nhãn số (Data Labels) khi ít điểm dữ liệu.\n- Dùng tối đa 2–3 màu chủ đạo, nổi bật đối tượng cần nhấn mạnh."
+        }
+      ]
+    },
+    {
+      "ref": "freeze_print",
+      "name": "Freeze Panes & Print Layout",
+      "other_names": [
+        "Cố định dòng cột",
+        "Thiết lập in ấn",
+        "Page Setup",
+        "Print Titles"
+      ],
+      "category_refs": [
+        "cat_format"
+      ],
+      "brief": "Cố định hàng tiêu đề/cột khóa khi cuộn bảng dài (Freeze Panes) và căn chỉnh trang in chuyên nghiệp không bị cắt cột (Page Setup).",
+      "description": "Hai kỹ năng hoàn thiện trải nghiệm đọc và xuất báo cáo: giúp người xem không bị mất phương hướng trên bảng hàng nghìn dòng và in ấn/xuất PDF gọn gàng ngay từ lần đầu.",
+      "sections": [
+        {
+          "title": "Freeze Panes (Cố định khung nhìn)",
+          "content": "Vào tab `View` -> `Freeze Panes`:\n- `Freeze Top Row`: Cố định riêng dòng 1.\n- `Freeze First Column`: Cố định riêng cột A.\n- `Freeze Panes` (tùy chỉnh): Đặt con trỏ ở ô **ngay dưới dòng** và **ngay bên phải cột** muốn giữ cố định (ví dụ chọn ô `C2` để cố định dòng 1 và cột A, B)."
+        },
+        {
+          "title": "Chuẩn bị in ấn / xuất PDF (Page Layout)",
+          "content": "- **Fit All Columns on One Page**: Trong `Page Layout` -> `Width: 1 page`, `Height: Automatic` để bảng không bao giờ bị rớt 1–2 cột sang trang sau.\n- **Print Titles** (`Rows to repeat at top`): Lặp lại dòng tiêu đề bảng ở đầu mỗi trang in.\n- **Page Break Preview** (tab `View`): Kéo thả đường ngắt trang trực quan trước khi bấm `Ctrl + P`."
+        }
+      ]
+    },
+    {
+      "ref": "pivottable",
+      "name": "PivotTable (Bảng tổng hợp)",
+      "other_names": [
+        "Pivot Table",
+        "PivotChart",
+        "Slicer",
+        "Báo cáo tổng hợp"
+      ],
+      "category_refs": [
+        "cat_analysis"
+      ],
+      "brief": "Công cụ phân tích mạnh mẽ nhất của Excel giúp tổng hợp, xoay chiều và phân nhóm hàng trăm nghìn dòng dữ liệu chỉ bằng thao tác kéo thả.",
+      "description": "PivotTable cho phép trả lời hàng loạt câu hỏi kinh doanh (doanh thu theo tháng, theo khu vực, tỷ trọng %, tăng trưởng MoM) trong vài giây mà không cần viết bất kỳ công thức SUMIFS hay COUNTIFS nào.",
+      "sections": [
+        {
+          "title": "4 khu vực cốt lõi của PivotTable",
+          "content": "- **Rows (Hàng)**: Kéo trường cần nhóm theo chiều dọc (Sản phẩm, Ngày tháng — có thể Group theo Năm/Quý/Tháng).\n- **Columns (Cột)**: Kéo trường cần tách cột ngang (Khu vực, Kênh bán).\n- **Values (Giá trị)**: Kéo trường số cần tính toán (Sum, Count, Average, % of Grand Total).\n- **Filters (Lọc)**: Lọc toàn bảng; nên kết hợp thêm **Slicer** và **Timeline** để tạo bộ lọc nút bấm trực quan cho Dashboard."
+        },
+        {
+          "title": "Mẹo dùng PivotTable chuẩn mực",
+          "content": "- Luôn tạo PivotTable từ một **Excel Table** để khi thêm dữ liệu mới chỉ cần bấm `Refresh All` (`Ctrl + Alt + F5`).\n- Bật `Show Values As` -> `% of Column Total` hoặc `% Difference From` để tính tỷ trọng và tốc độ tăng trưởng tự động.\n- Kết hợp `PivotChart` để đồng bộ hóa biểu đồ khi người dùng bấm Slicer."
+        }
+      ]
+    },
+    {
+      "ref": "power_query",
+      "name": "Power Query",
+      "other_names": [
+        "Get & Transform Data",
+        "ETL Excel",
+        "M Language",
+        "Gộp file Excel"
+      ],
+      "category_refs": [
+        "cat_analysis"
+      ],
+      "brief": "Công cụ ETL tích hợp sẵn trong Excel giúp kết nối, làm sạch, biến đổi và tự động gộp nhiều bảng/file dữ liệu chỉ bằng 1 nút Refresh.",
+      "description": "Power Query (nằm trong tab `Data` -> `Get & Transform Data`) ghi lại toàn bộ các bước xử lý dữ liệu của bạn như một kịch bản tự động. Tháng sau có dữ liệu mới, bạn chỉ việc thả file vào thư mục và bấm `Refresh` thay vì làm sạch lại từ đầu.",
+      "sections": [
+        {
+          "title": "Các tác vụ Power Query làm tốt nhất",
+          "content": "- **Gộp nhiều file/sheet (Combine Files / Append)**: Tự động gộp 12 file báo cáo tháng trong 1 thư mục thành 1 bảng duy nhất.\n- **Ghép bảng (Merge Queries)**: Tương tự `VLOOKUP`/`XLOOKUP` nhưng nhanh hơn nhiều trên dữ liệu hàng trăm nghìn dòng.\n- **Unpivot Columns**: Biến bảng dữ liệu ngang (cột T1, T2... T12) thành bảng dọc chuẩn để đưa vào PivotTable.\n- **Làm sạch tự động**: Trim khoảng trắng, tách cột, đổi kiểu dữ liệu, điền giá trị thiếu (Fill Down)."
+        },
+        {
+          "title": "Quy trình làm việc chuẩn (ETL)",
+          "content": "1. **Extract**: `Data` -> `Get Data` (từ Excel, CSV, Folder, SQL, Web).\n2. **Transform**: Thực hiện các bước làm sạch trong Power Query Editor (mọi bước được lưu tại khung `Applied Steps`).\n3. **Load**: `Close & Load To...` ra Excel Table hoặc chỉ tạo kết nối (`Only Create Connection`) đưa thẳng vào Data Model / PivotTable."
+        }
+      ]
+    },
+    {
+      "ref": "sort_filter",
+      "name": "Sort & Filter (Sắp xếp & Lọc)",
+      "other_names": [
+        "AutoFilter",
+        "Sắp xếp dữ liệu",
+        "Lọc dữ liệu",
+        "Ctrl + Shift + L"
+      ],
+      "category_refs": [
+        "cat_analysis"
+      ],
+      "brief": "Sắp xếp dữ liệu theo nhiều cấp độ và lọc ẩn tạm thời các dòng không cần thiết để tập trung kiểm tra, đối chiếu tập con dữ liệu.",
+      "description": "Sort & Filter là thao tác phân tích nhanh trực tiếp trên bảng dữ liệu gốc, hỗ trợ sắp xếp đa điều kiện và lọc theo giá trị, điều kiện số, ngày tháng hoặc màu sắc ô.",
+      "sections": [
+        {
+          "title": "Sắp xếp nâng cao (Custom Sort)",
+          "content": "- Sắp xếp nhiều tầng (`Data` -> `Sort` -> `Add Level`): ví dụ sắp theo Phòng ban A-Z trước, sau đó trong từng phòng ban sắp theo Doanh số từ cao xuống thấp.\n- Sắp xếp theo thứ tự tùy chỉnh (`Custom List`): ví dụ `Cao -> Trung bình -> Thấp` thay vì theo bảng chữ cái."
+        },
+        {
+          "title": "Lọc thông minh & Hàm SUBTOTAL",
+          "content": "- Bật/tắt bộ lọc nhanh bằng phím tắt `Ctrl + Shift + L`.\n- Hỗ trợ lọc nâng cao: `Date Filters` (This Month, Quarter 1), `Number Filters` (Top 10, Above Average), `Filter by Color`.\n- **Lưu ý quan trọng**: Khi đang lọc dữ liệu, hàm `SUM` vẫn cộng cả các dòng bị ẩn! Hãy dùng `=SUBTOTAL(9, D2:D500)` (hoặc `=SUBTOTAL(109, ...)` để bỏ qua cả dòng ẩn thủ công) nhằm tính tổng chính xác các dòng đang hiển thị."
+        }
+      ]
+    },
+    {
+      "ref": "remove_duplicates",
+      "name": "Remove Duplicates (Xóa trùng lặp)",
+      "other_names": [
+        "Xóa dữ liệu trùng",
+        "Loại bỏ trùng lặp",
+        "Deduplicate"
+      ],
+      "category_refs": [
+        "cat_analysis"
+      ],
+      "brief": "Công cụ làm sạch dữ liệu nhanh trong tab Data giúp loại bỏ các bản ghi trùng lặp dựa trên một hoặc nhiều cột khóa.",
+      "description": "Remove Duplicates giúp chuẩn hóa bảng danh mục (khách hàng, sản phẩm, email) bằng cách giữ lại bản ghi xuất hiện đầu tiên và xóa vĩnh viễn các dòng trùng phía sau.",
+      "sections": [
+        {
+          "title": "Cách thực hiện an toàn",
+          "content": "1. **Sao lưu hoặc sao chép vùng dữ liệu** trước khi thực hiện vì lệnh này xóa trực tiếp dữ liệu gốc.\n2. Chọn bảng -> tab `Data` -> `Remove Duplicates`.\n3. Tick chọn cột xác định tính trùng lặp (chọn 1 cột như `MaKH` để giữ mỗi khách 1 dòng, hoặc chọn nhiều cột như `Ngay` + `MaKH` + `MaSP` để chỉ xóa dòng trùng hoàn toàn tổ hợp đó) -> OK."
+        },
+        {
+          "title": "So sánh với các cách xử lý trùng khác",
+          "content": "- Dùng **Remove Duplicates** khi muốn làm sạch cố định một lần trên dữ liệu tĩnh.\n- Dùng **Conditional Formatting -> Duplicate Values** hoặc **COUNTIFS** khi chỉ muốn *đánh dấu kiểm tra* trước khi quyết định xóa.\n- Dùng hàm **`UNIQUE`** hoặc **Power Query** khi muốn danh sách duy nhất *tự động cập nhật* mà không phá dữ liệu gốc."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "excel_overview",
+      "to": "workbook"
+    },
+    {
+      "from": "excel_overview",
+      "to": "formulas_operators"
+    },
+    {
+      "from": "excel_overview",
+      "to": "function_hub"
+    },
+    {
+      "from": "excel_overview",
+      "to": "number_format"
+    },
+    {
+      "from": "excel_overview",
+      "to": "pivottable"
+    },
+    {
+      "from": "excel_overview",
+      "to": "power_query"
+    },
+    {
+      "from": "workbook",
+      "to": "worksheet"
+    },
+    {
+      "from": "worksheet",
+      "to": "cell"
+    },
+    {
+      "from": "worksheet",
+      "to": "freeze_print"
+    },
+    {
+      "from": "cell",
+      "to": "range"
+    },
+    {
+      "from": "cell",
+      "to": "cell_reference"
+    },
+    {
+      "from": "cell",
+      "to": "number_format"
+    },
+    {
+      "from": "range",
+      "to": "excel_table"
+    },
+    {
+      "from": "range",
+      "to": "named_range"
+    },
+    {
+      "from": "range",
+      "to": "sort_filter"
+    },
+    {
+      "from": "cell_reference",
+      "to": "formulas_operators"
+    },
+    {
+      "from": "cell_reference",
+      "to": "named_range"
+    },
+    {
+      "from": "cell_reference",
+      "to": "fn_vlookup"
+    },
+    {
+      "from": "cell_reference",
+      "to": "conditional_formatting"
+    },
+    {
+      "from": "excel_table",
+      "to": "pivottable"
+    },
+    {
+      "from": "excel_table",
+      "to": "power_query"
+    },
+    {
+      "from": "excel_table",
+      "to": "data_validation"
+    },
+    {
+      "from": "named_range",
+      "to": "data_validation"
+    },
+    {
+      "from": "named_range",
+      "to": "formulas_operators"
+    },
+    {
+      "from": "formulas_operators",
+      "to": "formula_errors"
+    },
+    {
+      "from": "formulas_operators",
+      "to": "function_hub"
+    },
+    {
+      "from": "formula_errors",
+      "to": "fn_iferror"
+    },
+    {
+      "from": "formula_errors",
+      "to": "fn_vlookup"
+    },
+    {
+      "from": "formula_errors",
+      "to": "fn_filter"
+    },
+    {
+      "from": "function_hub",
+      "to": "fn_sum"
+    },
+    {
+      "from": "function_hub",
+      "to": "fn_average"
+    },
+    {
+      "from": "function_hub",
+      "to": "fn_count_counta"
+    },
+    {
+      "from": "function_hub",
+      "to": "fn_min_max"
+    },
+    {
+      "from": "function_hub",
+      "to": "fn_round"
+    },
+    {
+      "from": "function_hub",
+      "to": "fn_if"
+    },
+    {
+      "from": "function_hub",
+      "to": "fn_vlookup"
+    },
+    {
+      "from": "function_hub",
+      "to": "fn_xlookup"
+    },
+    {
+      "from": "function_hub",
+      "to": "fn_text"
+    },
+    {
+      "from": "function_hub",
+      "to": "fn_filter"
+    },
+    {
+      "from": "fn_sum",
+      "to": "fn_average"
+    },
+    {
+      "from": "fn_sum",
+      "to": "fn_sumifs"
+    },
+    {
+      "from": "fn_sum",
+      "to": "fn_round"
+    },
+    {
+      "from": "fn_average",
+      "to": "fn_count_counta"
+    },
+    {
+      "from": "fn_average",
+      "to": "fn_min_max"
+    },
+    {
+      "from": "fn_count_counta",
+      "to": "fn_countifs"
+    },
+    {
+      "from": "fn_round",
+      "to": "number_format"
+    },
+    {
+      "from": "fn_if",
+      "to": "fn_and_or"
+    },
+    {
+      "from": "fn_if",
+      "to": "fn_iferror"
+    },
+    {
+      "from": "fn_if",
+      "to": "fn_sumifs"
+    },
+    {
+      "from": "fn_if",
+      "to": "fn_countifs"
+    },
+    {
+      "from": "fn_and_or",
+      "to": "conditional_formatting"
+    },
+    {
+      "from": "fn_sumifs",
+      "to": "fn_countifs"
+    },
+    {
+      "from": "fn_sumifs",
+      "to": "pivottable"
+    },
+    {
+      "from": "fn_countifs",
+      "to": "remove_duplicates"
+    },
+    {
+      "from": "fn_countifs",
+      "to": "data_validation"
+    },
+    {
+      "from": "fn_iferror",
+      "to": "fn_xlookup"
+    },
+    {
+      "from": "fn_vlookup",
+      "to": "fn_xlookup"
+    },
+    {
+      "from": "fn_vlookup",
+      "to": "fn_index_match"
+    },
+    {
+      "from": "fn_xlookup",
+      "to": "fn_index_match"
+    },
+    {
+      "from": "fn_xlookup",
+      "to": "fn_filter"
+    },
+    {
+      "from": "fn_vlookup",
+      "to": "power_query"
+    },
+    {
+      "from": "fn_text",
+      "to": "number_format"
+    },
+    {
+      "from": "fn_text",
+      "to": "fn_left_right_mid"
+    },
+    {
+      "from": "fn_text",
+      "to": "fn_textjoin_concat"
+    },
+    {
+      "from": "fn_text",
+      "to": "fn_datedif_today"
+    },
+    {
+      "from": "fn_left_right_mid",
+      "to": "fn_textjoin_concat"
+    },
+    {
+      "from": "fn_textjoin_concat",
+      "to": "fn_filter"
+    },
+    {
+      "from": "fn_datedif_today",
+      "to": "conditional_formatting"
+    },
+    {
+      "from": "fn_filter",
+      "to": "fn_unique"
+    },
+    {
+      "from": "fn_filter",
+      "to": "fn_sort"
+    },
+    {
+      "from": "fn_unique",
+      "to": "fn_sort"
+    },
+    {
+      "from": "fn_unique",
+      "to": "remove_duplicates"
+    },
+    {
+      "from": "fn_unique",
+      "to": "data_validation"
+    },
+    {
+      "from": "fn_sort",
+      "to": "sort_filter"
+    },
+    {
+      "from": "conditional_formatting",
+      "to": "charts"
+    },
+    {
+      "from": "charts",
+      "to": "pivottable"
+    },
+    {
+      "from": "charts",
+      "to": "freeze_print"
+    },
+    {
+      "from": "pivottable",
+      "to": "power_query"
+    },
+    {
+      "from": "pivottable",
+      "to": "sort_filter"
+    },
+    {
+      "from": "power_query",
+      "to": "remove_duplicates"
+    },
+    {
+      "from": "sort_filter",
+      "to": "remove_duplicates"
+    }
+  ]
+}

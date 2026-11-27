@@ -1,0 +1,1014 @@
+{
+  "schema_version": "1.0",
+  "repository": {
+    "name": "Dinh dưỡng và nấu ăn",
+    "description": "Kho tri thức toàn diện kết nối khoa học dinh dưỡng, vi chất, công nghệ thực phẩm, kỹ thuật chế biến và các công thức nấu ăn thực tế hàng ngày — giúp bạn hiểu rõ bản chất nguyên liệu để nấu ngon và ăn lành mạnh.",
+    "visibility": "public",
+    "home_node_ref": "node_hub"
+  },
+  "categories": [
+    {
+      "ref": "cat_macros",
+      "name": "Dinh dưỡng đa lượng",
+      "color": "#34d399"
+    },
+    {
+      "ref": "cat_micros",
+      "name": "Vi chất & Vitamin",
+      "color": "#fbbf24"
+    },
+    {
+      "ref": "cat_foodtech",
+      "name": "Công nghệ thực phẩm",
+      "color": "#60a5fa"
+    },
+    {
+      "ref": "cat_techniques",
+      "name": "Kỹ thuật nấu ăn",
+      "color": "#fb923c"
+    },
+    {
+      "ref": "cat_flavor",
+      "name": "Hương vị & Gia vị",
+      "color": "#a78bfa"
+    },
+    {
+      "ref": "cat_recipes",
+      "name": "Công thức nấu ăn",
+      "color": "#f472b6"
+    },
+    {
+      "ref": "cat_safety",
+      "name": "An toàn & Bảo quản",
+      "color": "#2dd4bf"
+    }
+  ],
+  "nodes": [
+    {
+      "ref": "node_hub",
+      "name": "Bản đồ Dinh dưỡng & Nấu ăn",
+      "other_names": [
+        "Tổng quan Dinh dưỡng & Ẩm thực",
+        "Nutrition & Cooking Hub"
+      ],
+      "category_refs": [
+        "cat_macros",
+        "cat_techniques"
+      ],
+      "brief": "Điểm khởi đầu kết nối 5 trụ cột của ẩm thực khoa học: dinh dưỡng đa lượng, vi chất, công nghệ thực phẩm, kỹ thuật chế biến và công thức thực hành.",
+      "description": "Nấu ăn ngon và ăn uống lành mạnh không tách rời nhau mà cùng dựa trên nền tảng hóa sinh thực phẩm. Bản đồ tri thức này liên kết từ cách cơ thể chuyển hóa năng lượng (Protein, Carb, Lipid, Vi chất), các phản ứng xảy ra trong chảo (Maillard, nhũ tương hóa, biến tính đạm, lên men) cho đến các kỹ thuật nhiệt và công thức áp dụng trực tiếp vào bữa cơm hàng ngày.",
+      "sections": [
+        {
+          "title": "Cách khai thác kho tri thức",
+          "content": "- Đi từ Dinh dưỡng (Calo & TDEE, Protein, Chất xơ) để thiết kế khẩu phần phù hợp mục tiêu sức khỏe.\n- Đi từ Công nghệ thực phẩm (Phản ứng Maillard, Nhũ tương hóa, Vùng nhiệt độ nguy hiểm) để hiểu vì sao món ăn ngon và an toàn.\n- Đi từ Công thức thực tế (Phở bò, Ức gà áp chảo, Cá hồi nướng, Sữa chua tự làm) rồi lần ngược về kỹ thuật và vi chất tương ứng."
+        },
+        {
+          "title": "Nguyên tắc cốt lõi",
+          "content": "Ưu tiên thực phẩm toàn phần ít chế biến, kiểm soát nhiệt độ chế biến để giữ tối đa vi chất nhạy nhiệt, cân bằng 5 vị tự nhiên thay vì lạm dụng đường và muối tinh luyện."
+        }
+      ]
+    },
+    {
+      "ref": "node_protein",
+      "name": "Protein (Chất đạm)",
+      "other_names": [
+        "Đạm",
+        "Axit amin thiết yếu",
+        "Chất đạm thực phẩm"
+      ],
+      "category_refs": [
+        "cat_macros"
+      ],
+      "brief": "Dưỡng chất đa lượng cung cấp 4 kcal/g, cấu tạo từ các axit amin giúp xây dựng cơ bắp, enzyme, hormone và duy trì cảm giác no lâu.",
+      "description": "Protein là nền tảng cấu trúc của mọi tế bào trong cơ thể. Có 20 loại axit amin cấu tạo nên protein, trong đó 9 loại thiết yếu cơ thể không tự tổng hợp được mà phải lấy từ thực phẩm. Đạm động vật (thịt, cá, trứng, sữa) thường có phổ axit amin đầy đủ và khả năng hấp thu cao, trong khi đạm thực vật (đậu nành, đậu lăng, hạt, ngũ cốc) giàu chất xơ và nên phối hợp đa dạng để đủ axit amin.",
+      "sections": [
+        {
+          "title": "Nhu cầu khuyến nghị",
+          "content": "- Người trưởng thành ít vận động: 0.8 – 1.0 g protein/kg cân nặng/ngày.\n- Người tập luyện thể thao, tăng cơ hoặc giảm mỡ: 1.4 – 2.0 g/kg cân nặng/ngày.\n- Nên chia đều 20 – 40 g protein mỗi bữa chính để tối ưu tổng hợp cơ bắp."
+        },
+        {
+          "title": "Lưu ý khi chế biến",
+          "content": "Protein bị biến tính khi gặp nhiệt, axit hoặc muối. Nấu quá nhiệt làm sợi cơ co rút mạnh và mất nước (thịt khô dai). Kiểm soát nhiệt độ lõi (ví dụ ức gà 68–74°C, cá hồi 50–54°C) giúp món ăn mềm mọng mà vẫn đảm bảo an toàn."
+        }
+      ]
+    },
+    {
+      "ref": "node_carb",
+      "name": "Carbohydrate (Tinh bột & Đường)",
+      "other_names": [
+        "Carb",
+        "Glucid",
+        "Tinh bột phức hợp"
+      ],
+      "category_refs": [
+        "cat_macros"
+      ],
+      "brief": "Nguồn năng lượng chính của não bộ và cơ bắp (4 kcal/g), phân chia thành carb đơn giản hấp thu nhanh và carb phức hợp giàu chất xơ.",
+      "description": "Carbohydrate bao gồm đường đơn (glucose, fructose), đường đôi (sucrose, lactose) và tinh bột/chất xơ. Khi tiêu hóa, tinh bột được phân giải thành glucose đi vào máu và dự trữ dưới dạng glycogen trong gan và cơ. Chọn nguồn carb phức hợp ít tinh chế giúp ổn định đường huyết, duy trì năng lượng bền bỉ và cung cấp vitamin nhóm B.",
+      "sections": [
+        {
+          "title": "Phân loại thực tế",
+          "content": "- Carb phức hợp nên ưu tiên: gạo lứt, yến mạch nguyên cám, khoai lang, đậu đỗ, diêm mạch, bánh mì nguyên cám.\n- Carb tinh chế cần tiết chế: đường cát, nước ngọt có đường, bánh kẹo, bột mì trắng tinh luyện."
+        },
+        {
+          "title": "Vai trò trong nấu ăn",
+          "content": "Tinh bột hồ hóa khi nấu với nước tạo độ sánh cho súp và sốt; đường khử tham gia phản ứng Maillard và caramel hóa tạo màu vàng nâu hấp dẫn cùng hương thơm đặc trưng."
+        }
+      ]
+    },
+    {
+      "ref": "node_lipid",
+      "name": "Chất béo tốt (Lipid)",
+      "other_names": [
+        "Lipid",
+        "Chất béo không bão hòa",
+        "Healthy Fats"
+      ],
+      "category_refs": [
+        "cat_macros"
+      ],
+      "brief": "Cung cấp 9 kcal/g, cần thiết cho màng tế bào, tổng hợp hormone, hấp thu vitamin tan trong dầu (A, D, E, K) và dẫn truyền hương vị món ăn.",
+      "description": "Chất béo không phải là 'kẻ thù' của sức khỏe nếu chọn đúng loại và đúng liều lượng. Chất béo không bão hòa đơn (dầu ô liu, quả bơ, hạnh nhân) và không bão hòa đa (cá béo, hạt chia, óc chó) giúp bảo vệ tim mạch và giảm viêm. Ngược lại, chất béo chuyển hóa (trans fat) cần tránh tuyệt đối và chất béo bão hòa nên giữ dưới 10% tổng năng lượng ngày.",
+      "sections": [
+        {
+          "title": "Hấp thu vitamin tan trong dầu",
+          "content": "Các vitamin A, D, E, K và carotenoid trong rau củ chỉ được hấp thu hiệu quả khi ăn kèm một lượng chất béo tốt (ví dụ rưới dầu ô liu lên salad hoặc xào nhẹ cà rốt)."
+        },
+        {
+          "title": "Điểm bốc khói khi nấu",
+          "content": "- Dầu ô liu nguyên chất (Extra Virgin): ~190°C — lý tưởng cho trộn salad, áp chảo lửa vừa.\n- Dầu quả bơ, dầu lạc tinh luyện, dầu cải: 220–270°C — phù hợp áp chảo lửa lớn và nướng."
+        }
+      ]
+    },
+    {
+      "ref": "node_fiber",
+      "name": "Chất xơ thực phẩm",
+      "other_names": [
+        "Dietary Fiber",
+        "Chất xơ hòa tan",
+        "Chất xơ không hòa tan"
+      ],
+      "category_refs": [
+        "cat_macros"
+      ],
+      "brief": "Phần thực vật cơ thể không tiêu hóa được, giúp ổn định đường huyết, giảm cholesterol xấu, tăng cảm giác no và nuôi dưỡng hệ vi sinh đường ruột.",
+      "description": "Chất xơ chia làm hai nhóm bổ trợ nhau: chất xơ hòa tan (trong yến mạch, hạt chia, đậu, táo) tạo gel làm chậm hấp thu đường và giảm LDL-cholesterol; chất xơ không hòa tan (trong rau xanh, vỏ trái cây, ngũ cốc nguyên hạt) tăng khối lượng phân và thúc đẩy nhu động ruột. Người trưởng thành nên nạp 25–38 g chất xơ mỗi ngày.",
+      "sections": [
+        {
+          "title": "Mẹo tăng chất xơ không gây đầy bụng",
+          "content": "- Tăng lượng chất xơ từ từ trong 1–2 tuần kết hợp uống đủ nước.\n- Ăn rau củ trước hoặc cùng bữa ăn chứa tinh bột để hạ đỉnh đường huyết sau ăn."
+        },
+        {
+          "title": "Ảnh hưởng của nấu nướng",
+          "content": "Nấu chín nhẹ (hấp, luộc nhanh) làm mềm vách tế bào thực vật giúp dễ tiêu hóa hơn mà không làm mất lượng chất xơ tổng thể; tuy nhiên ép lấy nước bỏ bã sẽ loại bỏ gần như toàn bộ chất xơ không hòa tan."
+        }
+      ]
+    },
+    {
+      "ref": "node_tdee",
+      "name": "Calo & TDEE (Năng lượng tiêu thụ)",
+      "other_names": [
+        "BMR",
+        "Tổng năng lượng tiêu hao hàng ngày",
+        "Kiểm soát cân nặng"
+      ],
+      "category_refs": [
+        "cat_macros"
+      ],
+      "brief": "Tổng lượng năng lượng cơ thể tiêu thụ trong 24 giờ, gồm chuyển hóa cơ bản (BMR), vận động và hiệu ứng nhiệt thực phẩm (TEF).",
+      "description": "TDEE (Total Daily Energy Expenditure) là thước đo nền tảng để thiết kế khẩu phần tăng cơ, giữ cân hay giảm mỡ bền vững. TDEE gồm 4 thành phần: BMR (~60–70% cho duy trì sự sống khi nghỉ), NEAT (vận động không chủ đích như đi lại), EAT (tập thể dục) và TEF (năng lượng tiêu tốn để tiêu hóa thức ăn, trong đó protein có TEF cao nhất khoảng 20–30%).",
+      "sections": [
+        {
+          "title": "Công thức ước tính nhanh (Mifflin-St Jeor)",
+          "content": "- Nam: BMR = 10 × cân nặng(kg) + 6.25 × chiều cao(cm) − 5 × tuổi + 5.\n- Nữ: BMR = 10 × cân nặng(kg) + 6.25 × chiều cao(cm) − 5 × tuổi − 161.\n- TDEE = BMR × hệ số vận động (1.2 ít vận động; 1.375 nhẹ; 1.55 vừa; 1.725 nặng)."
+        },
+        {
+          "title": "Ứng dụng cân bằng năng lượng",
+          "content": "- Giảm mỡ bền vững: thâm hụt 300–500 kcal/ngày dưới TDEE kết hợp đủ protein.\n- Tăng cơ nạc: dư nhẹ 200–300 kcal/ngày trên TDEE kết hợp tập kháng lực."
+        }
+      ]
+    },
+    {
+      "ref": "node_gi",
+      "name": "Chỉ số đường huyết (GI & GL)",
+      "other_names": [
+        "Glycemic Index",
+        "Glycemic Load",
+        "Tải lượng đường huyết"
+      ],
+      "category_refs": [
+        "cat_macros"
+      ],
+      "brief": "GI đo tốc độ làm tăng đường máu của thực phẩm chứa carb (thang 0–100), còn GL tính đến cả lượng carb thực tế trong một khẩu phần.",
+      "description": "Thực phẩm có GI thấp (≤55) giải phóng glucose chậm, giúp duy trì năng lượng ổn định và tránh cơn đói đột ngột. Tuy nhiên chỉ nhìn GI đôi khi gây hiểu nhầm (ví dụ dưa hấu có GI cao ~72 nhưng rất nhiều nước nên GL của một khẩu phần lại thấp ~5). Do đó kết hợp cả GI và GL cho cái nhìn thực tế nhất khi xây dựng thực đơn.",
+      "sections": [
+        {
+          "title": "Cách hạ GI của bữa ăn tại bếp",
+          "content": "- Phối hợp tinh bột với protein, chất béo tốt và chất xơ (rau xanh).\n- Thêm chút axit (giấm, nước cốt chanh) vào món ăn giúp làm chậm tốc độ rỗng dạ dày.\n- Nấu chín vừa (như mì al dente) hoặc làm nguội cơm/khoai tạo tinh bột kháng tiêu (resistant starch)."
+        },
+        {
+          "title": "Thang phân loại tham khảo",
+          "content": "- GI thấp: ≤55 (yến mạch cán dẹt, đậu lăng, táo, sữa chua không đường).\n- GI trung bình: 56–69 (gạo lứt, khoai lang luộc, chuối chín vừa).\n- GI cao: ≥70 (cơm trắng xát kỹ, bánh mì trắng, khoai tây nghiền)."
+        }
+      ]
+    },
+    {
+      "ref": "node_hydration",
+      "name": "Nước & Điện giải trong dinh dưỡng",
+      "other_names": [
+        "Hydrat hóa",
+        "Khoáng điện giải",
+        "Natri & Kali"
+      ],
+      "category_refs": [
+        "cat_macros",
+        "cat_micros"
+      ],
+      "brief": "Nước chiếm 55–65% trọng lượng cơ thể, là dung môi cho mọi phản ứng trao đổi chất; các điện giải (Na, K, Mg) điều hòa áp suất thẩm thấu và dẫn truyền thần kinh.",
+      "description": "Thiếu nước nhẹ chỉ 1–2% trọng lượng cơ thể đã làm giảm tập trung, suy giảm hiệu suất vận động và dễ gây nhầm lẫn giữa cảm giác khát với đói. Cân bằng tỷ lệ Natri và Kali thông qua ăn nhiều rau củ quả tươi (giàu Kali) và hạn chế thực phẩm siêu chế biến (quá nhiều Natri) giúp kiểm soát huyết áp khỏe mạnh.",
+      "sections": [
+        {
+          "title": "Nhu cầu và nguồn cung",
+          "content": "- Khoảng 30–35 ml nước/kg cân nặng/ngày (bao gồm nước lọc, canh, súp, trái cây và rau củ).\n- Canh rau củ, nước hầm xương ít muối và trái cây mọng nước cung cấp cả nước lẫn điện giải tự nhiên."
+        }
+      ]
+    },
+    {
+      "ref": "node_vit_c",
+      "name": "Vitamin C (Acid Ascorbic)",
+      "other_names": [
+        "Ascorbic Acid",
+        "Vitamin tan trong nước"
+      ],
+      "category_refs": [
+        "cat_micros"
+      ],
+      "brief": "Vitamin tan trong nước, nhạy cảm với nhiệt và ánh sáng; đóng vai trò tổng hợp collagen, tăng cường miễn dịch và hỗ trợ hấp thu sắt thực vật.",
+      "description": "Cơ thể người không tự tổng hợp hay tích trữ lâu dài Vitamin C nên cần bổ sung hàng ngày từ rau củ quả tươi như ớt chuông đỏ, ổi, bông cải xanh, cam chanh, kiwi. Ngoài vai trò chất chống oxy hóa mạnh, Vitamin C còn khử sắt hóa trị 3 thành sắt hóa trị 2 giúp ruột non hấp thu sắt non-heme tốt hơn gấp nhiều lần.",
+      "sections": [
+        {
+          "title": "Bảo toàn Vitamin C khi nấu ăn",
+          "content": "- Ưu tiên ăn sống (salad), hấp nhanh hoặc xào lửa lớn thời gian ngắn thay vì luộc nhiều nước rồi bỏ nước luộc.\n- Cắt rau củ ngay sát lúc chế biến để hạn chế enzyme oxy hóa tiếp xúc với không khí.\n- Vắt chanh vào món ăn sau khi đã tắt bếp."
+        }
+      ]
+    },
+    {
+      "ref": "node_vit_d",
+      "name": "Vitamin D",
+      "other_names": [
+        "Vitamin D3",
+        "Cholecalciferol",
+        "Vitamin ánh nắng"
+      ],
+      "category_refs": [
+        "cat_micros"
+      ],
+      "brief": "Vitamin tan trong chất béo hoạt động như tiền hormone, thiết yếu cho hấp thu canxi, mật độ xương, hệ miễn dịch và tâm trạng.",
+      "description": "Vitamin D có thể được tổng hợp qua da khi tiếp xúc tia UVB ánh nắng mặt trời, nhưng người làm việc văn phòng rất dễ thiếu hụt. Nguồn thực phẩm tự nhiên giàu Vitamin D khá ít, chủ yếu tập trung ở cá béo (cá hồi, cá thu, cá trích), lòng đỏ trứng, nấm phơi nắng và sữa tăng cường vi chất.",
+      "sections": [
+        {
+          "title": "Tối ưu hấp thu",
+          "content": "- Luôn dùng thực phẩm giàu Vitamin D kèm chất béo tốt (như cá hồi nướng dầu ô liu).\n- Kết hợp đủ Canxi và Magie để Vitamin D phát huy tối đa vai trò khoáng hóa xương."
+        }
+      ]
+    },
+    {
+      "ref": "node_iron_calcium",
+      "name": "Sắt & Canxi (Khoáng chất thiết yếu)",
+      "other_names": [
+        "Khoáng chất tạo máu và xương",
+        "Sắt Heme & Non-heme"
+      ],
+      "category_refs": [
+        "cat_micros"
+      ],
+      "brief": "Sắt vận chuyển oxy qua hemoglobin, còn Canxi xây dựng hệ xương răng và co bóp cơ; hai khoáng chất này cần chiến lược phối hợp bữa ăn hợp lý để tránh cản trở nhau.",
+      "description": "Sắt tồn tại ở dạng heme (thịt bò, gan, hải sản — hấp thu tốt 15–35%) và non-heme (rau bina, đậu đỗ, mè — hấp thu thấp hơn 2–20%). Canxi dồi dào trong sữa chua, phô mai, cá nhỏ ăn cả xương, đậu phụ làm đông bằng muối canxi và rau cải xanh. Đáng chú ý, liều cao Canxi dùng cùng lúc có thể cạnh tranh hấp thu với Sắt.",
+      "sections": [
+        {
+          "title": "Quy tắc phối hợp thông minh",
+          "content": "- Tăng hấp thu sắt: kết hợp thực phẩm giàu sắt với Vitamin C (ví dụ bò xào ớt chuông, phở bò vắt chanh).\n- Tránh uống trà đặc hoặc cà phê ngay trong bữa ăn giàu sắt vì tannin và polyphenol ức chế hấp thu sắt.\n- Tăng hấp thu canxi: kết hợp nguồn Vitamin D và hạn chế ăn quá mặn (natri dư làm tăng thải canxi qua nước tiểu)."
+        }
+      ]
+    },
+    {
+      "ref": "node_omega3",
+      "name": "Omega-3 (EPA, DHA & ALA)",
+      "other_names": [
+        "Axit béo Omega-3",
+        "Dầu cá",
+        "Chất béo kháng viêm"
+      ],
+      "category_refs": [
+        "cat_micros",
+        "cat_macros"
+      ],
+      "brief": "Nhóm axit béo không bão hòa đa thiết yếu giúp giảm viêm mạn tính, bảo vệ tim mạch, phát triển não bộ và thị lực.",
+      "description": "Omega-3 gồm 3 dạng chính: ALA từ thực vật (hạt chia, hạt lanh, quả óc chó) và EPA, DHA từ nguồn biển (cá hồi, cá mòi, cá thu, tảo biển). Cơ thể chỉ chuyển đổi một tỷ lệ nhỏ (<10%) ALA sang EPA/DHA, vì vậy ăn 2 bữa cá béo mỗi tuần là cách hiệu quả nhất để đạt nhu cầu khuyến nghị.",
+      "sections": [
+        {
+          "title": "Bảo vệ Omega-3 khỏi oxy hóa",
+          "content": "Axit béo Omega-3 có nhiều nối đôi nên dễ bị oxy hóa khi chiên ngập dầu ở nhiệt độ quá cao. Nên chế biến cá béo bằng cách nướng vừa chín (180–200°C), hấp hoặc áp chảo nhanh; bảo quản hạt chia/hạt lanh trong hũ kín, nơi mát tối."
+        }
+      ]
+    },
+    {
+      "ref": "node_antioxidants",
+      "name": "Chất chống oxy hóa (Antioxidants)",
+      "other_names": [
+        "Polyphenol",
+        "Carotenoid",
+        "Flavonoid"
+      ],
+      "category_refs": [
+        "cat_micros",
+        "cat_foodtech"
+      ],
+      "brief": "Các hợp chất sinh học giúp trung hòa gốc tự do, làm chậm lão hóa tế bào và đồng thời ngăn chặn quá trình ôi khét chất béo trong thực phẩm.",
+      "description": "Màu sắc rực rỡ của rau củ quả chính là dấu hiệu nhận biết các nhóm chất chống oxy hóa: lycopene (đỏ — cà chua), beta-carotene (cam — cà rốt, bí đỏ), anthocyanin (tím — bắp cải tím, việt quất), chlorophyll & lutein (xanh đậm — cải bó xôi, măng tây). Ăn đa dạng 'cầu vồng' mỗi ngày mang lại hiệu ứng hiệp đồng vượt trội so với uống viên bổ sung đơn lẻ.",
+      "sections": [
+        {
+          "title": "Nhiệt độ tác động hai chiều",
+          "content": "- Một số chất chống oxy hóa như Vitamin C và anthocyanin giảm khi nấu lâu ở nhiệt cao.\n- Ngược lại, lycopene trong cà chua và beta-carotene trong cà rốt lại tăng sinh khả dụng khi được nấu chín nhẹ cùng chút dầu ăn."
+        }
+      ]
+    },
+    {
+      "ref": "node_probiotics",
+      "name": "Lợi khuẩn Probiotics & Prebiotics",
+      "other_names": [
+        "Hệ vi sinh đường ruột",
+        "Men vi sinh thực phẩm",
+        "Synbiotics"
+      ],
+      "category_refs": [
+        "cat_micros",
+        "cat_foodtech"
+      ],
+      "brief": "Probiotics là vi sinh vật sống có lợi trong thực phẩm lên men, còn Prebiotics là chất xơ đặc thù nuôi sống chúng để củng cố miễn dịch và tiêu hóa.",
+      "description": "Khoảng 70% tế bào miễn dịch nằm ở đường ruột. Thực phẩm lên men sống chưa qua tiệt trùng nhiệt như sữa chua, kefir, kim chi, dưa cải muối tự nhiên cung cấp lượng lớn vi khuẩn axit lactic (Lactobacillus, Bifidobacterium). Để chúng định cư hiệu quả, cần kết hợp Prebiotics từ tỏi, hành tây, yến mạch, măng tây và chuối xanh.",
+      "sections": [
+        {
+          "title": "Lưu ý giữ lợi khuẩn sống",
+          "content": "Nhiệt độ trên 50–60°C sẽ tiêu diệt phần lớn lợi khuẩn. Vì vậy sữa chua nên dùng lạnh, còn kim chi hoặc miso nên cho vào sau khi tắt bếp nếu muốn giữ nguyên lợi khuẩn sống."
+        }
+      ]
+    },
+    {
+      "ref": "node_maillard",
+      "name": "Phản ứng Maillard",
+      "other_names": [
+        "Phản ứng tạo nâu phi enzyme",
+        "Maillard Reaction"
+      ],
+      "category_refs": [
+        "cat_foodtech",
+        "cat_flavor"
+      ],
+      "brief": "Phản ứng hóa học giữa axit amin và đường khử ở nhiệt độ 140–165°C, tạo ra hàng trăm hợp chất hương thơm và lớp vỏ nâu vàng hấp dẫn.",
+      "description": "Phản ứng Maillard là bí mật đằng sau mùi thơm quyến rũ của miếng bít tết áp chảo, vỏ bánh mì nướng, cà phê rang hay hành tây xào xém cạnh. Khác với caramel hóa (chỉ cần đường ở >160°C), Maillard đòi hỏi cả đạm và đường khử. Nước là 'kẻ thù' lớn nhất của Maillard vì nước sôi ở 100°C sẽ ghìm nhiệt độ bề mặt thực phẩm xuống dưới ngưỡng phản ứng.",
+      "sections": [
+        {
+          "title": "4 điều kiện để kích hoạt Maillard hoàn hảo",
+          "content": "1. Bề mặt khô ráo: luôn thấm khô thịt/cá bằng giấy ăn trước khi áp chảo.\n2. Nhiệt độ đủ cao: làm nóng chảo trước, tránh cho quá nhiều nguyên liệu cùng lúc làm tụt nhiệt và tiết nước.\n3. Độ pH hơi kiềm: thêm một nhúm rất nhỏ baking soda có thể đẩy nhanh tốc độ nâu hóa (như khi xào hành tây).\n4. Kiểm soát giới hạn: vượt quá 180–200°C sẽ chuyển sang cháy khét, tạo vị đắng và hợp chất không tốt cho sức khỏe (acrylamide, HCA)."
+        }
+      ]
+    },
+    {
+      "ref": "node_fermentation",
+      "name": "Quá trình Lên men thực phẩm",
+      "other_names": [
+        "Lên men lactic",
+        "Lên men tự nhiên",
+        "Food Fermentation"
+      ],
+      "category_refs": [
+        "cat_foodtech",
+        "cat_safety"
+      ],
+      "brief": "Chuyển hóa kỵ khí carbohydrate thành axit hữu cơ, cồn hoặc khí nhờ vi sinh vật có lợi, giúp kéo dài hạn bảo quản, tăng hương vị umami và dễ tiêu hóa hơn.",
+      "description": "Lên men là một trong những công nghệ sinh học lâu đời nhất của nhân loại, tạo nên sữa chua, nước mắm, tương miso, kim chi, bánh mì men tự nhiên (sourdough). Trong lên men lactic, vi khuẩn chuyển đường lactose hoặc glucose thành axit lactic, hạ pH xuống dưới 4.6 khiến vi khuẩn gây thối và gây bệnh không thể phát triển.",
+      "sections": [
+        {
+          "title": "Các yếu tố kiểm soát mẻ lên men thành công",
+          "content": "- Nhiệt độ: lên men sữa chua tối ưu ở 40–43°C; lên men rau củ ở 18–24°C.\n- Nồng độ muối (với dưa muối): 2–3% khối lượng rau củ giúp ức chế tạp khuẩn trong khi vi khuẩn lactic vẫn hoạt động.\n- Vệ sinh dụng cụ: tiệt trùng hũ thủy tinh bằng nước sôi để tránh nấm mốc xâm nhập."
+        }
+      ]
+    },
+    {
+      "ref": "node_emulsion",
+      "name": "Nhũ tương hóa (Emulsion)",
+      "other_names": [
+        "Hệ nhũ tương",
+        "Sốt dầu giấm",
+        "Mayonnaise & Sốt bơ"
+      ],
+      "category_refs": [
+        "cat_foodtech",
+        "cat_techniques"
+      ],
+      "brief": "Kỹ thuật phân tán ổn định hai chất lỏng không hòa tan (dầu và nước) thành hỗn hợp mịn mượt nhờ lực khuấy cơ học và chất nhũ hóa.",
+      "description": "Dầu và nước vốn tách lớp, nhưng trong ẩm thực chúng tạo nên cấu trúc sánh mịn của sốt dầu giấm (vinaigrette), mayonnaise, sốt bơ chanh và cả nước dùng xương hầm đục béo. Chất nhũ hóa có một đầu ưa nước và một đầu ưa dầu (như lecithin trong lòng đỏ trứng, mù tạt Dijon, mật ong hoặc gelatin từ xương) đóng vai trò cầu nối bọc lấy các giọt dầu li ti.",
+      "sections": [
+        {
+          "title": "Mẹo đánh sốt không bị tách dầu",
+          "content": "- Rót dầu thành dòng thật mảnh trong khi đánh liên tục để tạo các giọt dầu siêu nhỏ.\n- Dùng nguyên liệu ở nhiệt độ phòng (đặc biệt với lòng đỏ trứng).\n- Với sốt dầu giấm salad: tỷ lệ chuẩn 3 phần dầu : 1 phần giấm/chanh + 1 thìa nhỏ mù tạt hoặc mật ong, lắc mạnh trong hũ kín."
+        }
+      ]
+    },
+    {
+      "ref": "node_cold_storage",
+      "name": "Bảo quản lạnh & Cấp đông",
+      "other_names": [
+        "Làm lạnh",
+        "Đông lạnh thực phẩm",
+        "Rã đông an toàn"
+      ],
+      "category_refs": [
+        "cat_foodtech",
+        "cat_safety"
+      ],
+      "brief": "Sử dụng nhiệt độ thấp (0–4°C cho ngăn mát, ≤−18°C cho ngăn đông) để làm chậm phản ứng enzyme và ức chế sự sinh sôi của vi sinh vật.",
+      "description": "Bảo quản lạnh không tiêu diệt hoàn toàn vi khuẩn mà đưa chúng vào trạng thái ngủ đông hoặc chậm phát triển. Khi cấp đông nhanh ở nhiệt độ rất thấp, tinh thể nước đá hình thành nhỏ và đều, ít làm rách màng tế bào thực phẩm nên khi rã đông thịt cá ít bị chảy nước và giữ được độ tươi ngon gần như ban đầu.",
+      "sections": [
+        {
+          "title": "Nguyên tắc sắp xếp tủ lạnh & rã đông",
+          "content": "- Ngăn mát duy trì ≤4°C; thịt cá sống luôn để ngăn dưới cùng trong hộp kín để tránh nhỏ nước nhiễm chéo xuống rau ăn sống.\n- Rã đông an toàn nhất là chuyển xuống ngăn mát qua đêm (8–12 giờ), hoặc ngâm túi kín trong nước lạnh thay nước mỗi 30 phút. Tuyệt đối không rã đông thịt ở nhiệt độ phòng nhiều giờ.\n- Không cấp đông lại thực phẩm sống đã rã đông hoàn toàn trừ khi đã nấu chín."
+        }
+      ]
+    },
+    {
+      "ref": "node_pasteurization",
+      "name": "Thanh trùng & Tiệt trùng",
+      "other_names": [
+        "Pasteurization",
+        "UHT Sterilization",
+        "Xử lý nhiệt thực phẩm"
+      ],
+      "category_refs": [
+        "cat_foodtech",
+        "cat_safety"
+      ],
+      "brief": "Hai phương pháp xử lý nhiệt nhằm tiêu diệt vi sinh vật gây bệnh: thanh trùng dùng nhiệt vừa để giữ hương vị tươi, còn tiệt trùng dùng nhiệt cao để bảo quản dài ngày.",
+      "description": "Thanh trùng (Pasteurization) gia nhiệt thực phẩm ở 63–72°C trong thời gian xác định nhằm loại bỏ vi khuẩn gây bệnh (như Salmonella, Listeria) nhưng vẫn giữ lại hương vị tự nhiên và phần lớn vitamin; sản phẩm thanh trùng bắt buộc bảo quản lạnh và dùng trong 7–14 ngày. Tiệt trùng UHT gia nhiệt lên 135–140°C trong 2–4 giây tiêu diệt cả bào tử vi khuẩn, giúp sữa bảo quản ở nhiệt độ phòng 6–12 tháng khi chưa mở nắp.",
+      "sections": [
+        {
+          "title": "Ứng dụng tại gia đình",
+          "content": "Khi tự làm sữa chua tại nhà, đun nóng sữa tươi lên ~80–85°C trong vài phút rồi hạ về 42°C không chỉ thanh trùng lại sữa mà còn làm biến tính protein whey giúp cấu trúc sữa chua đặc sánh, không bị tách nước."
+        }
+      ]
+    },
+    {
+      "ref": "node_danger_zone",
+      "name": "An toàn thực phẩm & Vùng nhiệt độ nguy hiểm",
+      "other_names": [
+        "Temperature Danger Zone",
+        "Nhiễm chéo thực phẩm",
+        "Vệ sinh an toàn thực phẩm"
+      ],
+      "category_refs": [
+        "cat_safety",
+        "cat_foodtech"
+      ],
+      "brief": "Vùng nhiệt độ từ 5°C đến 60°C là môi trường lý tưởng để vi khuẩn gây ngộ độc nhân đôi mỗi 20 phút; kiểm soát thời gian và nhiệt độ lõi là chìa khóa phòng tránh ngộ độc.",
+      "description": "Ngộ độc thực phẩm phần lớn đến từ 3 nguyên nhân: nhiễm chéo giữa đồ sống và đồ chín, nấu chưa đạt nhiệt độ lõi an toàn, hoặc để thức ăn chín quá lâu ở nhiệt độ phòng (trong vùng nguy hiểm 5–60°C). Quy tắc 2 giờ nêu rõ không để thực phẩm dễ hỏng ở nhiệt độ phòng quá 2 giờ (chỉ 1 giờ nếu trời nóng trên 32°C).",
+      "sections": [
+        {
+          "title": "Nhiệt độ lõi an toàn tham khảo",
+          "content": "- Gia cầm (gà, vịt): 74°C.\n- Thịt xay (bò, heo): 71°C.\n- Thịt nguyên khối (heo, bò chín vừa): 63°C và nghỉ 3 phút.\n- Cá và hải sản: 63°C (hoặc 52–55°C với cá hồi chất lượng sashimi/đông lạnh đạt chuẩn diệt ký sinh trùng).\n- Thức ăn hâm lại: đun sôi kỹ đạt tối thiểu 74°C."
+        },
+        {
+          "title": "4 nguyên tắc vàng trong bếp",
+          "content": "Rửa sạch (Clean) — Tách riêng thớt/dao đồ sống và đồ chín (Separate) — Nấu chín đạt nhiệt (Cook) — Làm lạnh nhanh dưới 4°C (Chill)."
+        }
+      ]
+    },
+    {
+      "ref": "node_denaturation",
+      "name": "Biến tính Protein & Đông tụ nhiệt",
+      "other_names": [
+        "Protein Denaturation",
+        "Coagulation",
+        "Chuyển hóa Collagen thành Gelatin"
+      ],
+      "category_refs": [
+        "cat_foodtech",
+        "cat_macros"
+      ],
+      "brief": "Quá trình chuỗi protein duỗi xoắn và liên kết lại thành mạng lưới mới dưới tác động của nhiệt, axit hoặc muối, quyết định độ mềm mọng hay khô dai của thịt, trứng, sữa.",
+      "description": "Khi lòng trắng trứng trong suốt chuyển sang trắng đục ở 62–65°C, hay khi sữa kết tủa thành sữa chua nhờ axit lactic, đó chính là biến tính và đông tụ protein. Trong thịt, các sợi cơ co lại và đẩy nước ra ngoài từ 60°C trở lên; ngược lại, mô liên kết collagen cần nhiệt ẩm kéo dài ở 70–85°C để thủy phân thành gelatin mềm tan.",
+      "sections": [
+        {
+          "title": "Ứng dụng chọn kỹ thuật theo vết cắt thịt",
+          "content": "- Thịt nạc ít mô liên kết (ức gà, thăn bò, phi lê cá): nấu nhanh ở nhiệt kiểm soát (áp chảo, sous-vide, hấp) để tránh co sợi quá mức.\n- Thịt nhiều gân và collagen (bắp bò, nạm, sườn, đuôi bò): hầm chậm trong chất lỏng để collagen hóa gelatin tạo độ mềm béo."
+        }
+      ]
+    },
+    {
+      "ref": "node_pan_searing",
+      "name": "Áp chảo (Pan-searing)",
+      "other_names": [
+        "Pan-frying",
+        "Áp chảo lửa lớn",
+        "Kỹ thuật tạo vỏ giòn"
+      ],
+      "category_refs": [
+        "cat_techniques"
+      ],
+      "brief": "Kỹ thuật nấu nhiệt khô nhanh trên chảo nóng với lượng dầu mỏng, tối ưu phản ứng Maillard tạo lớp vỏ vàng giòn trong khi giữ phần lõi mềm mọng.",
+      "description": "Áp chảo là kỹ thuật nền tảng cho ức gà, bít tết, phi lê cá hồi và đậu phụ. Chìa khóa thành công nằm ở quản lý độ ẩm bề mặt và truyền nhiệt ổn định: sử dụng chảo đáy dày (gang hoặc inox) giúp giữ nhiệt tốt khi thả thực phẩm vào, kết hợp tưới bơ thảo mộc (basting) ở giai đoạn cuối để tăng chiều sâu hương vị.",
+      "sections": [
+        {
+          "title": "Quy trình 5 bước áp chảo chuẩn",
+          "content": "1. Để thịt hết lạnh ngăn mát 15–20 phút và thấm thật khô bề mặt.\n2. Làm nóng chảo trước rồi mới cho dầu có điểm bốc khói cao.\n3. Đặt thịt vào, ấn nhẹ để tiếp xúc đều mặt chảo và không xê dịch trong 2–3 phút đầu để tạo vỏ nâu.\n4. Lật mặt, hạ lửa vừa, có thể thêm bơ, tỏi đập dập và cỏ xạ hương để rưới bơ.\n5. Cho thịt nghỉ 5 phút trên thớt trước khi cắt để nước thịt phân bố lại đều."
+        }
+      ]
+    },
+    {
+      "ref": "node_braising",
+      "name": "Hầm chậm (Braising & Stewing)",
+      "other_names": [
+        "Ninh hầm",
+        "Nấu chậm nhiệt ẩm",
+        "Kho hầm"
+      ],
+      "category_refs": [
+        "cat_techniques"
+      ],
+      "brief": "Kỹ thuật kết hợp áp chảo tạo màu ban đầu rồi đun liu riu thời gian dài trong chất lỏng ở 80–95°C, biến thịt dai nhiều gân thành mềm tan giàu gelatin.",
+      "description": "Hầm chậm phát huy tối đa sức mạnh của cả hai thế giới: bước áp chảo xém cạnh tạo lớp hương Maillard sâu lắng, sau đó bước đun nhỏ lửa liu riu (simmering, không sôi sùng sục) trong nước dùng, rượu vang hoặc nước dừa giúp thủy phân collagen thành gelatin mà không làm xơ sợi cơ.",
+      "sections": [
+        {
+          "title": "Bí quyết nước hầm trong và thịt mềm",
+          "content": "- Chần sơ xương/thịt với nước sôi 3–5 phút rồi rửa sạch bọt bẩn trước khi hầm.\n- Giữ lửa thật nhỏ để mặt nước chỉ lăn tăn sủi tăm nhẹ; sôi mạnh làm mỡ nhũ tương hóa đục nước và thịt bị khô xơ.\n- Cho các loại rau củ mềm (cà rốt, khoai tây) vào 20–30 phút cuối để không bị nát."
+        }
+      ]
+    },
+    {
+      "ref": "node_steaming",
+      "name": "Hấp cách thủy (Steaming)",
+      "other_names": [
+        "Hấp hơi nước",
+        "Chế biến giữ vi chất"
+      ],
+      "category_refs": [
+        "cat_techniques"
+      ],
+      "brief": "Kỹ thuật nấu nhiệt ẩm bằng hơi nước sôi ở 100°C mà thực phẩm không tiếp xúc trực tiếp với nước, giúp giữ tối đa vitamin tan trong nước và vị ngọt tự nhiên.",
+      "description": "Hấp là một trong những phương pháp chế biến lành mạnh nhất vì không cần thêm dầu mỡ, hạn chế thất thoát Vitamin C, vitamin nhóm B và khoáng chất hòa tan vào nước luộc. Hơi nước truyền nhiệt rất hiệu quả nên cá phi lê, hải sản và rau củ chín đều, giữ được màu sắc tươi sáng và cấu trúc mềm ngọt.",
+      "sections": [
+        {
+          "title": "Lưu ý kỹ thuật khi hấp",
+          "content": "- Đun nước thật sôi mới cho xửng thực phẩm vào để tính thời gian chính xác và tránh thịt cá bị tanh.\n- Không xếp thực phẩm chồng kín để hơi nước lưu thông đều.\n- Lót gừng, sả, hành lá hoặc lá thơm dưới đáy đĩa để khử mùi tanh và truyền hương tự nhiên."
+        }
+      ]
+    },
+    {
+      "ref": "node_sous_vide",
+      "name": "Nấu chân không nhiệt độ thấp (Sous-vide)",
+      "other_names": [
+        "Sous-vide",
+        "Nấu cách thủy kiểm soát nhiệt"
+      ],
+      "category_refs": [
+        "cat_techniques",
+        "cat_foodtech"
+      ],
+      "brief": "Phương pháp hút chân không thực phẩm và nấu trong bể nước kiểm soát chính xác đến 0.1°C, đảm bảo chín đều từ ngoài vào trong và giữ trọn độ ẩm.",
+      "description": "Sous-vide loại bỏ hoàn toàn rủi ro nấu quá chín vì nhiệt độ nước không bao giờ vượt quá nhiệt độ lõi mong muốn (ví dụ ức gà ở 63–65°C trong 1.5 giờ vừa đạt thanh trùng an toàn theo đường cong thời gian-nhiệt độ, vừa mềm mọng vượt trội so với cách nấu thường). Sau khi nấu sous-vide, thường kết hợp áp chảo cực nhanh 30–60 giây mỗi mặt để tạo lớp vỏ Maillard.",
+      "sections": [
+        {
+          "title": "Bảng nhiệt độ Sous-vide tham khảo",
+          "content": "- Ức gà mềm mọng: 63°C trong 90 phút.\n- Cá hồi bơ mềm: 50–52°C trong 35–45 phút.\n- Bít tết bò chín vừa (Medium-rare): 54–56°C trong 90 phút.\n- Trứng lòng đào chuẩn: 63°C trong 45 phút."
+        }
+      ]
+    },
+    {
+      "ref": "node_roasting",
+      "name": "Nướng đối lưu (Roasting & Baking)",
+      "other_names": [
+        "Nướng lò",
+        "Nồi chiên không dầu",
+        "Nhiệt khô đối lưu"
+      ],
+      "category_refs": [
+        "cat_techniques"
+      ],
+      "brief": "Kỹ thuật nấu nhiệt khô bằng không khí nóng lưu thông đều xung quanh thực phẩm (175–220°C), làm cô đặc vị ngọt tự nhiên của rau củ và tạo lớp da giòn cho thịt cá.",
+      "description": "Nướng lò hoặc nồi chiên không dầu (bản chất là lò nướng đối lưu cỡ nhỏ tốc độ gió cao) làm bay hơi nước trên bề mặt thực phẩm, kích hoạt đồng thời phản ứng Maillard và caramel hóa đường tự nhiên trong rau củ như măng tây, bí đỏ, cà rốt. Phết một lớp dầu ăn mỏng giúp truyền nhiệt tốt và hạn chế khô bề mặt.",
+      "sections": [
+        {
+          "title": "Nguyên tắc nướng ngon",
+          "content": "- Luôn làm nóng lò (preheat) 10 phút trước khi cho khay vào.\n- Dàn nguyên liệu thành một lớp thưa, không chồng chất để hơi ẩm thoát ra ngoài thay vì bị hấp ỉu.\n- Với nồi chiên không dầu, giảm nhiệt 15–20°C hoặc rút ngắn 20% thời gian so với công thức lò nướng thường."
+        }
+      ]
+    },
+    {
+      "ref": "node_five_tastes",
+      "name": "Cân bằng 5 vị cơ bản & Vị Umami",
+      "other_names": [
+        "Ngũ vị ẩm thực",
+        "Vị ngọt thịt Umami",
+        "Glutamate tự nhiên"
+      ],
+      "category_refs": [
+        "cat_flavor",
+        "cat_techniques"
+      ],
+      "brief": "Nghệ thuật hài hòa giữa Mặn, Ngọt, Chua, Đắng và Umami — kết hợp axit và glutamate tự nhiên giúp món ăn đậm đà mà không cần dùng nhiều muối hay đường.",
+      "description": "Vị Umami (vị ngọt thịt sâu lắng) đến từ axit amin glutamate và các nucleotide (inosinate, guanylate) có nhiều trong nước mắm cốt, nấm hương khô, tảo bẹ kombu, cà chua chín, phô mai Parmesan và nước hầm xương. Khi kết hợp glutamate với inosinate (ví dụ hầm xương bò cùng nấm hoặc nêm nước mắm), cảm nhận vị ngọt sâu tăng theo cấp số nhân.",
+      "sections": [
+        {
+          "title": "Cách chỉnh vị nhanh khi món ăn thấy 'nhạt nhẽo'",
+          "content": "- Món ăn cảm giác phẳng, thiếu sức sống: thêm chút vị chua (nước cốt chanh, giấm táo) trước khi thêm muối.\n- Món bị quá mặn: bổ sung chất béo, vị chua nhẹ hoặc tăng thể tích bằng rau củ/nước dùng không muối.\n- Món bị quá béo ngậy: cân bằng bằng vị chua, vị đắng nhẹ của thảo mộc hoặc vị cay ấm của gừng, tiêu."
+        }
+      ]
+    },
+    {
+      "ref": "node_marinating",
+      "name": "Ướp gia vị & Làm mềm thịt",
+      "other_names": [
+        "Kỹ thuật ướp thịt",
+        "Ướp muối khô (Dry Brining)",
+        "Enzyme làm mềm thịt"
+      ],
+      "category_refs": [
+        "cat_techniques",
+        "cat_flavor"
+      ],
+      "brief": "Sử dụng muối, axit nhẹ hoặc enzyme thực vật để đưa hương vị vào sâu thớ thịt, cải thiện khả năng giữ nước và làm mềm cấu trúc sợi cơ.",
+      "description": "Thực tế chỉ có muối (ion Na+ và Cl−) đủ nhỏ để thẩm thấu sâu vào lõi thịt và tái cấu trúc protein giúp thịt giữ nước tốt hơn khi nấu (kỹ thuật ướp muối khô trước 1–12 giờ). Các phân tử hương liệu lớn như tỏi, tiêu, mật ong chủ yếu bám ở lớp bề mặt. Axit (chanh, giấm, sữa chua) và enzyme tự nhiên (bromelain trong dứa, papain trong đu đủ) giúp cắt đứt liên kết protein làm mềm thịt nhanh.",
+      "sections": [
+        {
+          "title": "Lưu ý tránh làm bở thịt",
+          "content": "- Không ướp thịt với quá nhiều chanh/giấm hoặc dứa tươi quá 30–60 phút vì axit và enzyme sẽ làm bề mặt thịt bị bở nát.\n- Sữa chua là chất ướp tuyệt vời cho thịt gà vì chứa axit lactic dịu nhẹ và canxi giúp thịt mềm mà không bị chai."
+        }
+      ]
+    },
+    {
+      "ref": "node_aromatics",
+      "name": "Gia vị thảo mộc & Dầu nền nấu ăn",
+      "other_names": [
+        "Hương liệu tự nhiên",
+        "Thảo mộc bếp Việt",
+        "Cooking Oils"
+      ],
+      "category_refs": [
+        "cat_flavor",
+        "cat_macros"
+      ],
+      "brief": "Gia vị thảo mộc (quế, hồi, gừng, sả, tỏi, cỏ xạ hương) chứa tinh dầu và polyphenol giúp nâng tầm hương thơm và thay thế muối hiệu quả; dầu nền dẫn truyền các hợp chất thơm tan trong dầu.",
+      "description": "Phần lớn hợp chất tạo mùi của thảo mộc và gia vị khô (như quế, hoa hồi, thảo quả, tiêu, nghệ) đều tan trong chất béo. Việc rang khô gia vị nguyên hạt trước khi hầm hoặc phi nhẹ hành tỏi trong dầu ở lửa vừa giúp giải phóng tối đa tinh dầu thơm. Ngoài giá trị ẩm thực, gia vị thảo mộc còn giàu chất chống oxy hóa và hỗ trợ tiêu hóa.",
+      "sections": [
+        {
+          "title": "Phân nhóm thời điểm nêm thảo mộc",
+          "content": "- Gia vị cứng/khô (quế, hồi, đinh hương, hương thảo, lá nguyệt quế): cho từ đầu quá trình hầm hoặc nướng.\n- Thảo mộc lá mềm (ngò gai, rau mùi, húng quế, hành lá, thì là): thêm vào lúc tắt bếp để giữ tinh dầu tươi và màu xanh đẹp."
+        }
+      ]
+    },
+    {
+      "ref": "node_pho_bo",
+      "name": "Phở bò truyền thống",
+      "other_names": [
+        "Phở bò Hà Nội",
+        "Công thức nước dùng phở"
+      ],
+      "category_refs": [
+        "cat_recipes",
+        "cat_flavor"
+      ],
+      "brief": "Món nước biểu tượng của ẩm thực Việt kết hợp kỹ thuật hầm xương liu riu tạo nước dùng trong giàu collagen với bộ gia vị nướng thơm (quế, hồi, thảo quả, gừng, hành).",
+      "description": "Một bát phở bò chuẩn vị là sự giao thoa hoàn hảo của khoa học ẩm thực: nướng hành tây và gừng tạo hương Maillard nhẹ, rang gia vị thảo mộc giải phóng tinh dầu, hầm xương ống bò liu riu chiết xuất gelatin và vị umami tự nhiên, kết hợp thịt bò giàu sắt heme và lát chanh tươi giàu Vitamin C hỗ trợ hấp thu sắt tối ưu.",
+      "sections": [
+        {
+          "title": "Nguyên liệu (cho 4–6 tô)",
+          "content": "- 1.5 kg xương ống bò + 500 g nạm/bắp bò + 300 g thịt thăn bò thái mỏng làm tái.\n- Gia vị nướng: 2 củ hành tây, 1 củ gừng lớn, 1 thanh quế, 3 hoa hồi, 2 quả thảo quả, 4 nụ đinh hương, 1 thìa hạt mùi.\n- Nêm nếm: muối hạt, nước mắm ngon, đường phèn.\n- Ăn kèm: bánh phở tươi, hành lá, rau mùi, chanh tươi, ớt."
+        },
+        {
+          "title": "Các bước thực hiện",
+          "content": "1. Ngâm xương bò nước muối loãng 1 giờ, sau đó chần nước sôi 5 phút và rửa sạch bọt bẩn.\n2. Nướng cháy xém vỏ hành tây và gừng, cạo sạch phần cháy đen; rang thơm quế, hồi, thảo quả, đinh hương, hạt mùi rồi cho vào túi lọc.\n3. Hầm xương và nạm bò với 4 lít nước ở lửa liu riu (không sôi mạnh) trong 4–6 giờ, vớt bọt thường xuyên. Vớt nạm bò khi chín mềm (sau ~1.5 giờ).\n4. Thả túi gia vị nướng vào hầm thêm 45 phút cuối, nêm muối, đường phèn và nước mắm cốt cho vừa vị.\n5. Trụng bánh phở, xếp thịt nạm và thịt tái, rắc hành mùi rồi chan nước dùng thật nóng."
+        },
+        {
+          "title": "Giá trị dinh dưỡng ước tính (1 tô tiêu chuẩn)",
+          "content": "~480–550 kcal | Protein: 32 g | Carb: 60 g | Lipid: 12 g | Giàu Sắt heme, Kẽm, Collagen và Vitamin B12. Mẹo lành mạnh: giảm bớt bánh phở, tăng rau thơm/giá trụng và hớt bớt váng mỡ nổi."
+        }
+      ]
+    },
+    {
+      "ref": "node_chicken_lemon",
+      "name": "Ức gà áp chảo sốt chanh mật ong",
+      "other_names": [
+        "Ức gà áp chảo mềm mọng",
+        "Honey Lemon Pan-Seared Chicken"
+      ],
+      "category_refs": [
+        "cat_recipes",
+        "cat_macros"
+      ],
+      "brief": "Món chính giàu đạm nạc, ít chất béo bão hòa với lớp vỏ vàng nâu Maillard bên ngoài, lõi thịt mềm mọng bên trong và sốt chanh mật ong cân bằng chua ngọt.",
+      "description": "Ức gà thường bị khô xơ nếu nấu quá nhiệt. Công thức này áp dụng kỹ thuật đập đều độ dày, ướp muối khô nhẹ, áp chảo lửa vừa đạt đúng nhiệt độ lõi 72–74°C và cho thịt nghỉ trước khi cắt. Sốt chanh mật ong đánh nhũ tương cùng chút nước dùng và bơ/dầu ô liu giúp món ăn bóng đẹp, giàu Vitamin C và dễ ăn hàng ngày.",
+      "sections": [
+        {
+          "title": "Nguyên liệu (cho 2 khẩu phần)",
+          "content": "- 400 g ức gà phi lê không da.\n- Ướp thịt: 1/2 thìa cà phê muối, 1/2 thìa tiêu đen, 1/2 thìa bột tỏi, 1 thìa dầu ô liu.\n- Sốt chanh mật ong: 2 thìa nước cốt chanh vàng/xanh, 1.5 thìa mật ong nguyên chất, 3 thìa nước lọc/nước dùng gà, 2 tép tỏi băm, 1 nhánh cỏ xạ hương (thyme)."
+        },
+        {
+          "title": "Các bước thực hiện",
+          "content": "1. Bọc màng thực phẩm và đập nhẹ phần dày của ức gà để miếng thịt dày đều ~1.5–2 cm; thấm thật khô bề mặt rồi ướp muối, tiêu, bột tỏi 15 phút.\n2. Làm nóng chảo với dầu ô liu ở lửa vừa-cao, áp chảo mỗi mặt 4–5 phút đến khi vàng nâu đẹp và nhiệt độ lõi đạt ~72°C.\n3. Gắp gà ra đĩa cho nghỉ 5 phút.\n4. Hạ lửa nhỏ, phi thơm tỏi băm trong chảo vừa áp chảo, đổ hỗn hợp nước dùng, mật ong và cỏ xạ hương vào đun sánh nhẹ 2 phút, tắt bếp rồi mới khuấy nước cốt chanh để giữ Vitamin C và mùi thơm tươi.\n5. Thái lát xéo ức gà, rưới sốt lên trên và dùng kèm bông cải xanh hấp hoặc cơm gạo lứt."
+        },
+        {
+          "title": "Giá trị dinh dưỡng ước tính (1 khẩu phần)",
+          "content": "~340 kcal | Protein: 46 g | Carb: 14 g | Lipid: 10 g | Rất giàu đạm nạc hỗ trợ tăng cơ và kiểm soát TDEE."
+        }
+      ]
+    },
+    {
+      "ref": "node_salmon_asparagus",
+      "name": "Cá hồi nướng măng tây",
+      "other_names": [
+        "Baked Salmon with Asparagus",
+        "Cá hồi nướng giấy bạc / lò đối lưu"
+      ],
+      "category_refs": [
+        "cat_recipes",
+        "cat_micros"
+      ],
+      "brief": "Bữa ăn chuẩn Địa Trung Hải hoàn thành trong 20 phút, cung cấp dồi dào Omega-3 (EPA/DHA), Vitamin D, protein chất lượng cao và chất xơ prebiotic từ măng tây.",
+      "description": "Nướng ở 190–200°C trong thời gian ngắn giúp cá hồi chín mềm béo ngậy mà vẫn bảo toàn axit béo Omega-3 không bị oxy hóa, đồng thời làm măng tây chín giòn ngọt tự nhiên. Đây là sự kết hợp vi chất lý tưởng giữa Vitamin D, chất béo không bão hòa và folate.",
+      "sections": [
+        {
+          "title": "Nguyên liệu (cho 2 khẩu phần)",
+          "content": "- 350 g phi lê cá hồi tươi (còn da).\n- 250 g măng tây xanh, bẻ bỏ phần gốc già.\n- 1.5 thìa canh dầu ô liu nguyên chất, 3 tép tỏi băm, 1 quả chanh vàng (lấy cả vỏ bào và nước cốt), thì là tươi, muối biển và tiêu đen."
+        },
+        {
+          "title": "Các bước thực hiện",
+          "content": "1. Làm nóng lò nướng ở 200°C (hoặc nồi chiên không dầu ở 180°C).\n2. Thấm khô cá hồi, xếp lên khay lót giấy nến (mặt da úp xuống), xếp măng tây xung quanh.\n3. Phết dầu ô liu, tỏi băm, vỏ chanh bào, muối và tiêu lên cả cá và măng tây.\n4. Nướng 12–15 phút tùy độ dày miếng cá (đến khi thịt cá dễ tách thớ bằng nĩa, lõi đạt 52–56°C).\n5. Lấy ra, vắt nước cốt chanh tươi và rắc thì là lên trên trước khi thưởng thức."
+        },
+        {
+          "title": "Giá trị dinh dưỡng ước tính (1 khẩu phần)",
+          "content": "~430 kcal | Protein: 38 g | Carb: 8 g | Lipid: 27 g (giàu Omega-3 >2 g) | Cung cấp >100% nhu cầu Vitamin D và Vitamin B12 hàng ngày."
+        }
+      ]
+    },
+    {
+      "ref": "node_rainbow_salad",
+      "name": "Salad cầu vồng sốt dầu giấm",
+      "other_names": [
+        "Rainbow Salad with Vinaigrette",
+        "Salad rau củ chống oxy hóa"
+      ],
+      "category_refs": [
+        "cat_recipes",
+        "cat_micros"
+      ],
+      "brief": "Đĩa salad đa sắc màu hội tụ nhiều nhóm chất chống oxy hóa, chất xơ và Vitamin C nguyên vẹn, kết hợp sốt dầu giấm nhũ tương giúp tối ưu hấp thu vitamin tan trong dầu.",
+      "description": "Salad cầu vồng là cách thực hành trực quan nhất nguyên tắc đa dạng vi chất: rau xanh đậm (lutein, folate), cà chua bi & ớt chuông đỏ (lycopene, Vitamin C), cà rốt (beta-carotene), bắp cải tím (anthocyanin) và quả bơ/hạt óc chó (chất béo tốt). Sốt dầu giấm đánh nhũ tương bằng mù tạt Dijon giúp bám đều từng lá rau mà không cần sốt kem nhiều calo.",
+      "sections": [
+        {
+          "title": "Nguyên liệu (cho 2 khẩu phần)",
+          "content": "- Rau củ: 100 g xà lách hỗn hợp/cải bó xôi non, 100 g cà chua bi, 1/2 quả ớt chuông đỏ, 1/2 củ cà rốt bào sợi, 60 g bắp cải tím thái mỏng, 1/2 quả bơ chín, 20 g hạt bí/óc chó rang.\n- Sốt dầu giấm (Vinaigrette): 3 thìa dầu ô liu nguyên chất, 1 thìa giấm táo hoặc nước cốt chanh, 1 thìa cà phê mù tạt Dijon, 1 thìa cà phê mật ong, chút muối và tiêu."
+        },
+        {
+          "title": "Các bước thực hiện",
+          "content": "1. Rửa sạch rau củ dưới vòi nước chảy, quay ráo thật kỹ bằng rổ quay rau (rau ướt sẽ làm trôi sốt).\n2. Cho tất cả nguyên liệu làm sốt vào hũ thủy tinh nhỏ, đậy nắp và lắc mạnh 20 giây cho đến khi tạo hỗn hợp nhũ tương sánh đều.\n3. Xếp rau củ theo mảng màu ra tô lớn, thêm bơ cắt khối và hạt rang.\n4. Chỉ rưới sốt và trộn nhẹ tay ngay trước khi ăn để giữ độ giòn tươi."
+        },
+        {
+          "title": "Giá trị dinh dưỡng ước tính (1 khẩu phần)",
+          "content": "~310 kcal | Protein: 7 g | Carb: 22 g (Chất xơ: 9 g) | Lipid: 23 g (chủ yếu chất béo không bão hòa đơn) | Rất giàu Vitamin C, A, K và Polyphenol."
+        }
+      ]
+    },
+    {
+      "ref": "node_homemade_yogurt",
+      "name": "Sữa chua lên men tự làm",
+      "other_names": [
+        "Homemade Yogurt",
+        "Sữa chua lợi khuẩn"
+      ],
+      "category_refs": [
+        "cat_recipes",
+        "cat_foodtech"
+      ],
+      "brief": "Công thức ứng dụng trực tiếp quá trình thanh trùng, biến tính protein sữa và lên men lactic ở 40–43°C để tạo ra sữa chua dẻo mịn giàu lợi khuẩn probiotics và canxi.",
+      "description": "Tự làm sữa chua tại nhà giúp bạn kiểm soát hoàn toàn lượng đường thêm vào và đảm bảo mật độ lợi khuẩn sống cao (Lactobacillus bulgaricus & Streptococcus thermophilus). Việc đun sữa lên 82°C trước khi hạ nhiệt giúp protein whey liên kết với casein tạo cấu trúc đông mịn, hạn chế tách nước huyết thanh.",
+      "sections": [
+        {
+          "title": "Nguyên liệu (cho 8–10 hũ 100 ml)",
+          "content": "- 1 lít sữa tươi không đường nguyên kem.\n- 100 g sữa chua cái (chọn loại có ghi men sống, để về nhiệt độ phòng trước 30 phút).\n- Tùy chọn: 50–80 g sữa đặc hoặc mật ong nếu thích vị ngọt nhẹ."
+        },
+        {
+          "title": "Các bước thực hiện",
+          "content": "1. Tiệt trùng tất cả hũ thủy tinh và dụng cụ khuấy bằng nước sôi, để ráo khô hoàn toàn.\n2. Đun nóng sữa tươi đến khoảng 80–85°C (thấy bọt lăn tăn quanh mép nồi, chưa sôi bùng) trong 3 phút để thanh trùng và biến tính whey.\n3. Để nguội tự nhiên xuống đúng 40–43°C (sờ tay thấy ấm vừa như nước tắm em bé).\n4. Khuấy tan sữa chua cái với một ít sữa ấm trước, sau đó hòa nhẹ nhàng vào toàn bộ nồi sữa (tránh đánh tạo nhiều bọt khí).\n5. Rót vào hũ, đậy nắp và ủ giữ nhiệt ổn định 40–43°C trong 6–8 giờ (dùng nồi ủ, thùng xốp có nước ấm hoặc máy làm sữa chua). Không xê dịch hũ trong lúc ủ.\n6. Khi sữa chua đông mịn và có vị chua thanh, chuyển ngay vào ngăn mát tủ lạnh (≤4°C) ít nhất 4 giờ để ổn định cấu trúc và hãm lên men."
+        },
+        {
+          "title": "Giá trị dinh dưỡng ước tính (1 hũ 100 g không đường)",
+          "content": "~65 kcal | Protein: 3.8 g | Carb: 4.8 g | Lipid: 3.3 g | Giàu Canxi (~120 mg), Vitamin B2 và hàng tỷ lợi khuẩn Probiotics."
+        }
+      ]
+    },
+    {
+      "ref": "node_bone_veg_soup",
+      "name": "Canh rau củ hầm xương",
+      "other_names": [
+        "Canh hầm sườn rau củ",
+        "Bone & Root Vegetable Soup"
+      ],
+      "category_refs": [
+        "cat_recipes",
+        "cat_techniques"
+      ],
+      "brief": "Món canh gia đình quen thuộc kết hợp kỹ thuật hầm chậm chiết xuất vị ngọt tự nhiên từ xương và rau củ, cung cấp nước, điện giải, chất xơ và khoáng chất dễ tiêu hóa.",
+      "description": "Canh rau củ hầm xương là ví dụ điển hình về cách tạo vị ngọt umami thanh tao mà không cần bột ngọt. Hầm sườn/xương ở lửa nhỏ liu riu giữ nước canh trong vắt, trong khi thêm cà rốt, khoai tây, củ dền hoặc su su đúng thời điểm giúp rau củ chín bùi mà vẫn giữ được cấu trúc và màu sắc.",
+      "sections": [
+        {
+          "title": "Nguyên liệu (cho 4 người ăn)",
+          "content": "- 500 g sườn non hoặc xương ống heo.\n- 1 củ cà rốt, 2 củ khoai tây, 1/2 củ su hào hoặc 1 củ dền nhỏ, 1 củ hành tím nướng sơ.\n- Hành lá, rau mùi, muối hạt, nước mắm, tiêu xay."
+        },
+        {
+          "title": "Các bước thực hiện",
+          "content": "1. Chần sườn với nước sôi pha chút muối và gừng đập dập 3 phút, vớt ra rửa sạch dưới vòi nước lạnh.\n2. Cho sườn, hành tím và 1.5 lít nước vào nồi, đun sôi rồi hạ nhỏ lửa hầm liu riu 40 phút, vớt sạch bọt.\n3. Cho cà rốt và su hào (cắt miếng vừa ăn) vào hầm trước 10 phút, sau đó thêm khoai tây nấu thêm 10–12 phút đến khi vừa chín mềm.\n4. Nêm muối và chút nước mắm vừa ăn, tắt bếp rồi rắc hành lá, rau mùi và tiêu xay."
+        },
+        {
+          "title": "Giá trị dinh dưỡng ước tính (1 tô)",
+          "content": "~240 kcal | Protein: 16 g | Carb: 24 g (Chất xơ: 4 g) | Lipid: 9 g | Giàu Kali, Beta-carotene và nước điện giải tự nhiên."
+        }
+      ]
+    },
+    {
+      "ref": "node_steamed_fish",
+      "name": "Cá chẽm hấp xì dầu gừng hành",
+      "other_names": [
+        "Cá hấp Hồng Kông",
+        "Steamed Sea Bass with Ginger & Soy"
+      ],
+      "category_refs": [
+        "cat_recipes",
+        "cat_techniques"
+      ],
+      "brief": "Món cá hấp giữ nguyên vị ngọt thịt tự nhiên, ít dầu mỡ và bảo toàn tối đa dưỡng chất nhờ kỹ thuật hấp hơi nước thời gian ngắn kết hợp hương thơm gừng hành.",
+      "description": "Kỹ thuật hấp cách thủy giúp thịt cá chẽm chín mềm, mọng nước, không bị nát và không tạo chất béo oxy hóa như chiên rán. Rưới một lượng rất nhỏ dầu nóng lên gừng hành thái sợi ở bước cuối giúp giải phóng trọn vẹn tinh dầu thơm đặc trưng của món cá hấp kiểu Á.",
+      "sections": [
+        {
+          "title": "Nguyên liệu (cho 3–4 người)",
+          "content": "- 1 con cá chẽm (~700–800 g) làm sạch, khứa nhẹ hai bên thân.\n- 1 nhánh gừng lớn thái sợi, 4 cây hành lá (đầu hành đập dập, lá hành tước sợi), 1 quả ớt sừng bỏ hạt thái sợi.\n- Nước sốt xì dầu: 3 thìa nước tương ngon, 1 thìa dầu hào, 1 thìa cà phê đường, 3 thìa nước ấm, chút tiêu trắng.\n- 1.5 thìa canh dầu ăn trung tính."
+        },
+        {
+          "title": "Các bước thực hiện",
+          "content": "1. Rửa sạch cá với chút muối và gừng để khử tanh, thấm khô; đặt đầu hành và vài lát gừng dưới đĩa để nâng cá giúp hơi nước lưu thông.\n2. Đun sôi mạnh nồi nước hấp rồi mới đặt đĩa cá vào, hấp lửa lớn 10–12 phút tùy độ dày cá (không hấp quá lâu làm thịt cá khô).\n3. Chắt bỏ phần nước tanh tiết ra trong đĩa cá.\n4. Đun sôi nhẹ hỗn hợp nước sốt xì dầu rồi rưới quanh thân cá; xếp gừng, hành lá và ớt thái sợi lên trên.\n5. Đun nóng dầu ăn rồi rưới nhẹ lên lớp hành gừng để dậy mùi thơm và dùng nóng ngay."
+        },
+        {
+          "title": "Giá trị dinh dưỡng ước tính (1 khẩu phần)",
+          "content": "~230 kcal | Protein: 31 g | Carb: 5 g | Lipid: 9 g | Giàu đạm dễ tiêu, Selen, Photpho và Omega-3."
+        }
+      ]
+    },
+    {
+      "ref": "node_beef_stew",
+      "name": "Bò kho hầm rượu vang & thảo mộc",
+      "other_names": [
+        "Bò hầm sốt vang",
+        "Beef Braised in Red Wine"
+      ],
+      "category_refs": [
+        "cat_recipes",
+        "cat_flavor"
+      ],
+      "brief": "Món hầm kinh điển ứng dụng trọn vẹn kỹ thuật áp chảo Maillard và hầm chậm chuyển hóa collagen từ bắp bò thành lớp sốt sánh bóng, giàu sắt heme và hương thảo mộc.",
+      "description": "Thịt bắp bò hoặc nạm bò giàu mô liên kết trở nên mềm tan sau 1.5–2 giờ hầm liu riu cùng rượu vang đỏ, cà chua và thảo mộc. Axit tự nhiên từ rượu vang và cà chua giúp làm mềm sợi cơ và cân bằng vị béo, đồng thời nấu chín cà chua cùng chút dầu ăn giúp tăng mạnh hấp thu lycopene.",
+      "sections": [
+        {
+          "title": "Nguyên liệu (cho 4 khẩu phần)",
+          "content": "- 700 g bắp bò hoặc nạm bò cắt khối 3–4 cm.\n- 150 ml rượu vang đỏ khô, 2 thìa cà chua cô đặc (tomato paste), 2 củ cà rốt, 1 củ hành tây, 4 tép tỏi.\n- Thảo mộc: 2 lá nguyệt quế, 2 nhánh cỏ xạ hương, 1 hoa hồi nhỏ (tùy biến kiểu Việt), muối, tiêu đen, dầu ô liu."
+        },
+        {
+          "title": "Các bước thực hiện",
+          "content": "1. Thấm thật khô thịt bò, ướp muối và tiêu 15 phút.\n2. Áp chảo từng mẻ thịt với dầu ô liu ở lửa lớn cho vàng xém các mặt để tạo hương Maillard rồi gắp ra.\n3. Xào hành tây, tỏi và cà chua cô đặc trong cùng nồi 3 phút, sau đó đổ rượu vang đỏ vào cạo sạch lớp cháy thơm dưới đáy nồi (deglazing), đun bay bớt cồn 3 phút.\n4. Cho thịt bò, thảo mộc và 500 ml nước dùng/nước lọc ngập xâm xấp thịt, đậy nắp hầm lửa thật nhỏ 1.5 giờ.\n5. Cho cà rốt vào hầm thêm 25 phút đến khi thịt mềm tan và sốt sánh tự nhiên. Dùng kèm bánh mì nguyên cám hoặc khoai nghiền."
+        },
+        {
+          "title": "Giá trị dinh dưỡng ước tính (1 khẩu phần)",
+          "content": "~390 kcal | Protein: 38 g | Carb: 16 g | Lipid: 15 g | Rất giàu Sắt heme, Kẽm, Vitamin B12 và Lycopene."
+        }
+      ]
+    },
+    {
+      "ref": "node_overnight_oats",
+      "name": "Yến mạch ngâm qua đêm (Overnight Oats)",
+      "other_names": [
+        "Yến mạch sữa chua hạt chia",
+        "Bữa sáng GI thấp"
+      ],
+      "category_refs": [
+        "cat_recipes",
+        "cat_macros"
+      ],
+      "brief": "Bữa sáng không cần nấu nướng giúp tiết kiệm thời gian, kết hợp tinh bột phức hợp GI thấp, chất xơ hòa tan beta-glucan, Omega-3 thực vật và lợi khuẩn từ sữa chua.",
+      "description": "Ngâm yến mạch cán dẹt cùng sữa và sữa chua trong ngăn mát tủ lạnh qua đêm giúp tinh bột hút ẩm nở mềm và giảm axit phytic, tăng khả năng hấp thu khoáng chất. Sự phối hợp giữa chất xơ hòa tan (yến mạch, hạt chia), protein (sữa chua) và quả mọng giàu chất chống oxy hóa tạo ra bữa sáng no lâu 4–5 giờ mà không gây tăng vọt đường huyết.",
+      "sections": [
+        {
+          "title": "Nguyên liệu (cho 1 khẩu phần)",
+          "content": "- 45 g yến mạch cán dẹt (rolled oats).\n- 120 ml sữa tươi không đường hoặc sữa hạt.\n- 60 g sữa chua không đường (hoặc sữa chua tự làm).\n- 1 thìa canh hạt chia (10 g), 1 thìa cà phê mật ong hoặc 1/2 quả chuối chín, một nhúm bột quế.\n- Topping khi ăn: việt quất/dâu tây và 10 g hạnh nhân rang."
+        },
+        {
+          "title": "Các bước thực hiện",
+          "content": "1. Cho yến mạch, hạt chia, bột quế vào hũ thủy tinh và trộn đều nguyên liệu khô trước (tránh hạt chia bị vón cục).\n2. Đổ sữa, sữa chua và mật ong vào khuấy kỹ.\n3. Đậy kín nắp và bảo quản ngăn mát tủ lạnh (≤4°C) tối thiểu 6 giờ hoặc qua đêm.\n4. Sáng hôm sau khuấy đều, thêm trái cây tươi và hạt rang lên trên rồi thưởng thức lạnh."
+        },
+        {
+          "title": "Giá trị dinh dưỡng ước tính (1 hũ)",
+          "content": "~380 kcal | Protein: 16 g | Carb: 48 g (Chất xơ: 10 g, GI thấp) | Lipid: 13 g (giàu Omega-3 ALA) | Đạt chuẩn bữa sáng cân bằng đa lượng và vi chất."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "node_hub", "to": "node_protein"},
+    {"from": "node_hub", "to": "node_carb"},
+    {"from": "node_hub", "to": "node_lipid"},
+    {"from": "node_hub", "to": "node_tdee"},
+    {"from": "node_hub", "to": "node_maillard"},
+    {"from": "node_hub", "to": "node_danger_zone"},
+    {"from": "node_hub", "to": "node_five_tastes"},
+    {"from": "node_protein", "to": "node_tdee"},
+    {"from": "node_protein", "to": "node_denaturation"},
+    {"from": "node_protein", "to": "node_maillard"},
+    {"from": "node_protein", "to": "node_marinating"},
+    {"from": "node_carb", "to": "node_fiber"},
+    {"from": "node_carb", "to": "node_gi"},
+    {"from": "node_carb", "to": "node_tdee"},
+    {"from": "node_carb", "to": "node_maillard"},
+    {"from": "node_carb", "to": "node_fermentation"},
+    {"from": "node_lipid", "to": "node_tdee"},
+    {"from": "node_lipid", "to": "node_omega3"},
+    {"from": "node_lipid", "to": "node_vit_d"},
+    {"from": "node_lipid", "to": "node_emulsion"},
+    {"from": "node_lipid", "to": "node_aromatics"},
+    {"from": "node_fiber", "to": "node_gi"},
+    {"from": "node_fiber", "to": "node_probiotics"},
+    {"from": "node_fiber", "to": "node_hydration"},
+    {"from": "node_vit_c", "to": "node_iron_calcium"},
+    {"from": "node_vit_c", "to": "node_antioxidants"},
+    {"from": "node_vit_c", "to": "node_steaming"},
+    {"from": "node_vit_d", "to": "node_iron_calcium"},
+    {"from": "node_vit_d", "to": "node_omega3"},
+    {"from": "node_omega3", "to": "node_antioxidants"},
+    {"from": "node_antioxidants", "to": "node_aromatics"},
+    {"from": "node_probiotics", "to": "node_fermentation"},
+    {"from": "node_probiotics", "to": "node_pasteurization"},
+    {"from": "node_maillard", "to": "node_pan_searing"},
+    {"from": "node_maillard", "to": "node_roasting"},
+    {"from": "node_maillard", "to": "node_braising"},
+    {"from": "node_denaturation", "to": "node_sous_vide"},
+    {"from": "node_denaturation", "to": "node_braising"},
+    {"from": "node_denaturation", "to": "node_marinating"},
+    {"from": "node_denaturation", "to": "node_pasteurization"},
+    {"from": "node_danger_zone", "to": "node_cold_storage"},
+    {"from": "node_danger_zone", "to": "node_pasteurization"},
+    {"from": "node_danger_zone", "to": "node_sous_vide"},
+    {"from": "node_danger_zone", "to": "node_fermentation"},
+    {"from": "node_five_tastes", "to": "node_aromatics"},
+    {"from": "node_five_tastes", "to": "node_fermentation"},
+    {"from": "node_five_tastes", "to": "node_marinating"},
+    {"from": "node_pan_searing", "to": "node_sous_vide"},
+    {"from": "node_pho_bo", "to": "node_braising"},
+    {"from": "node_pho_bo", "to": "node_aromatics"},
+    {"from": "node_pho_bo", "to": "node_five_tastes"},
+    {"from": "node_pho_bo", "to": "node_iron_calcium"},
+    {"from": "node_pho_bo", "to": "node_vit_c"},
+    {"from": "node_chicken_lemon", "to": "node_pan_searing"},
+    {"from": "node_chicken_lemon", "to": "node_protein"},
+    {"from": "node_chicken_lemon", "to": "node_maillard"},
+    {"from": "node_chicken_lemon", "to": "node_marinating"},
+    {"from": "node_chicken_lemon", "to": "node_vit_c"},
+    {"from": "node_salmon_asparagus", "to": "node_roasting"},
+    {"from": "node_salmon_asparagus", "to": "node_omega3"},
+    {"from": "node_salmon_asparagus", "to": "node_vit_d"},
+    {"from": "node_salmon_asparagus", "to": "node_probiotics"},
+    {"from": "node_rainbow_salad", "to": "node_emulsion"},
+    {"from": "node_rainbow_salad", "to": "node_antioxidants"},
+    {"from": "node_rainbow_salad", "to": "node_vit_c"},
+    {"from": "node_rainbow_salad", "to": "node_fiber"},
+    {"from": "node_rainbow_salad", "to": "node_lipid"},
+    {"from": "node_homemade_yogurt", "to": "node_fermentation"},
+    {"from": "node_homemade_yogurt", "to": "node_probiotics"},
+    {"from": "node_homemade_yogurt", "to": "node_pasteurization"},
+    {"from": "node_homemade_yogurt", "to": "node_iron_calcium"},
+    {"from": "node_homemade_yogurt", "to": "node_cold_storage"},
+    {"from": "node_bone_veg_soup", "to": "node_braising"},
+    {"from": "node_bone_veg_soup", "to": "node_hydration"},
+    {"from": "node_bone_veg_soup", "to": "node_fiber"},
+    {"from": "node_bone_veg_soup", "to": "node_antioxidants"},
+    {"from": "node_steamed_fish", "to": "node_steaming"},
+    {"from": "node_steamed_fish", "to": "node_protein"},
+    {"from": "node_steamed_fish", "to": "node_omega3"},
+    {"from": "node_steamed_fish", "to": "node_aromatics"},
+    {"from": "node_beef_stew", "to": "node_braising"},
+    {"from": "node_beef_stew", "to": "node_maillard"},
+    {"from": "node_beef_stew", "to": "node_denaturation"},
+    {"from": "node_beef_stew", "to": "node_iron_calcium"},
+    {"from": "node_beef_stew", "to": "node_antioxidants"},
+    {"from": "node_overnight_oats", "to": "node_gi"},
+    {"from": "node_overnight_oats", "to": "node_fiber"},
+    {"from": "node_overnight_oats", "to": "node_probiotics"},
+    {"from": "node_overnight_oats", "to": "node_cold_storage"},
+    {"from": "node_overnight_oats", "to": "node_homemade_yogurt"}
+  ]
+}

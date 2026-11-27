@@ -3,6 +3,7 @@
 .env.local
 infra/.db-password
 infra/.workbench-password
+infra/.app-db-password
 
 # Python
 __pycache__/

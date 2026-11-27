@@ -5,7 +5,7 @@ Nguồn chuẩn: [Đặc tả v1.1 §4](sources/knowledge_neural_network_specifi
 ## 1. Quyền sở hữu và Quota
 
 - **BR-01 (Quota kho):** Tài khoản thường tối đa **1 repository** (cấu hình tập trung ở backend, không hardcode unique `owner_id` trong DB). Tài khoản `system_admin` được miễn quota số kho để quản lý kho mẫu (`is_sample`).
-- **BR-02 (Quota Node):** Tối đa **50 Node/repository** ở phạm vi lõi ban đầu, kiểm tra trong transaction có khóa hàng repository trên mọi đường ghi (HTTP, import, AI, MCP).
+- **BR-02 (Quota Node):** Tối đa **100 Node/repository** (đã nâng từ 50 theo cấu hình tập trung `KNN_NODE_QUOTA`), kiểm tra trong transaction có khóa hàng repository trên mọi đường ghi (HTTP, import, AI, MCP).
 - **BR-03 (Mặc định private):** Kho mới tạo luôn là `private`; chuyển từ `public` sang `private` chặn quyền đọc của người khác ngay ở request tiếp theo.
 - **BR-16 (Public chỉ đọc):** Kho công khai của người khác là read-only; AI/MCP trên kho đó chỉ được dùng tool đọc.
 

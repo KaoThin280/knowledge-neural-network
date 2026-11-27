@@ -1,0 +1,1011 @@
+{
+  "schema_version": "1.0",
+  "repository": {
+    "name": "English",
+    "description": "Kho lưu trữ kiến thức tiếng Anh toàn diện kết hợp tiếng Việt và tiếng Anh: hệ thống các thì và cấu trúc câu trọng tâm, mạng lưới tiền tố – hậu tố gắn với từ vựng thực tế, thành ngữ giao tiếp tự nhiên và các phương pháp tự học khoa học.",
+    "visibility": "public",
+    "home_node_ref": "node_english_hub"
+  },
+  "categories": [
+    {
+      "ref": "cat_grammar",
+      "name": "Ngữ pháp & Thì",
+      "color": "#60a5fa"
+    },
+    {
+      "ref": "cat_prefix",
+      "name": "Tiền tố (Prefix)",
+      "color": "#a78bfa"
+    },
+    {
+      "ref": "cat_suffix",
+      "name": "Hậu tố (Suffix)",
+      "color": "#f472b6"
+    },
+    {
+      "ref": "cat_time",
+      "name": "Thời gian",
+      "color": "#2dd4bf"
+    },
+    {
+      "ref": "cat_noun",
+      "name": "Danh từ (Noun)",
+      "color": "#fbbf24"
+    },
+    {
+      "ref": "cat_verb",
+      "name": "Động từ (Verb)",
+      "color": "#34d399"
+    },
+    {
+      "ref": "cat_adj",
+      "name": "Tính từ (Adjective)",
+      "color": "#fb923c"
+    },
+    {
+      "ref": "cat_idiom",
+      "name": "Thành ngữ (Idiom)",
+      "color": "#f87171"
+    },
+    {
+      "ref": "cat_method",
+      "name": "Phương pháp học",
+      "color": "#38bdf8"
+    }
+  ],
+  "nodes": [
+    {
+      "ref": "node_english_hub",
+      "name": "Lộ trình học Tiếng Anh (English Hub)",
+      "other_names": [
+        "English Learning Map",
+        "Tổng quan học Tiếng Anh"
+      ],
+      "category_refs": [
+        "cat_method",
+        "cat_grammar"
+      ],
+      "brief": "Điểm khởi đầu kết nối 4 trụ cột học tiếng Anh: Ngữ pháp & Thì, Cấu tạo từ (Tiền tố & Hậu tố), Thành ngữ giao tiếp và Phương pháp học khoa học.",
+      "description": "Học tiếng Anh hiệu quả không phải là học thuộc lòng rời rạc mà là xây dựng một mạng lưới kiến thức liên kết chặt chẽ. Kho kiến thức này tổ chức tiếng Anh thành 4 nhánh chính liên thông nhau: (1) Hệ thống thì và cấu trúc câu giúp diễn đạt chính xác ý nghĩa và mốc thời gian; (2) Mạng lưới tiền tố – hậu tố giúp suy luận và mở rộng từ vựng theo họ từ; (3) Thành ngữ giúp nói và hiểu tiếng Anh tự nhiên như người bản xứ; (4) Các phương pháp học dựa trên khoa học trí nhớ giúp duy trì phản xạ lâu dài.",
+      "sections": [
+        {
+          "title": "4 trụ cột chính (Four Core Pillars)",
+          "content": "- **Ngữ pháp & Cấu trúc câu**: Nắm vững các thì cốt lõi, câu điều kiện, mệnh đề quan hệ, câu bị động và động từ khuyết thiếu.\n- **Từ vựng theo gốc từ**: Kết nối tiền tố (Pre-, Re-, Un-) và hậu tố (-tion, -ment) để ghi nhớ nhiều từ cùng lúc.\n- **Thành ngữ (Idioms)**: Hiểu nghĩa bóng và ngữ cảnh dùng thực tế trong hội thoại hàng ngày.\n- **Phương pháp học**: Kết hợp IPA, Shadowing, Active Recall và Spaced Repetition."
+        },
+        {
+          "title": "Cách khai thác đồ thị kiến thức",
+          "content": "Bắt đầu từ nhánh bạn đang cần cải thiện nhất, sau đó lần theo các đường nối chéo (ví dụ: từ `Present` sang `Present Simple`, từ `Review` sang `Spaced Repetition`, hoặc từ `Predict` sang `Future Simple` và `Prediction`) để biến kiến thức thụ động thành phản xạ chủ động."
+        }
+      ]
+    },
+    {
+      "ref": "node_tenses_overview",
+      "name": "Hệ thống các thì (English Tenses)",
+      "other_names": [
+        "12 thì trong tiếng Anh",
+        "Verb Tenses"
+      ],
+      "category_refs": [
+        "cat_grammar",
+        "cat_time"
+      ],
+      "brief": "Khung tư duy trục thời gian (Quá khứ – Hiện tại – Tương lai) kết hợp thể (Đơn – Tiếp diễn – Hoàn thành) để chọn đúng thì khi giao tiếp và viết.",
+      "description": "Thay vì học vẹt từng công thức tách biệt, hãy nhìn hệ thống thì tiếng Anh như một ma trận 2 chiều: **Thời gian (Time)** gồm Past, Present, Future và **Thể (Aspect)** gồm Simple (sự thật/thói quen), Continuous (đang diễn ra), Perfect (hoàn tất có liên hệ mốc thời gian). Khi xác định rõ hành động xảy ra lúc nào và có tính chất gì, bạn sẽ chọn đúng thì một cách tự nhiên.",
+      "sections": [
+        {
+          "title": "Nhóm thì ưu tiên nắm chắc trước",
+          "content": "Trong giao tiếp thực tế và văn bản hàng ngày, 5 thì chiếm hơn 85% tần suất sử dụng là:\n1. **Present Simple** (Hiện tại đơn)\n2. **Past Simple** (Quá khứ đơn)\n3. **Present Continuous** (Hiện tại tiếp diễn)\n4. **Present Perfect** (Hiện tại hoàn thành)\n5. **Future Simple** (Tương lai đơn)"
+        },
+        {
+          "title": "Mẹo phân biệt nhanh theo góc nhìn người nói",
+          "content": "- Hỏi **khi nào** (yesterday, now, tomorrow) để chọn trục thời gian.\n- Hỏi **tính chất** (lặp lại, đang diễn ra, hay kết quả kéo dài tới mốc nói) để chọn thể."
+        }
+      ]
+    },
+    {
+      "ref": "node_present_simple",
+      "name": "Present Simple (Thì hiện tại đơn)",
+      "other_names": [
+        "Hiện tại đơn",
+        "Simple Present"
+      ],
+      "category_refs": [
+        "cat_grammar",
+        "cat_time"
+      ],
+      "brief": "Diễn tả thói quen, lịch trình cố định, sự thật hiển nhiên và trạng thái ổn định ở hiện tại.",
+      "description": "Thì hiện tại đơn (Present Simple) là nền tảng cơ bản nhất trong tiếng Anh. Thì này không dùng cho hành động đang diễn ra ngay tại giây phút nói, mà dùng cho những gì lặp đi lặp lại, đúng lâu dài, hoặc lịch trình cố định (tàu xe, giờ học, sự kiện).",
+      "sections": [
+        {
+          "title": "Cấu trúc (Structure)",
+          "content": "- **Động từ thường**: `S + V(s/es)` | Phủ định: `S + do/does + not + V` | Nghi vấn: `Do/Does + S + V?`\n- **Động từ to be**: `S + am/is/are + N/Adj`\n- Lưu ý ngôi thứ 3 số ít (`he/she/it`): thêm `-s/-es` vào động từ ở câu khẳng định."
+        },
+        {
+          "title": "Dấu hiệu & Ví dụ thực tế",
+          "content": "- Trạng từ tần suất: `always`, `usually`, `often`, `sometimes`, `rarely`, `every day`, `once in a blue moon`.\n- *She reviews her flashcards every morning.* (Cô ấy ôn thẻ từ vựng mỗi sáng.)\n- *Water boils at 100 degrees Celsius.* (Nước sôi ở 100 độ C.)"
+        }
+      ]
+    },
+    {
+      "ref": "node_present_continuous",
+      "name": "Present Continuous (Thì hiện tại tiếp diễn)",
+      "other_names": [
+        "Hiện tại tiếp diễn",
+        "Present Progressive"
+      ],
+      "category_refs": [
+        "cat_grammar",
+        "cat_time"
+      ],
+      "brief": "Diễn tả hành động đang diễn ra ngay lúc nói, xu hướng tạm thời quanh hiện tại hoặc kế hoạch đã sắp xếp chắc chắn.",
+      "description": "Thì hiện tại tiếp diễn (Present Continuous) nhấn mạnh tính **đang diễn tiến** và **tạm thời** của hành động. Ngoài việc mô tả điều xảy ra ngay trước mắt (`right now`), người bản xứ còn dùng rất nhiều để nói về kế hoạch cá nhân đã chốt lịch trong tương lai gần.",
+      "sections": [
+        {
+          "title": "Cấu trúc (Structure)",
+          "content": "- Khẳng định: `S + am/is/are + V-ing`\n- Phủ định: `S + am/is/are + not + V-ing`\n- Nghi vấn: `Am/Is/Are + S + V-ing?`"
+        },
+        {
+          "title": "Lưu ý về Stative Verbs & Ví dụ",
+          "content": "- Không dùng thì tiếp diễn với các động từ chỉ trạng thái thuần túy như `know`, `believe`, `belong`, `prefer`.\n- *I am practicing shadowing right now.* (Tôi đang luyện nói nhại ngay lúc này.)\n- *We are meeting the mentor tomorrow afternoon.* (Chiều mai chúng tôi sẽ gặp người hướng dẫn — đã hẹn trước.)"
+        }
+      ]
+    },
+    {
+      "ref": "node_past_simple",
+      "name": "Past Simple (Thì quá khứ đơn)",
+      "other_names": [
+        "Quá khứ đơn",
+        "Simple Past"
+      ],
+      "category_refs": [
+        "cat_grammar",
+        "cat_time"
+      ],
+      "brief": "Diễn tả hành động đã xảy ra và chấm dứt hoàn toàn tại một thời điểm xác định trong quá khứ.",
+      "description": "Thì quá khứ đơn (Past Simple) là thì chủ đạo để kể chuyện, tường thuật sự kiện đã qua hoặc nhắc lại một trải nghiệm gắn với mốc thời gian cụ thể (`yesterday`, `last week`, `in 2022`, `the previous day`). Hành động trong thì này đã khép lại hoàn toàn ở quá khứ.",
+      "sections": [
+        {
+          "title": "Cấu trúc (Structure)",
+          "content": "- **Động từ thường**: `S + V2/V-ed` | Phủ định: `S + did not (didn't) + V` | Nghi vấn: `Did + S + V?`\n- **Động từ to be**: `S + was/were + N/Adj`\n- Cần học dần bảng động từ bất quy tắc (irregular verbs) như `go -> went`, `write -> wrote`, `speak -> spoke`."
+        },
+        {
+          "title": "Ví dụ thực tế",
+          "content": "- *I finished the previous chapter last night.* (Tôi đã học xong chương trước vào tối qua.)\n- *Did you prepare for the presentation yesterday?* (Hôm qua bạn đã chuẩn bị cho bài thuyết trình chưa?)"
+        }
+      ]
+    },
+    {
+      "ref": "node_present_perfect",
+      "name": "Present Perfect (Thì hiện tại hoàn thành)",
+      "other_names": [
+        "Hiện tại hoàn thành"
+      ],
+      "category_refs": [
+        "cat_grammar",
+        "cat_time"
+      ],
+      "brief": "Kết nối quá khứ với hiện tại: diễn tả trải nghiệm, hành động bắt đầu trong quá khứ kéo dài đến nay, hoặc hành động vừa xong có kết quả ở hiện tại.",
+      "description": "Thì hiện tại hoàn thành (Present Perfect) thường gây nhầm lẫn với Quá khứ đơn đối với người Việt. Điểm mấu chốt là: **Past Simple** tập trung vào mốc thời gian đã qua (`when`), còn **Present Perfect** tập trung vào **kết quả hoặc trải nghiệm tính đến hiện tại** (không nêu mốc thời gian cụ thể đã kết thúc).",
+      "sections": [
+        {
+          "title": "Cấu trúc (Structure)",
+          "content": "- Khẳng định: `S + have/has + V3/V-ed`\n- Phủ định: `S + have/has + not + V3/V-ed`\n- Nghi vấn: `Have/Has + S + V3/V-ed?`"
+        },
+        {
+          "title": "Từ khóa thường gặp & Ví dụ",
+          "content": "- Từ khóa: `already`, `yet`, `just`, `ever`, `never`, `since + mốc thời gian`, `for + khoảng thời gian`, `so far`.\n- *I have studied English for three years.* (Tôi đã học tiếng Anh được 3 năm và vẫn đang học.)\n- *She has already reviewed all the prefixes.* (Cô ấy đã ôn xong tất cả các tiền tố rồi.)"
+        }
+      ]
+    },
+    {
+      "ref": "node_future_simple",
+      "name": "Future Simple (Thì tương lai đơn)",
+      "other_names": [
+        "Tương lai đơn",
+        "Simple Future"
+      ],
+      "category_refs": [
+        "cat_grammar",
+        "cat_time"
+      ],
+      "brief": "Diễn tả quyết định tức thời ngay lúc nói, lời hứa, lời đề nghị và dự đoán dựa trên quan điểm cá nhân về tương lai.",
+      "description": "Thì tương lai đơn với `will` được dùng khi bạn đưa ra quyết định ngay tại thời điểm nói, hứa hẹn, đề nghị giúp đỡ, hoặc dự đoán điều sẽ xảy ra (`predict`, `think`, `believe`). Nếu là dự định đã lên kế hoạch từ trước hoặc có bằng chứng rõ ràng ngay trước mắt, người bản xứ thường ưu tiên `be going to`.",
+      "sections": [
+        {
+          "title": "Cấu trúc (Structure)",
+          "content": "- Khẳng định: `S + will + V (nguyên mẫu)`\n- Phủ định: `S + will not (won't) + V`\n- Nghi vấn: `Will + S + V?`"
+        },
+        {
+          "title": "Phân biệt nhanh will vs. be going to",
+          "content": "- **Will** (quyết định tức thì / dự đoán chủ quan): *I think this method will help you improve fast.*\n- **Be going to** (kế hoạch sẵn có / dấu hiệu rõ ràng): *Look at those dark clouds — it is going to rain.*"
+        }
+      ]
+    },
+    {
+      "ref": "node_conditionals",
+      "name": "Conditional Sentences (Câu điều kiện loại 0–3)",
+      "other_names": [
+        "Câu điều kiện",
+        "If-clauses"
+      ],
+      "category_refs": [
+        "cat_grammar"
+      ],
+      "brief": "Diễn tả quan hệ giả thiết – kết quả (If... then...) từ sự thật hiển nhiên (Loại 0), khả năng thực tế (Loại 1), giả định hiện tại (Loại 2) đến tiếc nuối quá khứ (Loại 3).",
+      "description": "Câu điều kiện (Conditional Sentences) gồm hai mệnh đề: mệnh đề điều kiện (`If-clause`) và mệnh đề chính (`Main clause`). Việc nắm trọn 4 loại cơ bản từ loại 0 đến loại 3 giúp bạn diễn đạt sắc thái từ quy luật khoa học đến giả định trái thực tế một cách sắc bén.",
+      "sections": [
+        {
+          "title": "Bảng tóm tắt 4 loại câu điều kiện",
+          "content": "- **Loại 0 (Sự thật hiển nhiên)**: `If + Present Simple, Present Simple`\n  *If you heat ice, it melts.*\n- **Loại 1 (Có thật ở hiện tại/tương lai)**: `If + Present Simple, will/can + V`\n  *If you practice daily, your pronunciation will improve.*\n- **Loại 2 (Trái thực tế ở hiện tại)**: `If + Past Simple (were), would/could + V`\n  *If I had more time, I would learn a third language.*\n- **Loại 3 (Trái thực tế trong quá khứ)**: `If + Past Perfect, would have + V3/ed`\n  *If she had prepared earlier, she would have passed easily.*"
+        },
+        {
+          "title": "Mẹo tránh lỗi phổ biến",
+          "content": "- Không dùng `will` trong mệnh đề `If` của câu điều kiện loại 1.\n- Trong câu điều kiện loại 2 trang trọng, dùng `were` cho mọi chủ ngữ (*If I were you...*)."
+        }
+      ]
+    },
+    {
+      "ref": "node_relative_clauses",
+      "name": "Relative Clauses (Mệnh đề quan hệ)",
+      "other_names": [
+        "Mệnh đề quan hệ",
+        "Mệnh đề tính ngữ"
+      ],
+      "category_refs": [
+        "cat_grammar"
+      ],
+      "brief": "Dùng đại từ quan hệ (who, whom, which, that, whose, where, when) để bổ sung thông tin cho danh từ mà không cần tách thành hai câu rời rạc.",
+      "description": "Mệnh đề quan hệ (Relative Clauses) đóng vai trò như một tính từ mở rộng, đứng ngay sau danh từ để định nghĩa hoặc cung cấp thêm chi tiết về danh từ đó. Sử dụng thành thạo mệnh đề quan hệ giúp câu văn học thuật và giao tiếp trở nên mạch lạc, tự nhiên và giàu thông tin hơn.",
+      "sections": [
+        {
+          "title": "Đại từ quan hệ cốt lõi",
+          "content": "- **who**: chỉ người (làm chủ ngữ/tân ngữ)\n- **which**: chỉ vật/sự việc\n- **that**: thay cho `who/which` trong mệnh đề xác định\n- **whose**: chỉ sở hữu (*the student whose pronunciation is clear*)\n- **where / when**: chỉ nơi chốn / thời gian"
+        },
+        {
+          "title": "Xác định vs. Không xác định",
+          "content": "- **Defining (Xác định — không dấu phẩy)**: Thiếu đi sẽ không rõ đang nói đối tượng nào. *The app that uses spaced repetition is very effective.*\n- **Non-defining (Không xác định — có dấu phẩy, không dùng `that`)**: Thông tin bổ sung thêm. *Shadowing, which trains rhythm and intonation, is popular among learners.*"
+        }
+      ]
+    },
+    {
+      "ref": "node_passive_voice",
+      "name": "Passive Voice (Câu bị động)",
+      "other_names": [
+        "Câu bị động",
+        "Thể bị động"
+      ],
+      "category_refs": [
+        "cat_grammar",
+        "cat_verb"
+      ],
+      "brief": "Nhấn mạnh đối tượng chịu tác động hoặc kết quả hành động thay vì người thực hiện, theo công thức cốt lõi `be + V3/V-ed`.",
+      "description": "Câu bị động (Passive Voice) cực kỳ phổ biến trong văn bản học thuật, báo chí, hướng dẫn kỹ thuật và báo cáo công việc — nơi đối tượng được xử lý quan trọng hơn chủ thể thực hiện, hoặc chủ thể không rõ/không cần nêu tên.",
+      "sections": [
+        {
+          "title": "Công thức tổng quát theo thì",
+          "content": "Công thức gốc: **`S + be (chia theo thì) + V3/V-ed (+ by O)`**\n- Hiện tại đơn: `am/is/are + V3/ed` (*English is spoken worldwide.*)\n- Quá khứ đơn: `was/were + V3/ed` (*The bridge was rebuilt in 2020.*)\n- Hiện tại hoàn thành: `have/has been + V3/ed` (*The report has been reviewed.*)\n- Modal verbs: `can/must/should + be + V3/ed` (*New words should be reviewed regularly.*)"
+        },
+        {
+          "title": "Khi nào nên tránh lạm dụng bị động?",
+          "content": "Trong giao tiếp thường ngày hoặc văn viết thuyết phục, câu chủ động thường ngắn gọn và trực diện hơn. Chỉ dùng câu bị động khi bạn thực sự muốn đặt trọng tâm vào đối tượng nhận hành động."
+        }
+      ]
+    },
+    {
+      "ref": "node_modal_verbs",
+      "name": "Modal Verbs (Động từ khuyết thiếu)",
+      "other_names": [
+        "Động từ khuyết thiếu",
+        "Modals"
+      ],
+      "category_refs": [
+        "cat_grammar",
+        "cat_verb"
+      ],
+      "brief": "Nhóm trợ động từ đặc biệt (can, could, may, might, must, should, will, would) biểu đạt khả năng, sự cho phép, lời khuyên, nghĩa vụ và suy đoán.",
+      "description": "Động từ khuyết thiếu (Modal Verbs) luôn đứng trước động từ nguyên mẫu không `to` (`Modal + V-bare`) và không chia `-s/-es` theo chủ ngữ. Chúng là công cụ tinh tế để thể hiện mức độ lịch sự, độ chắc chắn và thái độ của người nói.",
+      "sections": [
+        {
+          "title": "Chức năng phổ biến",
+          "content": "- **Khả năng**: `can` (hiện tại), `could` (quá khứ / lịch sự)\n- **Lời khuyên**: `should` / `ought to` (*You should practice IPA early.*)\n- **Nghĩa vụ / Cấm đoán**: `must` (bắt buộc nội tại), `have to` (quy định bên ngoài), `mustn't` (cấm)\n- **Suy đoán**: `must` (chắc hẳn là), `might/may` (có lẽ), `can't` (không thể nào)"
+        },
+        {
+          "title": "Ví dụ sắc thái lịch sự",
+          "content": "- *Can you help me?* (Thân mật)\n- *Could you please explain this idiom?* (Lịch sự hơn)\n- *Would you mind reviewing my essay?* (Rất lịch sự)"
+        }
+      ]
+    },
+    {
+      "ref": "node_prefix_pre",
+      "name": "Pre-",
+      "other_names": [
+        "Prefix Pre-",
+        "Tiền tố Pre-"
+      ],
+      "category_refs": [
+        "cat_prefix",
+        "cat_time"
+      ],
+      "brief": "Tiền tố gốc Latin mang nghĩa 'trước' (before, earlier, in front of), giúp suy đoán nhanh nghĩa của hàng loạt từ vựng chỉ thời gian và sự chuẩn bị.",
+      "description": "Tiền tố **Pre-** (xuất phát từ tiếng Latin *prae-*) có nghĩa cốt lõi là **trước về thời gian**, **trước về vị trí**, hoặc **làm sẵn trước khi sự việc chính diễn ra**. Nắm chắc `Pre-` giúp bạn giải mã ngay hàng chục từ vựng học thuật và đời sống như `previous`, `present`, `predict`, `prepare`, `preview`, `prevent`, `prehistoric`.",
+      "sections": [
+        {
+          "title": "Cơ chế ghép từ với Pre-",
+          "content": "- `pre-` (trước) + `via` (con đường) -> **Previous** (trước đó)\n- `pre-` (trước mặt) + `esse` (tồn tại) -> **Present** (hiện diện, hiện tại)\n- `pre-` (trước) + `dict` (nói) -> **Predict** (nói trước -> dự đoán)\n- `pre-` (trước) + `pare` (sắp xếp) -> **Prepare** (chuẩn bị trước)"
+        },
+        {
+          "title": "Phân biệt Pre- với Post-",
+          "content": "Cặp tiền tố đối lập rất hay gặp trong bài đọc IELTS/TOEIC là **Pre-** (trước) và **Post-** (sau), ví dụ: `pre-war` (trước chiến tranh) vs. `post-war` (sau chiến tranh), `pretest` vs. `posttest`."
+        }
+      ]
+    },
+    {
+      "ref": "node_prefix_re",
+      "name": "Re-",
+      "other_names": [
+        "Prefix Re-",
+        "Tiền tố Re-"
+      ],
+      "category_refs": [
+        "cat_prefix"
+      ],
+      "brief": "Tiền tố mang nghĩa 'làm lại' (again) hoặc 'trở lại/quay lại' (back), cực kỳ thông dụng với động từ hành động.",
+      "description": "Tiền tố **Re-** là một trong những tiền tố có năng suất tạo từ cao nhất trong tiếng Anh. Nó mang hai sắc thái nghĩa chính: **lặp lại một lần nữa (again)** như `rebuild`, `rewrite`, `review` và **quay ngược trở lại (back)** như `return`, `reflect`, `recall`.",
+      "sections": [
+        {
+          "title": "Ví dụ tiêu biểu",
+          "content": "- **Review** (`re-` + `view`): nhìn lại -> ôn tập, đánh giá lại.\n- **Rebuild** (`re-` + `build`): xây dựng lại.\n- **Recall** (`re-` + `call`): gọi lại từ trí nhớ -> gợi nhớ (liên hệ Active Recall).\n- **Rewrite** (`re-` + `write`): viết lại."
+        },
+        {
+          "title": "Lưu ý về phát âm & dấu gạch nối",
+          "content": "Thường viết liền không dấu gạch nối (`rebuild`, `review`). Chỉ thêm gạch nối khi cần phân biệt nghĩa với từ có sẵn, ví dụ: `re-cover` (che phủ lại) khác với `recover` (hồi phục)."
+        }
+      ]
+    },
+    {
+      "ref": "node_prefix_un",
+      "name": "Un-",
+      "other_names": [
+        "Prefix Un-",
+        "Tiền tố Un-"
+      ],
+      "category_refs": [
+        "cat_prefix"
+      ],
+      "brief": "Tiền tố phủ định phổ biến nhất trong tiếng Anh, mang nghĩa 'không' (not) khi gắn với tính từ hoặc 'đảo ngược hành động' khi gắn với động từ.",
+      "description": "Tiền tố **Un-** biến tính từ hoặc trạng từ thành nghĩa trái ngược (`happy -> unhappy`, `predictable -> unpredictable`, `familiar -> unfamiliar`). Khi gắn vào động từ, `Un-` biểu thị việc đảo ngược kết quả của hành động trước đó (`lock -> unlock`, `pack -> unpack`, `undo`).",
+      "sections": [
+        {
+          "title": "Hai cách dùng chính",
+          "content": "1. **Phủ định tính từ**: `un-` + Adj -> không... (*unpredictable*, *unfamiliar*, *uncertain*).\n2. **Đảo ngược động từ**: `un-` + Verb -> tháo/mở/hủy... (*unlock*, *unplug*, *unsubscribe*)."
+        },
+        {
+          "title": "So sánh nhanh với In- / Im- / Dis-",
+          "content": "Không có quy tắc tuyệt đối 100%, nhưng `un-` là lựa chọn phổ biến nhất với từ gốc Đức/Anh cổ và tính từ đuôi `-able`, `-ed`, `-ing` (`unbelievable`, `unexpected`, `unwilling`)."
+        }
+      ]
+    },
+    {
+      "ref": "node_suffix_tion",
+      "name": "-tion",
+      "other_names": [
+        "Suffix -tion",
+        "Hậu tố -tion",
+        "-ation / -sion"
+      ],
+      "category_refs": [
+        "cat_suffix",
+        "cat_noun"
+      ],
+      "brief": "Hậu tố danh từ hóa động từ phổ biến nhất, biến hành động thành danh từ chỉ quá trình, trạng thái hoặc kết quả.",
+      "description": "Hậu tố **-tion** (cùng biến thể **-ation**, **-sion**) chuyển đổi động từ thành danh từ trừu tượng chỉ hành động hoặc kết quả của hành động đó. Ví dụ: `predict -> prediction`, `prepare -> preparation`, `repeat -> repetition`, `pronounce -> pronunciation`.",
+      "sections": [
+        {
+          "title": "Quy tắc trọng âm vàng (Stress Rule)",
+          "content": "Một quy tắc phát âm cực kỳ hữu ích: **Trọng âm luôn rơi vào âm tiết đứng ngay trước hậu tố `-tion`**.\n- pre-**DIC**-tion (`/prɪˈdɪk.ʃən/`)\n- pre-pa-**RA**-tion (`/ˌprep.əˈreɪ.ʃən/`)\n- re-pe-**TI**-tion (`/ˌrep.əˈtɪʃ.ən/`)"
+        },
+        {
+          "title": "Cách học mở rộng họ từ (Word Family)",
+          "content": "Mỗi khi học một động từ gốc Latin, hãy kiểm tra ngay dạng danh từ `-tion` đi kèm để tăng gấp đôi vốn từ mà không tốn thêm nhiều công sức."
+        }
+      ]
+    },
+    {
+      "ref": "node_suffix_ment",
+      "name": "-ment",
+      "other_names": [
+        "Suffix -ment",
+        "Hậu tố -ment"
+      ],
+      "category_refs": [
+        "cat_suffix",
+        "cat_noun"
+      ],
+      "brief": "Hậu tố gắn sau động từ để tạo danh từ chỉ kết quả, trạng thái hoặc phương tiện thực hiện hành động.",
+      "description": "Hậu tố **-ment** biến động từ thành danh từ với cách viết rất đều đặn và ít biến đổi gốc từ (`improve -> improvement`, `achieve -> achievement`, `develop -> development`, `manage -> management`). Đây là dấu hiệu nhận biết danh từ cực nhanh khi làm bài đọc hiểu hoặc điền từ loại.",
+      "sections": [
+        {
+          "title": "Quy tắc trọng âm & Ví dụ",
+          "content": "Khác với `-tion`, hậu tố **-ment không làm thay đổi trọng âm của động từ gốc**:\n- im-**PROVE** -> im-**PROVE**-ment (`/ɪmˈpruːv.mənt/`)\n- a-**CHIEVE** -> a-**CHIEVE**-ment (`/əˈtʃiːv.mənt/`)\n- en-**COUR**-age -> en-**COUR**-age-ment"
+        },
+        {
+          "title": "Ứng dụng khi đọc hiểu",
+          "content": "Khi thấy một từ lạ kết thúc bằng `-ment` sau mạo từ `a/an/the` hoặc tính từ sở hữu (`your`, `their`), bạn biết ngay đó là một danh từ chỉ kết quả hoặc quá trình."
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_previous",
+      "name": "Previous",
+      "other_names": [
+        "Trước đó",
+        "Tiền nhiệm"
+      ],
+      "category_refs": [
+        "cat_time",
+        "cat_adj"
+      ],
+      "brief": "Tính từ chỉ thời gian/thứ tự (`/ˈpriː.vi.əs/`): xảy ra hoặc tồn tại ngay trước thời điểm, sự kiện đang nói đến.",
+      "description": "**Previous** (`/ˈpriː.vi.əs/`) kết hợp tiền tố `pre-` (trước) và gốc Latin `via` (con đường), mang nghĩa *đi trước trên con đường -> trước đó*. Từ này thường đứng trước danh từ để chỉ mốc thời gian, kinh nghiệm hoặc phiên bản trước đó (`previous day`, `previous experience`, `previous lesson`).",
+      "sections": [
+        {
+          "title": "Collocations & Ví dụ",
+          "content": "- **the previous day/week/year**: ngày/tuần/năm trước đó (thường đi với thì quá khứ).\n- **previous experience**: kinh nghiệm trước đây.\n- *Let's quickly review the previous lesson before starting.* (Hãy ôn nhanh bài trước khi bắt đầu.)\n- *She had no previous knowledge of IPA, yet she learned fast.*"
+        },
+        {
+          "title": "Họ từ & Từ liên quan",
+          "content": "- Trạng từ: **previously** (trước đây).\n- Trái nghĩa: **next**, **following**, **subsequent**."
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_present",
+      "name": "Present",
+      "other_names": [
+        "Hiện tại",
+        "Món quà",
+        "Có mặt"
+      ],
+      "category_refs": [
+        "cat_time",
+        "cat_noun"
+      ],
+      "brief": "Từ đa nghĩa cốt lõi gắn với tiền tố `Pre-`: vừa là danh từ chỉ 'thời điểm hiện tại' hoặc 'món quà' (`/ˈprez.ənt/`), vừa có dạng động từ 'trình bày' (`/prɪˈzent/`).",
+      "description": "**Present** bắt nguồn từ `pre-` (trước mặt) + `esse` (tồn tại) — nghĩa gốc là *thứ đang tồn tại ngay trước mắt bạn*. Từ nghĩa gốc này, `present` phát triển thành danh từ chỉ **thời điểm hiện tại** (`at present`, `the present tense`), **món quà** (đặt trước mặt ai đó), tính từ **có mặt**, và động từ **trình bày/thuyết trình**.",
+      "sections": [
+        {
+          "title": "Chú ý trọng âm theo từ loại!",
+          "content": "- Danh từ / Tính từ: **`/ˈprez.ənt/`** (trọng âm âm tiết 1)\n  *At present, I am focusing on listening skills.* (Hiện tại tôi đang tập trung vào kỹ năng nghe.)\n  *She gave me a thoughtful birthday present.* (Cô ấy tặng tôi một món quà sinh nhật tinh tế.)\n- Động từ: **`/prɪˈzent/`** (trọng âm âm tiết 2)\n  *He will present his project tomorrow.* (Anh ấy sẽ thuyết trình dự án vào ngày mai.)"
+        },
+        {
+          "title": "Liên kết ngữ pháp",
+          "content": "Là từ khóa trung tâm của nhóm thì hiện tại: **Present Simple**, **Present Continuous**, và **Present Perfect**."
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_predict",
+      "name": "Predict",
+      "other_names": [
+        "Dự đoán",
+        "Tiên đoán"
+      ],
+      "category_refs": [
+        "cat_verb"
+      ],
+      "brief": "Động từ (`/prɪˈdɪkt/`): nói trước hoặc dự đoán điều sẽ xảy ra trong tương lai dựa trên dữ liệu, kinh nghiệm hoặc trực giác.",
+      "description": "**Predict** (`/prɪˈdɪkt/`) ghép từ tiền tố `pre-` (trước) + gốc Latin `dict` (nói, cùng gốc với `dictionary`, `dictate`). Nghĩa đen là *nói trước khi sự việc diễn ra*. Động từ này cực kỳ hay đi kèm với mệnh đề `that + will` (Future Simple).",
+      "sections": [
+        {
+          "title": "Cấu trúc & Ví dụ",
+          "content": "- `predict + N` / `predict that + clause`\n- *Experts predict that AI will transform language learning.* (Các chuyên gia dự đoán rằng AI sẽ thay đổi cách học ngoại ngữ.)\n- *It is hard to predict the exact weather next week.*"
+        },
+        {
+          "title": "Họ từ (Word Family)",
+          "content": "- Danh từ: **prediction** (sự dự đoán)\n- Tính từ: **predictable** (có thể đoán trước) / **unpredictable** (khó lường)"
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_prepare",
+      "name": "Prepare",
+      "other_names": [
+        "Chuẩn bị",
+        "Sửa soạn"
+      ],
+      "category_refs": [
+        "cat_verb"
+      ],
+      "brief": "Động từ (`/prɪˈpeər/`): chuẩn bị sẵn sàng về tinh thần, tài liệu hoặc kế hoạch trước khi một sự kiện diễn ra.",
+      "description": "**Prepare** (`/prɪˈpeər/`) cấu tạo từ `pre-` (trước) + gốc `pare` (sắp xếp, sẵn sàng). Đây là ngoại động từ và nội động từ rất thông dụng trong học tập, phỏng vấn, thi cử và công việc.",
+      "sections": [
+        {
+          "title": "Cấu trúc chuẩn hay gặp",
+          "content": "- `prepare for + N/V-ing`: chuẩn bị cho việc gì (*prepare for an interview*)\n- `prepare to + V`: chuẩn bị làm gì (*prepare to speak*)\n- `prepare + O`: chuẩn bị cái gì (*prepare notes*)\n- *She prepared carefully for the IELTS speaking test.*"
+        },
+        {
+          "title": "Họ từ (Word Family)",
+          "content": "- Danh từ: **preparation** (sự chuẩn bị)\n- Tính từ: **prepared** (đã sẵn sàng) / **unprepared** (chưa sẵn sàng)"
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_review",
+      "name": "Review",
+      "other_names": [
+        "Ôn tập",
+        "Đánh giá lại"
+      ],
+      "category_refs": [
+        "cat_verb",
+        "cat_noun"
+      ],
+      "brief": "Động từ & Danh từ (`/rɪˈvjuː/`): xem lại, ôn tập kiến thức đã học hoặc viết/đọc bài đánh giá một sản phẩm, tác phẩm.",
+      "description": "**Review** ghép từ `re-` (lại) + `view` (nhìn, xem). Trong học tiếng Anh, `review` là hành động cốt lõi để chống lại đường cong lãng quên — bạn cần xem lại từ vựng và cấu trúc theo chu kỳ thay vì chỉ học một lần duy nhất.",
+      "sections": [
+        {
+          "title": "Ví dụ theo hai từ loại",
+          "content": "- **Động từ**: *Review your flashcards for 10 minutes before bed.* (Hãy ôn thẻ từ vựng 10 phút trước khi ngủ.)\n- **Danh từ**: *A quick weekly review keeps old vocabulary fresh.* (Một buổi ôn tập nhanh hàng tuần giúp từ vựng cũ luôn mới mẻ.)"
+        },
+        {
+          "title": "Liên kết phương pháp học",
+          "content": "Kết hợp `review` với **Spaced Repetition** (ôn đúng lúc sắp quên) và **Active Recall** (tự kiểm tra thay vì chỉ đọc lướt) để tối đa hóa hiệu quả ghi nhớ."
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_rebuild",
+      "name": "Rebuild",
+      "other_names": [
+        "Xây dựng lại",
+        "Tái thiết"
+      ],
+      "category_refs": [
+        "cat_verb"
+      ],
+      "brief": "Động từ (`/ˌriːˈbɪld/`): xây dựng lại từ đầu hoặc khôi phục nền tảng sau khi bị hư hại hay gián đoạn.",
+      "description": "**Rebuild** kết hợp tiền tố `re-` (làm lại) + động từ bất quy tắc `build` (quá khứ & phân từ hai là **rebuilt**). Từ này dùng cho cả nghĩa đen (xây lại công trình) lẫn nghĩa bóng (xây dựng lại thói quen, niềm tin, nền tảng tiếng Anh cho người mất gốc).",
+      "sections": [
+        {
+          "title": "Cách chia & Ví dụ",
+          "content": "- Bất quy tắc: `rebuild – rebuilt – rebuilt`\n- *He decided to rebuild his English foundation starting with IPA.* (Anh ấy quyết định xây dựng lại nền tảng tiếng Anh bắt đầu từ bảng IPA.)\n- *The old library was rebuilt after the storm.*"
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_unpredictable",
+      "name": "Unpredictable",
+      "other_names": [
+        "Khó lường",
+        "Không thể đoán trước"
+      ],
+      "category_refs": [
+        "cat_adj"
+      ],
+      "brief": "Tính từ (`/ˌʌn.prɪˈdɪk.tə.bəl/`): không thể dự đoán trước, thay đổi bất ngờ — ví dụ điển hình của từ ghép đa phụ tố `un- + pre- + dict + -able`.",
+      "description": "**Unpredictable** là minh họa tuyệt vời cho sức mạnh của việc học từ vựng theo gốc từ. Chỉ cần tách ra 4 mảnh ghép: `un-` (không) + `pre-` (trước) + `dict` (nói) + `-able` (có thể), bạn tự suy ra ngay nghĩa *không thể nói trước được -> khó lường* mà không cần tra từ điển.",
+      "sections": [
+        {
+          "title": "Ví dụ thực tế",
+          "content": "- *Mountain weather is notoriously unpredictable.* (Thời tiết vùng núi nổi tiếng là khó lường.)\n- *Real-life conversations are unpredictable, so practicing active listening is essential.*"
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_unfamiliar",
+      "name": "Unfamiliar",
+      "other_names": [
+        "Xa lạ",
+        "Chưa quen thuộc"
+      ],
+      "category_refs": [
+        "cat_adj"
+      ],
+      "brief": "Tính từ (`/ˌʌn.fəˈmɪl.i.ər/`): chưa quen thuộc hoặc lạ lẫm với ai đó, thường đi với giới từ `with` hoặc `to`.",
+      "description": "**Unfamiliar** ghép từ tiền tố phủ định `un-` + `familiar` (quen thuộc). Khi đọc tiếng Anh, việc gặp từ mới (`unfamiliar words`) là chuyện hoàn toàn bình thường; kỹ năng quan trọng là đoán nghĩa qua ngữ cảnh và gốc từ trước khi tra cứu.",
+      "sections": [
+        {
+          "title": "Giới từ đi kèm & Ví dụ",
+          "content": "- **be unfamiliar with + sth**: (người) không quen với điều gì.\n  *I am still unfamiliar with British slang.*\n- **be unfamiliar to + sb**: (sự vật) xa lạ đối với ai.\n  *This idiom was unfamiliar to me until today.*"
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_prediction",
+      "name": "Prediction",
+      "other_names": [
+        "Sự dự đoán",
+        "Lời tiên đoán"
+      ],
+      "category_refs": [
+        "cat_noun",
+        "cat_time"
+      ],
+      "brief": "Danh từ (`/prɪˈdɪk.ʃən/`): lời dự đoán hoặc nhận định về một sự kiện sẽ xảy ra trong tương lai, tạo từ `predict + -tion`.",
+      "description": "**Prediction** là dạng danh từ của động từ `predict` khi gắn hậu tố `-tion`. Trong ngữ pháp tiếng Anh, khái niệm `prediction` gắn chặt với **Future Simple (`will`)** và `be going to` khi phân biệt dự đoán chủ quan với dự đoán có bằng chứng.",
+      "sections": [
+        {
+          "title": "Collocations & Ví dụ",
+          "content": "- **make a prediction**: đưa ra dự đoán\n- **accurate / bold prediction**: dự đoán chính xác / táo bạo\n- *Her prediction about the exam topic came true.* (Dự đoán của cô ấy về chủ đề bài thi đã thành sự thật.)"
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_preparation",
+      "name": "Preparation",
+      "other_names": [
+        "Sự chuẩn bị",
+        "Công tác chuẩn bị"
+      ],
+      "category_refs": [
+        "cat_noun"
+      ],
+      "brief": "Danh từ (`/ˌprep.əˈreɪ.ʃən/`): quá trình hoặc công việc chuẩn bị trước cho một mục tiêu, tạo từ `prepare + -ation`.",
+      "description": "**Preparation** là danh từ hóa của `prepare` bằng hậu tố `-tion` (`-ation`). Lưu ý trọng âm dịch chuyển sang âm tiết thứ 3 (`/ˌprep.əˈreɪ.ʃən/`) theo đúng quy tắc vàng của hậu tố `-tion`.",
+      "sections": [
+        {
+          "title": "Collocations & Ví dụ",
+          "content": "- **in preparation for + N**: để chuẩn bị cho...\n- **thorough / careful preparation**: sự chuẩn bị kỹ lưỡng\n- *Good preparation makes any presentation much less stressful.* (Sự chuẩn bị tốt giúp mọi bài thuyết trình bớt căng thẳng hơn nhiều.)"
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_improvement",
+      "name": "Improvement",
+      "other_names": [
+        "Sự cải thiện",
+        "Tiến bộ"
+      ],
+      "category_refs": [
+        "cat_noun",
+        "cat_method"
+      ],
+      "brief": "Danh từ (`/ɪmˈpruːv.mənt/`): sự tiến bộ hoặc cải thiện chất lượng so với trước đây, tạo từ `improve + -ment`.",
+      "description": "**Improvement** là danh từ hình thành từ động từ `improve` + hậu tố `-ment`, giữ nguyên trọng âm ở âm tiết thứ 2. Trong hành trình học ngoại ngữ, `steady improvement` (sự tiến bộ đều đặn) quan trọng hơn nhiều so với việc học dồn ép trong thời gian ngắn.",
+      "sections": [
+        {
+          "title": "Collocations & Ví dụ",
+          "content": "- **room for improvement**: vẫn còn chỗ để cải thiện\n- **a noticeable / significant improvement in + N**: sự tiến bộ rõ rệt ở...\n- *After a month of shadowing, she noticed a clear improvement in her fluency.*"
+        }
+      ]
+    },
+    {
+      "ref": "node_vocab_achievement",
+      "name": "Achievement",
+      "other_names": [
+        "Thành tựu",
+        "Thành tích"
+      ],
+      "category_refs": [
+        "cat_noun"
+      ],
+      "brief": "Danh từ (`/əˈtʃiːv.mənt/`): thành quả đạt được nhờ nỗ lực và kiên trì, tạo từ `achieve + -ment`.",
+      "description": "**Achievement** tạo thành từ động từ `achieve` (đạt được) + hậu tố `-ment`. Đây là từ vựng tích cực thường dùng trong phỏng vấn, viết luận và đặt mục tiêu học tập (`a sense of achievement` — cảm giác tự hào khi hoàn thành mục tiêu).",
+      "sections": [
+        {
+          "title": "Collocations & Ví dụ",
+          "content": "- **a sense of achievement**: cảm giác thành tựu\n- **academic / personal achievement**: thành tích học tập / cá nhân\n- *Finishing your first English novel is a huge achievement.* (Đọc xong cuốn tiểu thuyết tiếng Anh đầu tiên là một thành tựu lớn.)"
+        }
+      ]
+    },
+    {
+      "ref": "node_idioms_hub",
+      "name": "English Idioms (Thành ngữ tiếng Anh)",
+      "other_names": [
+        "Thành ngữ thông dụng",
+        "Idiomatic Expressions"
+      ],
+      "category_refs": [
+        "cat_idiom"
+      ],
+      "brief": "Cụm từ cố định có nghĩa bóng khác với nghĩa đen từng từ riêng lẻ, giúp giao tiếp tự nhiên, sinh động và hiểu đúng phim ảnh, podcast bản xứ.",
+      "description": "Thành ngữ (Idioms) là linh hồn của tiếng Anh tự nhiên. Nếu dịch từng từ một (`word-for-word`), bạn sẽ không hiểu hoặc hiểu sai ý người nói. Nguyên tắc vàng khi học Idioms là: **học theo ngữ cảnh cụ thể**, hiểu rõ mức độ trang trọng (thường dùng trong văn nói/bán trang trọng) và chỉ dùng khi thực sự tự nhiên.",
+      "sections": [
+        {
+          "title": "Cách học Idioms không bị gượng ép",
+          "content": "1. Chọn 1–2 thành ngữ thông dụng mỗi tuần thay vì học danh sách 100 câu.\n2. Đặt 1 câu gắn với trải nghiệm thật của chính bạn.\n3. Tránh nhồi nhét thành ngữ quá đời thường vào bài viết học thuật trang trọng."
+        }
+      ]
+    },
+    {
+      "ref": "node_idiom_break_the_ice",
+      "name": "Break the ice",
+      "other_names": [
+        "Phá băng",
+        "Làm tan bầu không khí ngượng ngùng"
+      ],
+      "category_refs": [
+        "cat_idiom"
+      ],
+      "brief": "Thành ngữ: nói hoặc làm điều gì đó thân thiện để xua tan sự ngại ngùng ban đầu khi mới gặp gỡ.",
+      "description": "**Break the ice** bắt nguồn từ hình ảnh tàu phá băng mở đường cho các tàu khác đi qua. Trong giao tiếp, cụm này dùng khi ai đó chủ động kể chuyện vui, đặt câu hỏi mở hoặc tổ chức trò chơi nhỏ để mọi người thoải mái trò chuyện hơn.",
+      "sections": [
+        {
+          "title": "Ví dụ thực tế",
+          "content": "- *The teacher told a quick joke to break the ice on the first day of class.* (Giáo viên kể một câu chuyện đùa ngắn để phá tan sự ngượng ngùng ngày đầu lớp học.)\n- Danh từ liên quan: **an icebreaker** (hoạt động/câu hỏi mở màn làm quen)."
+        }
+      ]
+    },
+    {
+      "ref": "node_idiom_piece_of_cake",
+      "name": "A piece of cake",
+      "other_names": [
+        "Dễ như ăn bánh",
+        "Quá dễ dàng"
+      ],
+      "category_refs": [
+        "cat_idiom",
+        "cat_noun"
+      ],
+      "brief": "Thành ngữ: một việc cực kỳ dễ dàng để thực hiện, tương đương 'dễ như trở bàn tay' hay 'dễ như ăn bánh' trong tiếng Việt.",
+      "description": "**A piece of cake** là một trong những thành ngữ thân thuộc và dễ nhớ nhất trong tiếng Anh giao tiếp. Thường đóng vai trò cụm danh từ đứng sau động từ `be` (`be a piece of cake`).",
+      "sections": [
+        {
+          "title": "Ví dụ & Lưu ý ngữ cảnh",
+          "content": "- *Once you master the core prefixes, guessing new words is a piece of cake.* (Một khi nắm vững các tiền tố cốt lõi, việc đoán từ mới dễ như ăn bánh.)\n- Mức độ: Thân mật (informal) — rất hợp cho hội thoại hàng ngày và IELTS Speaking, tránh dùng trong báo cáo học thuật."
+        }
+      ]
+    },
+    {
+      "ref": "node_idiom_once_in_a_blue_moon",
+      "name": "Once in a blue moon",
+      "other_names": [
+        "Hiếm hoi lắm mới",
+        "Năm thì mười họa"
+      ],
+      "category_refs": [
+        "cat_idiom",
+        "cat_time"
+      ],
+      "brief": "Thành ngữ chỉ tần suất thời gian: rất hiếm khi xảy ra, tương đương 'năm thì mười họa' hoặc 'hiếm lắm mới có một lần'.",
+      "description": "**Once in a blue moon** lấy hình ảnh hiện tượng 'trăng xanh' (hai lần trăng tròn trong cùng một tháng dương lịch) vốn rất hiếm gặp. Cụm này hoạt động như một cụm trạng từ chỉ tần suất và thường xuất hiện cùng **Present Simple**.",
+      "sections": [
+        {
+          "title": "Ví dụ thực tế",
+          "content": "- *I live far from my hometown, so I only visit my grandparents once in a blue moon.* (Tôi sống xa quê nên rất hiếm khi mới về thăm ông bà.)\n- *He watches TV once in a blue moon; he prefers podcasts.*"
+        }
+      ]
+    },
+    {
+      "ref": "node_idiom_hit_the_nail",
+      "name": "Hit the nail on the head",
+      "other_names": [
+        "Nói trúng tim đen",
+        "Chỉ ra chính xác vấn đề"
+      ],
+      "category_refs": [
+        "cat_idiom"
+      ],
+      "brief": "Thành ngữ: diễn đạt hoặc xác định chính xác tuyệt đối nguyên nhân, bản chất của một vấn đề.",
+      "description": "**Hit the nail on the head** (đóng trúng đầu đinh) khen ngợi một nhận xét, phân tích hoặc câu trả lời sắc sảo, đi thẳng vào trọng tâm. Dùng được cả trong giao tiếp công sở lẫn thảo luận học thuật bán trang trọng.",
+      "sections": [
+        {
+          "title": "Ví dụ thực tế",
+          "content": "- *You hit the nail on the head — inconsistent review is the main reason people forget vocabulary.* (Bạn nói quá chuẩn — việc ôn tập không đều là lý do chính khiến mọi người quên từ vựng.)"
+        }
+      ]
+    },
+    {
+      "ref": "node_idiom_under_the_weather",
+      "name": "Under the weather",
+      "other_names": [
+        "Không được khỏe",
+        "Hơi mệt trong người"
+      ],
+      "category_refs": [
+        "cat_idiom",
+        "cat_adj"
+      ],
+      "brief": "Thành ngữ mô tả trạng thái sức khỏe: cảm thấy hơi mệt, cảm nhẹ hoặc không được khỏe (thường đi với `feel` hoặc `be`).",
+      "description": "**Under the weather** bắt nguồn từ thuật ngữ hàng hải xưa, khi thủy thủ bị say sóng hoặc ốm phải xuống dưới boong tàu để tránh thời tiết xấu. Ngày nay, đây là cách nói tự nhiên và nhẹ nhàng hơn thay vì chỉ nói `I am sick`.",
+      "sections": [
+        {
+          "title": "Ví dụ thực tế",
+          "content": "- *I'm feeling a bit under the weather today, so I'll study lightly and rest early.* (Hôm nay tôi thấy hơi mệt trong người, nên sẽ học nhẹ nhàng và nghỉ sớm.)"
+        }
+      ]
+    },
+    {
+      "ref": "node_methods_hub",
+      "name": "Phương pháp học hiệu quả (Learning Methods)",
+      "other_names": [
+        "Effective English Study Methods",
+        "Cách tự học Tiếng Anh"
+      ],
+      "category_refs": [
+        "cat_method"
+      ],
+      "brief": "Hệ thống các kỹ thuật học dựa trên khoa học nhận thức giúp nhớ từ vựng lâu, phát âm chuẩn và phản xạ nói tự nhiên.",
+      "description": "Nhiều người học tiếng Anh nhiều năm nhưng vẫn nhanh quên hoặc ngại nói không phải vì thiếu chăm chỉ, mà vì dùng phương pháp thụ động (chỉ chép từ nhiều lần, đọc đi đọc lại giáo trình). Kết hợp **IPA** (nền tảng âm thanh), **Shadowing** (nghe – nói phản xạ), **Root-Word Vocabulary** (hiểu cấu trúc từ), **Active Recall** và **Spaced Repetition** (tối ưu trí nhớ dài hạn) sẽ tạo ra bước nhảy vọt rõ rệt.",
+      "sections": [
+        {
+          "title": "Chu trình học gợi ý mỗi ngày (30–45 phút)",
+          "content": "1. **10 phút**: Ôn thẻ từ vựng theo Spaced Repetition + Active Recall.\n2. **15 phút**: Luyện nghe và Shadowing một đoạn hội thoại/podcast 1–2 phút.\n3. **10–20 phút**: Học 1 điểm ngữ pháp hoặc 1 gốc từ/tiền tố mới và tự đặt 3 câu ví dụ."
+        }
+      ]
+    },
+    {
+      "ref": "node_method_spaced_repetition",
+      "name": "Spaced Repetition (Lặp lại ngắt quãng)",
+      "other_names": [
+        "SRS",
+        "Lặp lại ngắt quãng",
+        "Anki Method"
+      ],
+      "category_refs": [
+        "cat_method",
+        "cat_time"
+      ],
+      "brief": "Phương pháp ôn tập thông minh theo khoảng thời gian tăng dần (1 ngày, 3 ngày, 7 ngày, 30 ngày) ngay trước thời điểm não bộ sắp quên.",
+      "description": "**Spaced Repetition** dựa trên đường cong lãng quên (Forgetting Curve) của Ebbinghaus. Thay vì học nhồi 100 từ trong một buổi rồi bỏ quên cả tháng, bạn ôn lại mỗi từ đúng lúc trí nhớ bắt đầu mờ đi. Mỗi lần nhớ lại thành công, khoảng cách giữa các lần ôn được kéo giãn ra, giúp đưa từ vựng vào trí nhớ dài hạn với tổng thời gian học ít nhất.",
+      "sections": [
+        {
+          "title": "Cách áp dụng thực tế",
+          "content": "- Dùng ứng dụng hỗ trợ thuật toán SRS như **Anki**, **Quizlet** hoặc sổ tay phân chia hộp Leitner.\n- Mỗi thẻ nên kèm **1 câu ví dụ ngắn** và **phiên âm IPA**, tránh chỉ ghi mỗi cặp từ Anh – Việt khô khan.\n- Duy trì ôn đều đặn 10–15 phút mỗi ngày thay vì để dồn thẻ."
+        }
+      ]
+    },
+    {
+      "ref": "node_method_shadowing",
+      "name": "Shadowing (Kỹ thuật nói nhại)",
+      "other_names": [
+        "Nói đuổi",
+        "Luyện nói nhại theo người bản xứ"
+      ],
+      "category_refs": [
+        "cat_method"
+      ],
+      "brief": "Kỹ thuật nghe và lặp lại ngay lập tức theo giọng người bản xứ (trễ 0.5–1 giây), bắt chước trọn vẹn phát âm, nối âm, trọng âm và ngữ điệu.",
+      "description": "**Shadowing** do giáo sư ngôn ngữ học Alexander Arguelles phổ biến, giúp rèn đồng thời kỹ năng nghe, cơ miệng phát âm và nhịp điệu tự nhiên của tiếng Anh. Thay vì dịch trong đầu từng từ, não bộ bạn làm quen trực tiếp với cụm âm thanh và ngữ điệu thực tế.",
+      "sections": [
+        {
+          "title": "Quy trình 4 bước luyện Shadowing chuẩn",
+          "content": "1. Chọn đoạn audio ngắn (1–2 phút) có tốc độ vừa sức và có transcript (TED-Ed, BBC Learning English, podcast).\n2. Nghe hiểu nội dung và kiểm tra phát âm các từ khó bằng IPA.\n3. Vừa nghe vừa nhìn transcript và nói nhại theo sát tốc độ người nói.\n4. Tắt transcript, nói nhại hoàn toàn theo tai nghe và ghi âm lại để tự đối chiếu."
+        }
+      ]
+    },
+    {
+      "ref": "node_method_active_recall",
+      "name": "Active Recall (Chủ động gợi nhớ)",
+      "other_names": [
+        "Gợi nhớ chủ động",
+        "Retrieval Practice"
+      ],
+      "category_refs": [
+        "cat_method"
+      ],
+      "brief": "Ép não bộ tự truy xuất kiến thức từ trí nhớ (tự kiểm tra, tự đặt câu, đóng sách giảng lại) thay vì đọc lướt thụ động.",
+      "description": "**Active Recall** là một trong những kỹ thuật học tập được chứng minh khoa học mạnh mẽ nhất. Mỗi lần bạn cố gắng tự nhớ nghĩa một từ, tự chia một thì hay tự đặt câu ví dụ mà không nhìn đáp án, các liên kết thần kinh cho kiến thức đó được củng cố mạnh hơn gấp nhiều lần so với việc đọc lại ghi chú.",
+      "sections": [
+        {
+          "title": "Ứng dụng Active Recall vào tiếng Anh",
+          "content": "- **Từ vựng**: Nhìn nghĩa tiếng Việt hoặc câu đục lỗ -> tự nhớ ra từ tiếng Anh và đọc to.\n- **Ngữ pháp**: Đóng sách sau khi học 1 thì -> tự tóm tắt công thức và viết 3 câu thật về bản thân.\n- **Kết hợp SRS**: Active Recall là *cách* bạn ôn, còn Spaced Repetition là *thời điểm* bạn ôn."
+        }
+      ]
+    },
+    {
+      "ref": "node_method_ipa",
+      "name": "IPA & Pronunciation (Bảng phiên âm & Phát âm)",
+      "other_names": [
+        "International Phonetic Alphabet",
+        "44 âm IPA",
+        "Phát âm tiếng Anh"
+      ],
+      "category_refs": [
+        "cat_method"
+      ],
+      "brief": "Hệ thống 44 âm chuẩn quốc tế (20 nguyên âm + 24 phụ âm) giúp đọc chuẩn mọi từ mới từ từ điển và nghe rõ người bản xứ nói gì.",
+      "description": "Tiếng Anh không viết sao đọc vậy như tiếng Việt. Nắm vững **IPA (International Phonetic Alphabet)** giúp bạn tự tin tra từ điển và phát âm chính xác ngay từ lần đầu gặp từ mới, tránh các lỗi kinh điển của người Việt như nuốt âm cuối (ending sounds), nhầm nguyên âm ngắn – dài (`/ɪ/` vs `/iː/`), hay đặt sai trọng âm từ.",
+      "sections": [
+        {
+          "title": "4 trọng tâm cần luyện khi học phát âm",
+          "content": "1. **44 âm IPA cơ bản**: Đặc biệt chú ý các cặp dễ nhầm (`/θ/` – `/ð/`, `/ʃ/` – `/s/`, `/ɪ/` – `/iː/`).\n2. **Ending sounds (Âm cuối)**: Giúp phân biệt `rice` / `right` / `ride` và chia đuôi `-s/-ed`.\n3. **Word Stress (Trọng âm từ)**: Rất quan trọng để người nghe nhận diện từ (như `PREsent` vs `preSENT`).\n4. **Connected Speech**: Nối âm và giảm âm trong câu tự nhiên."
+        }
+      ]
+    },
+    {
+      "ref": "node_method_root_words",
+      "name": "Root-Word Vocabulary (Học từ vựng theo gốc từ)",
+      "other_names": [
+        "Học từ vựng theo gốc từ",
+        "Morphology",
+        "Word Roots & Affixes"
+      ],
+      "category_refs": [
+        "cat_method",
+        "cat_prefix",
+        "cat_suffix"
+      ],
+      "brief": "Phương pháp giải phẫu từ vựng thành Tiền tố (Prefix) + Gốc từ (Root) + Hậu tố (Suffix) để nhân cấp số vốn từ và đoán nghĩa từ lạ khi đọc.",
+      "description": "Hơn 60% từ vựng tiếng Anh học thuật bắt nguồn từ gốc Latin và Hy Lạp. Thay vì học 10 từ rời rạc như 10 mật khẩu ngẫu nhiên, **Root-Word Vocabulary** giúp bạn nhóm chúng thành một gia đình từ có logic rõ ràng: chỉ cần biết `pre-`, `un-`, `-tion`, `-able` và gốc `dict`, bạn nắm trọn cả chuỗi `predict`, `prediction`, `predictable`, `unpredictable`.",
+      "sections": [
+        {
+          "title": "Công thức 3 phần của một từ vựng",
+          "content": "- **Prefix (Tiền tố)**: Đứng đầu, thay đổi hoặc bổ sung **nghĩa** (`pre-`, `re-`, `un-`).\n- **Root (Gốc từ)**: Mang **nghĩa lõi** (`dict` = nói, `view` = nhìn, `port` = mang).\n- **Suffix (Hậu tố)**: Đứng cuối, quyết định **từ loại** (`-tion`, `-ment` -> danh từ; `-able` -> tính từ)."
+        },
+        {
+          "title": "Lợi ích trực tiếp",
+          "content": "Tăng tốc độ đọc hiểu bài báo/IELTS vì bạn đoán được nghĩa và từ loại của từ chưa từng gặp, đồng thời ghi nhớ sâu nhờ liên kết mạng lưới thay vì học vẹt."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "node_english_hub", "to": "node_tenses_overview" },
+    { "from": "node_english_hub", "to": "node_conditionals" },
+    { "from": "node_english_hub", "to": "node_relative_clauses" },
+    { "from": "node_english_hub", "to": "node_passive_voice" },
+    { "from": "node_english_hub", "to": "node_modal_verbs" },
+    { "from": "node_english_hub", "to": "node_idioms_hub" },
+    { "from": "node_english_hub", "to": "node_methods_hub" },
+    { "from": "node_english_hub", "to": "node_method_root_words" },
+
+    { "from": "node_tenses_overview", "to": "node_present_simple" },
+    { "from": "node_tenses_overview", "to": "node_present_continuous" },
+    { "from": "node_tenses_overview", "to": "node_past_simple" },
+    { "from": "node_tenses_overview", "to": "node_present_perfect" },
+    { "from": "node_tenses_overview", "to": "node_future_simple" },
+    { "from": "node_tenses_overview", "to": "node_passive_voice" },
+
+    { "from": "node_present_simple", "to": "node_present_continuous" },
+    { "from": "node_past_simple", "to": "node_present_perfect" },
+    { "from": "node_conditionals", "to": "node_present_simple" },
+    { "from": "node_conditionals", "to": "node_past_simple" },
+    { "from": "node_conditionals", "to": "node_future_simple" },
+    { "from": "node_conditionals", "to": "node_modal_verbs" },
+    { "from": "node_passive_voice", "to": "node_modal_verbs" },
+    { "from": "node_relative_clauses", "to": "node_tenses_overview" },
+
+    { "from": "node_method_root_words", "to": "node_prefix_pre" },
+    { "from": "node_method_root_words", "to": "node_prefix_re" },
+    { "from": "node_method_root_words", "to": "node_prefix_un" },
+    { "from": "node_method_root_words", "to": "node_suffix_tion" },
+    { "from": "node_method_root_words", "to": "node_suffix_ment" },
+
+    { "from": "node_prefix_pre", "to": "node_vocab_previous" },
+    { "from": "node_prefix_pre", "to": "node_vocab_present" },
+    { "from": "node_prefix_pre", "to": "node_vocab_predict" },
+    { "from": "node_prefix_pre", "to": "node_vocab_prepare" },
+
+    { "from": "node_prefix_re", "to": "node_vocab_review" },
+    { "from": "node_prefix_re", "to": "node_vocab_rebuild" },
+
+    { "from": "node_prefix_un", "to": "node_vocab_unpredictable" },
+    { "from": "node_prefix_un", "to": "node_vocab_unfamiliar" },
+
+    { "from": "node_suffix_tion", "to": "node_vocab_prediction" },
+    { "from": "node_suffix_tion", "to": "node_vocab_preparation" },
+    { "from": "node_suffix_ment", "to": "node_vocab_improvement" },
+    { "from": "node_suffix_ment", "to": "node_vocab_achievement" },
+
+    { "from": "node_vocab_predict", "to": "node_vocab_prediction" },
+    { "from": "node_vocab_predict", "to": "node_vocab_unpredictable" },
+    { "from": "node_vocab_predict", "to": "node_future_simple" },
+    { "from": "node_vocab_prediction", "to": "node_future_simple" },
+    { "from": "node_vocab_prepare", "to": "node_vocab_preparation" },
+    { "from": "node_vocab_present", "to": "node_present_simple" },
+    { "from": "node_vocab_present", "to": "node_present_continuous" },
+    { "from": "node_vocab_present", "to": "node_present_perfect" },
+    { "from": "node_vocab_previous", "to": "node_past_simple" },
+    { "from": "node_vocab_review", "to": "node_method_spaced_repetition" },
+    { "from": "node_vocab_review", "to": "node_method_active_recall" },
+    { "from": "node_vocab_improvement", "to": "node_methods_hub" },
+
+    { "from": "node_idioms_hub", "to": "node_idiom_break_the_ice" },
+    { "from": "node_idioms_hub", "to": "node_idiom_piece_of_cake" },
+    { "from": "node_idioms_hub", "to": "node_idiom_once_in_a_blue_moon" },
+    { "from": "node_idioms_hub", "to": "node_idiom_hit_the_nail" },
+    { "from": "node_idioms_hub", "to": "node_idiom_under_the_weather" },
+    { "from": "node_idiom_once_in_a_blue_moon", "to": "node_present_simple" },
+
+    { "from": "node_methods_hub", "to": "node_method_spaced_repetition" },
+    { "from": "node_methods_hub", "to": "node_method_shadowing" },
+    { "from": "node_methods_hub", "to": "node_method_active_recall" },
+    { "from": "node_methods_hub", "to": "node_method_ipa" },
+    { "from": "node_methods_hub", "to": "node_method_root_words" },
+
+    { "from": "node_method_spaced_repetition", "to": "node_method_active_recall" },
+    { "from": "node_method_shadowing", "to": "node_method_ipa" },
+    { "from": "node_suffix_tion", "to": "node_method_ipa" }
+  ]
+}

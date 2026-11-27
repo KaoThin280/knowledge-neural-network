@@ -1,0 +1,76 @@
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    cpus: 0.25
+    mem_limit: 128m
+    command: ["redis-server", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    cpus: 0.75
+    mem_limit: 1024m
+    ports:
+      - "127.0.0.1:${KNN_API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - ../.env
+    environment:
+      PGHOST: db
+      PGDATABASE: knn
+      PGUSER: knn_app
+      REDIS_URL: redis://redis:6379/0
+    secrets:
+      - app_db_password
+    volumes:
+      - ../backend/src:/app/src:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    cpus: 0.25
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:${KNN_FRONTEND_PORT:-3000}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - ./frontend/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../frontend/app:/srv/frontend:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+secrets:
+  app_db_password:
+    file: ./.app-db-password

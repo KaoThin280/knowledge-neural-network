@@ -1,0 +1,1004 @@
+{
+  "schema_version": "1.0",
+  "repository": {
+    "name": "Knowledge Orbit",
+    "description": "Kho tri thức giới thiệu toàn diện về hệ thống Knowledge Orbit — nền tảng xây dựng bản đồ tri thức 2D/3D, tổ chức liên kết khái niệm thông minh, trợ lý AI có kiểm duyệt và chia sẻ cộng đồng.",
+    "visibility": "public",
+    "home_node_ref": "node_orbit_home"
+  },
+  "categories": [
+    {
+      "ref": "cat_intro",
+      "name": "Giới thiệu",
+      "color": "#818cf8"
+    },
+    {
+      "ref": "cat_graph",
+      "name": "Đồ thị & Hiển thị",
+      "color": "#38bdf8"
+    },
+    {
+      "ref": "cat_knowledge",
+      "name": "Quản lý Tri thức",
+      "color": "#34d399"
+    },
+    {
+      "ref": "cat_links",
+      "name": "Liên kết & Tổ chức",
+      "color": "#fbbf24"
+    },
+    {
+      "ref": "cat_ai",
+      "name": "Trợ lý AI & Mở rộng",
+      "color": "#f472b6"
+    },
+    {
+      "ref": "cat_community",
+      "name": "Cộng đồng",
+      "color": "#a78bfa"
+    },
+    {
+      "ref": "cat_account",
+      "name": "Tài khoản & Dữ liệu",
+      "color": "#fb923c"
+    }
+  ],
+  "nodes": [
+    {
+      "ref": "node_orbit_home",
+      "name": "Knowledge Orbit",
+      "other_names": [
+        "Bản đồ Tri thức",
+        "Knowledge Neural Network",
+        "Tổng quan Knowledge Orbit"
+      ],
+      "category_refs": [
+        "cat_intro"
+      ],
+      "brief": "Nền tảng xây dựng và khám phá bản đồ tri thức 2D/3D trực quan, giúp kết nối các khái niệm thành mạng lưới sống động kèm Trợ lý AI và thư viện cộng đồng.",
+      "description": "Knowledge Orbit là không gian tổ chức tri thức hiện đại, nơi mỗi khái niệm là một Node và mỗi mối quan hệ là một liên kết trực quan trong không gian 2D hoặc 3D. Thay vì cất giữ ghi chú rời rạc trong từng thư mục tách biệt, bạn có thể nhìn thấy bức tranh tổng thể của toàn bộ lĩnh vực đang học, phóng to vào từng cụm kiến thức, trò chuyện cùng Trợ lý AI dựa trên chính kho dữ liệu của mình và chia sẻ hoặc sao chép kho tri thức từ cộng đồng.",
+      "sections": [
+        {
+          "title": "Điểm nổi bật của nền tảng",
+          "content": "- Đồ thị trực quan hỗ trợ cả chế độ 2D và 3D với hai phong cách hiển thị Chi tiết (Orbit) và Đơn giản (Obsidian).\n- Soạn thảo linh hoạt với liên kết thông minh bằng cú pháp @ và new(Tên mới).\n- Trợ lý AI hỏi đáp theo ngữ cảnh kho tri thức và đề xuất chỉnh sửa có sự phê duyệt của người dùng.\n- Thư viện cộng đồng cho phép duyệt, bình chọn và sao chép kho mẫu chỉ với một cú nhấp."
+        },
+        {
+          "title": "Cách khám phá kho tri thức này",
+          "content": "Bạn đang đứng tại Node trung tâm (Home Node). Hãy nhấp vào các Node xung quanh để đi sâu vào từng nhóm tính năng: Giới thiệu, Đồ thị & Hiển thị, Quản lý Tri thức, Liên kết & Tổ chức, Trợ lý AI & Mở rộng, Cộng đồng và Tài khoản & Dữ liệu."
+        }
+      ]
+    },
+    {
+      "ref": "node_philosophy",
+      "name": "Triết lý Bản đồ Tri thức",
+      "other_names": [
+        "Tư duy mạng lưới",
+        "Mạng lưới tri thức"
+      ],
+      "category_refs": [
+        "cat_intro"
+      ],
+      "brief": "Tri thức trong tự nhiên không nằm thẳng hàng theo thư mục mà liên kết đa chiều; Knowledge Orbit mô phỏng cách bộ não ghi nhớ bằng mạng lưới khái niệm.",
+      "description": "Các công cụ ghi chú truyền thống thường buộc người dùng phải đặt một ý tưởng vào duy nhất một thư mục. Khi kiến thức ngày càng nhiều, các ghi chú dễ bị thất lạc và tách rời bối cảnh. Knowledge Orbit áp dụng triết lý Bản đồ Tri thức: một khái niệm có thể thuộc nhiều phân loại cùng lúc và nối trực tiếp tới mọi khái niệm liên quan. Nhờ vậy, bạn vừa nắm được chi tiết từng mục, vừa nhìn rõ vị trí của nó trong bức tranh toàn cảnh.",
+      "sections": [
+        {
+          "title": "Ba nguyên tắc cốt lõi",
+          "content": "1. Nguyên tử hóa khái niệm: Mỗi Node tập trung vào một chủ đề rõ ràng, có tóm tắt ngắn gọn và nội dung phân mục mạch lạc.\n2. Liên kết tạo ra hiểu biết sâu: Mỗi đường nối giúp bạn nhận ra quan hệ nhân quả, bổ trợ hoặc tương phản giữa các ý tưởng.\n3. Trực quan hóa để dẫn đường: Khoảng cách, màu sắc phân loại và cụm liên thông giúp bạn định hướng ngay lập tức dù kho có hàng trăm Node."
+        }
+      ]
+    },
+    {
+      "ref": "node_audience",
+      "name": "Đối tượng sử dụng & Lợi ích",
+      "other_names": [
+        "Người dùng mục tiêu",
+        "Giá trị mang lại"
+      ],
+      "category_refs": [
+        "cat_intro"
+      ],
+      "brief": "Phù hợp cho sinh viên, người tự học, nhà nghiên cứu, giảng viên và nhóm chuyên môn muốn hệ thống hóa, ôn tập và chia sẻ kiến thức hiệu quả.",
+      "description": "Knowledge Orbit được thiết kế dễ tiếp cận cho người mới bắt đầu nhưng đủ chiều sâu cho người làm nghiên cứu dài hạn. Bất kỳ ai cần tổng hợp lượng thông tin lớn và muốn nhìn thấy sự liên hệ giữa các chủ đề đều có thể tận dụng nền tảng này như một bộ não thứ hai trực quan.",
+      "sections": [
+        {
+          "title": "Ai nên sử dụng?",
+          "content": "- Sinh viên và học sinh: Hệ thống hóa môn học, ôn thi theo cụm chủ đề và nắm chắc khái niệm nền tảng.\n- Người tự học và chuyên gia: Xây dựng bản đồ kỹ năng nghề nghiệp, ghi chép tài liệu kỹ thuật hoặc kiến thức kinh doanh.\n- Giảng viên và người chia sẻ kiến thức: Tạo kho công khai làm giáo trình trực quan để người học khám phá hoặc sao chép về tự ghi chú.\n- Nhóm dự án: Chuẩn hóa thuật ngữ chung và liên kết tài liệu sản phẩm."
+        },
+        {
+          "title": "Lợi ích thiết thực",
+          "content": "Giảm thời gian tìm lại ghi chú cũ, phát hiện nhanh những mảng kiến thức còn trống, ghi nhớ lâu hơn nhờ hình ảnh không gian 2D/3D và tăng tốc tổng hợp tài liệu cùng Trợ lý AI."
+        }
+      ]
+    },
+    {
+      "ref": "node_quickstart",
+      "name": "Lộ trình bắt đầu nhanh",
+      "other_names": [
+        "Hướng dẫn nhập môn",
+        "Quickstart"
+      ],
+      "category_refs": [
+        "cat_intro"
+      ],
+      "brief": "Năm bước đơn giản để làm quen với Knowledge Orbit từ lúc mở trình duyệt đến khi sở hữu bản đồ tri thức đầu tiên của riêng bạn.",
+      "description": "Bạn không cần cài đặt phức tạp để bắt đầu. Ngay cả khi chưa đăng nhập, bạn vẫn có thể tương tác với đồ thị mẫu ở chế độ Khách. Khi sẵn sàng xây dựng kho riêng, chỉ cần làm theo lộ trình ngắn gọn dưới đây.",
+      "sections": [
+        {
+          "title": "5 bước làm quen nhanh",
+          "content": "1. Trải nghiệm đồ thị: Xoay không gian 3D, thử chuyển sang 2D, rê chuột lên Node để xem nhanh và nhấp vào Node để đổi tâm.\n2. Khám phá Cộng đồng: Mở tab Cộng đồng để xem các kho mẫu theo nhiều chủ đề.\n3. Đăng nhập hoặc đăng ký: Tạo tài khoản bằng email hoặc tiếp tục nhanh với Google.\n4. Tạo kho đầu tiên hoặc Sao chép kho mẫu: Bắt đầu từ trang trắng hoặc nhân bản một kho có sẵn về làm kho cá nhân.\n5. Thêm Node, nối liên kết và hỏi Trợ lý AI: Tạo các khái niệm đầu tiên, dùng @ để liên kết ngay khi viết và thử đặt câu hỏi trong ngăn kéo Trợ lý AI."
+        }
+      ]
+    },
+    {
+      "ref": "node_workspace",
+      "name": "Không gian làm việc (Workspace)",
+      "other_names": [
+        "Bố cục giao diện",
+        "Giao diện chính"
+      ],
+      "category_refs": [
+        "cat_intro",
+        "cat_graph"
+      ],
+      "brief": "Bố cục ba vùng khoa học gồm danh sách kho và Node bên trái, sân khấu đồ thị ở giữa và bảng chi tiết bên phải, tối ưu cho cả máy tính và di động.",
+      "description": "Giao diện chính của Knowledge Orbit được sắp xếp để mọi thao tác quan trọng đều nằm trong tầm tay mà không che khuất bản đồ tri thức. Thanh công cụ phía trên cho phép chuyển nhanh giữa Kho tri thức và Cộng đồng, đổi chế độ 2D/3D, quay về Home Node hoặc mở Trợ lý AI.",
+      "sections": [
+        {
+          "title": "Cấu trúc 3 vùng chính",
+          "content": "- Cột trái (Kho & Danh sách): Chọn kho đang mở, thực hiện các thao tác quản lý kho, tìm kiếm nhanh, duyệt Danh sách Node và Chú giải màu Category.\n- Vùng giữa (Đồ thị 2D/3D): Không gian tương tác chính cùng bộ Cài đặt UI, thanh thu phóng Zoom và chỉ báo cụm Node.\n- Cột phải (Node đang chọn): Hiển thị nội dung chi tiết, các nút chỉnh sửa, thống kê kết nối và danh sách liên kết của Node hiện tại.\n- Trên màn hình di động, hai bảng trái/phải tự động thu gọn thành ngăn kéo để dành trọn không gian cho đồ thị."
+        }
+      ]
+    },
+    {
+      "ref": "node_orbit_mode",
+      "name": "Chế độ Orbit 2D & 3D (Chi tiết)",
+      "other_names": [
+        "Kiểu Chi tiết",
+        "Đồ thị quỹ đạo"
+      ],
+      "category_refs": [
+        "cat_graph"
+      ],
+      "brief": "Chế độ hiển thị giàu thông tin theo phong cách quỹ đạo, hỗ trợ chuyển đổi linh hoạt giữa không gian 3D chiều sâu và mặt phẳng 2D rõ ràng.",
+      "description": "Kiểu Chi tiết (Orbit) là phong cách hiển thị đặc trưng của Knowledge Orbit. Các Node được bố trí theo cấu trúc quỹ đạo quanh tâm đang chọn, thể hiện rõ sắc màu phân loại, độ nổi bật của Node trung tâm và hiệu ứng chuyển động trôi nổi nhẹ nhàng. Bạn có thể chuyển tức thì giữa 3D để cảm nhận chiều sâu không gian và 2D khi cần quan sát phẳng, dễ đọc nhãn.",
+      "sections": [
+        {
+          "title": "Khi nào nên dùng 3D và 2D?",
+          "content": "- Chế độ 3D: Lý tưởng để khám phá tổng thể mạng lưới lớn, xoay đa góc nhìn và cảm nhận sự phân tầng giữa các cụm kiến thức.\n- Chế độ 2D: Phù hợp khi bạn muốn sắp xếp lại vị trí các Node theo sơ đồ tư duy phẳng, chụp ảnh minh họa hoặc đọc nhanh nhãn tên của nhiều Node cùng lúc."
+        }
+      ]
+    },
+    {
+      "ref": "node_obsidian_mode",
+      "name": "Chế độ Obsidian (Đơn giản)",
+      "other_names": [
+        "Kiểu Đơn giản",
+        "Đồ thị tối giản"
+      ],
+      "category_refs": [
+        "cat_graph"
+      ],
+      "brief": "Phong cách hiển thị tối giản, giảm chi tiết trang trí để tập trung tối đa vào cấu trúc mạng lưới và các đường liên kết giữa khái niệm.",
+      "description": "Trong bảng Cài đặt UI, bạn có thể chuyển kiểu đồ thị từ Chi tiết sang Đơn giản (Obsidian) bất cứ lúc nào. Phong cách này mang lại cảm giác gọn gàng, tương phản rõ nét và đặc biệt hữu ích khi bạn làm việc với kho tri thức có mật độ liên kết dày đặc hoặc muốn không gian nhìn thật tĩnh để tập trung phân tích cấu trúc.",
+      "sections": [
+        {
+          "title": "Ưu điểm của chế độ Đơn giản",
+          "content": "- Làm nổi bật ngay cấu trúc cầu nối và các điểm nút quan trọng trong đồ thị.\n- Giảm nhiễu thị giác khi phóng xa để nhìn toàn bộ hàng chục hoặc hàng trăm Node.\n- Vẫn giữ nguyên đầy đủ khả năng xoay 2D/3D, lọc màu phân loại, xem nhanh khi rê chuột và điều chỉnh kích thước Node."
+        }
+      ]
+    },
+    {
+      "ref": "node_ui_controls",
+      "name": "Thu phóng & Tùy chỉnh giao diện",
+      "other_names": [
+        "Cài đặt UI",
+        "Zoom & Kích thước Node"
+      ],
+      "category_refs": [
+        "cat_graph"
+      ],
+      "brief": "Tùy biến trải nghiệm nhìn theo sở thích với thanh thu phóng Zoom, chỉnh kích thước Node, hiệu ứng trôi nổi, đặt lại bố cục và thu gọn danh sách.",
+      "description": "Knowledge Orbit cung cấp bộ công cụ tinh chỉnh trực tiếp ngay trên khung đồ thị để phù hợp với từng kích thước màn hình và mật độ dữ liệu của kho tri thức. Mọi thay đổi đều phản hồi tức thì mà không làm gián đoạn quá trình đọc.",
+      "sections": [
+        {
+          "title": "Các tùy chỉnh sẵn có",
+          "content": "- Cài đặt UI: Chọn kiểu đồ thị (Chi tiết / Đơn giản), kéo thanh trượt Kích thước Node theo tỷ lệ phần trăm, bật/tắt và chỉnh cường độ Hiệu ứng trôi nổi.\n- Thu phóng (Zoom): Dùng nút trừ (−), cộng (+) ở góc dưới hoặc cuộn chuột, kèm hiển thị tỷ lệ phần trăm so với góc nhìn ban đầu.\n- Đặt lại nhanh: Nút Góc nhìn đưa camera về vị trí chuẩn; nút Bố cục Node khôi phục vị trí các Node bạn đã kéo tay.\n- Thu gọn danh sách: Nút Thu gọn / Mở rộng ở Danh sách Node và Chú giải màu Category giúp tối ưu diện tích cột trái."
+        }
+      ]
+    },
+    {
+      "ref": "node_home_cluster",
+      "name": "Home Node & Điều hướng cụm",
+      "other_names": [
+        "Tâm mặc định",
+        "Cụm liên thông"
+      ],
+      "category_refs": [
+        "cat_graph",
+        "cat_links"
+      ],
+      "brief": "Chọn một Node làm tâm mặc định (Home Node) cho cả kho, quay về điểm xuất phát bằng một cú nhấp và theo dõi rõ ranh giới các cụm kiến thức.",
+      "description": "Mỗi kho tri thức có thể chỉ định một Home Node làm điểm neo khởi đầu mỗi khi mở kho. Trên thanh trạng thái của khung đồ thị, hệ thống luôn hiển thị số Node trong cụm chính, kích thước cụm hiện tại bạn đang xem và số Node nằm ngoài cụm (chưa nối vào cụm chính). Điều này giúp bạn dễ dàng nhận ra các nhóm kiến thức độc lập hoặc các ghi chú đang bị cô lập.",
+      "sections": [
+        {
+          "title": "Thao tác điều hướng theo tâm",
+          "content": "- Nhấp vào bất kỳ Node nào trên đồ thị hoặc trong danh sách để chuyển Node đó làm tâm quan sát hiện tại.\n- Nhấn nút Trung tâm trên thanh công cụ để lập tức đưa camera và tiêu điểm trở về Home Node.\n- Với kho của mình, bạn có thể nhấn Đặt tâm ở bảng bên phải để thay đổi Home Node bất cứ lúc nào."
+        }
+      ]
+    },
+    {
+      "ref": "node_graph_interaction",
+      "name": "Thao tác tương tác trên đồ thị",
+      "other_names": [
+        "Điều khiển 2D/3D",
+        "Menu chuột phải"
+      ],
+      "category_refs": [
+        "cat_graph"
+      ],
+      "brief": "Điều khiển đồ thị mượt mà bằng chuột và bàn phím: xoay 3D, kéo thả vị trí Node theo chiều sâu, chuyển tâm nhanh và mở menu chuột phải.",
+      "description": "Khung đồ thị được thiết kế để phản hồi tự nhiên như khi bạn cầm nắm một mô hình trực quan trên bàn làm việc. Thanh Hướng dẫn thao tác ở góc dưới luôn sẵn sàng nhắc lại các cử chỉ cơ bản khi bạn cần.",
+      "sections": [
+        {
+          "title": "Các cử chỉ chính",
+          "content": "- Kéo nền trống: Xoay không gian 3D hoặc di chuyển khung nhìn trong 2D.\n- Kéo một Node: Tự do sắp xếp lại vị trí của Node; giữ phím Shift kết hợp kéo trong chế độ 3D để thay đổi chiều sâu.\n- Cuộn con lăn chuột: Phóng to hoặc thu nhỏ mượt mà.\n- Nhấp chuột trái vào Node: Chọn Node và đặt làm tâm quan sát.\n- Nhấp chuột phải vào Node: Mở menu thao tác nhanh ngay tại chỗ."
+        }
+      ]
+    },
+    {
+      "ref": "node_hover_sheet",
+      "name": "Xem nhanh (Hover Peek) & Trang chi tiết Node",
+      "other_names": [
+        "Thẻ xem trước",
+        "Trang chi tiết trượt lên"
+      ],
+      "category_refs": [
+        "cat_graph",
+        "cat_knowledge"
+      ],
+      "brief": "Rê chuột để đọc nhanh tóm tắt mà không rời đồ thị, hoặc mở Trang chi tiết trượt lên để đọc trọn vẹn nội dung dài và chỉnh sửa ngay.",
+      "description": "Khi duyệt một bản đồ lớn, bạn thường muốn biết nhanh một Node nói về điều gì trước khi chuyển hẳn sang nó. Thẻ Xem nhanh (Hover Peek) sẽ hiện ngay cạnh con trỏ với phân loại, tiêu đề và đoạn tóm tắt, kèm nút Chọn tâm hoặc Xem chi tiết. Khi cần đọc sâu, Trang chi tiết trượt lên (Slide-up Sheet) mang đến bố cục đọc rộng rãi cho cả Tóm tắt, Nội dung chính và các mục Nội dung phụ.",
+      "sections": [
+        {
+          "title": "Đọc liền mạch và chỉnh sửa tại chỗ",
+          "content": "- Hover Peek hoạt động trên cả Node ngoài đồ thị lẫn các liên kết khái niệm nằm trong văn bản.\n- Trong Trang chi tiết, chủ kho có thể nhấn Chỉnh sửa nhanh để cập nhật ngay hoặc mở trình Chỉnh sửa đầy đủ & liên kết mà không cần quay lại cột bên."
+        }
+      ]
+    },
+    {
+      "ref": "node_create_edit",
+      "name": "Tạo & Chỉnh sửa Node",
+      "other_names": [
+        "Sửa nhanh & Sửa đầy đủ",
+        "Cấu trúc Node"
+      ],
+      "category_refs": [
+        "cat_knowledge"
+      ],
+      "brief": "Xây dựng nội dung tri thức có cấu trúc rõ ràng gồm Tên, Tên gọi khác, Phân loại, Tóm tắt, Nội dung chính và các mục Nội dung phụ linh hoạt.",
+      "description": "Mỗi Node trong Knowledge Orbit được tổ chức theo nhiều tầng thông tin để vừa dễ lướt nhanh vừa đủ sâu để tra cứu lâu dài. Hệ thống cung cấp hai chế độ biên tập: Sửa nhanh ngay tại bảng bên phải (hoặc trang chi tiết) cho các cập nhật ngắn, và Sửa đầy đủ mở hộp thoại rộng rãi để thêm các mục Nội dung phụ, tên gọi khác và quản lý liên kết.",
+      "sections": [
+        {
+          "title": "Các thành phần của một Node",
+          "content": "- Tên Node: Tên chính ngắn gọn, duy nhất trong kho.\n- Tên gọi khác (Alias): Từ đồng nghĩa, tên tiếng Anh hoặc chữ viết tắt.\n- Tóm tắt (Brief): Đoạn ngắn giúp nắm ý chính ngay trên thẻ Xem nhanh.\n- Nội dung chính (Description): Phần giải thích trọng tâm, hỗ trợ liên kết thông minh.\n- Nội dung phụ (Sections): Các tiểu mục có tiêu đề riêng như Ví dụ, Công thức, Lưu ý hoặc Tài liệu tham khảo."
+        }
+      ]
+    },
+    {
+      "ref": "node_multicategory",
+      "name": "Đa phân loại (Multi-Category) & Chú giải màu",
+      "other_names": [
+        "Phân loại nhiều chủ đề",
+        "Bảng màu Category"
+      ],
+      "category_refs": [
+        "cat_knowledge",
+        "cat_graph"
+      ],
+      "brief": "Gắn nhiều phân loại cho cùng một Node để phản ánh kiến thức liên ngành, hiển thị màu sắc nổi bật cùng bảng Chú giải màu trực quan.",
+      "description": "Một khái niệm thực tế thường giao thoa giữa nhiều chủ đề. Thay vì ép bạn chọn một nhãn duy nhất, Knowledge Orbit hỗ trợ Đa phân loại: chỉ cần nhập các phân loại cách nhau bằng dấu phẩy khi tạo hoặc sửa Node. Hệ thống tự động quản lý danh sách phân loại, gán màu sắc hài hòa trên nền tối và tổng hợp vào bảng Chú giải màu Category ở cột trái.",
+      "sections": [
+        {
+          "title": "Lợi ích của Đa phân loại",
+          "content": "- Phản ánh đúng bản chất liên kết đa ngành của tri thức.\n- Nhận diện ngay chủ đề của từng vùng đồ thị thông qua mã màu.\n- Dễ dàng lọc và thống kê số lượng Node thuộc từng phân loại trong Chú giải màu."
+        }
+      ]
+    },
+    {
+      "ref": "node_bulk_ops",
+      "name": "Xem trước ảnh hưởng & Thao tác hàng loạt",
+      "other_names": [
+        "Xóa theo phân loại",
+        "Hủy liên kết hàng loạt"
+      ],
+      "category_refs": [
+        "cat_knowledge"
+      ],
+      "brief": "Dọn dẹp và tái cấu trúc kho tri thức nhanh chóng với tính năng Xóa theo phân loại và Hủy liên kết hàng loạt, luôn kèm bước xem trước tác động.",
+      "description": "Khi kho tri thức phát triển lớn hoặc sau khi sao chép một kho mẫu, bạn đôi khi cần lược bỏ cả một nhóm chủ đề không dùng tới hoặc gỡ nhiều liên kết cùng lúc để sắp xếp lại cấu trúc. Knowledge Orbit tích hợp sẵn các thao tác hàng loạt ngay trên thanh quản lý kho, đi kèm cơ chế xem trước ảnh hưởng trước khi xác nhận.",
+      "sections": [
+        {
+          "title": "An toàn trước khi thay đổi lớn",
+          "content": "- Xóa loại (Xóa theo phân loại): Chọn phân loại cần dọn dẹp và xem rõ những Node nào sẽ bị ảnh hưởng (bao gồm cảnh báo với các Node mang nhiều phân loại) trước khi xác nhận.\n- Hủy liên kết hàng loạt: Chọn nhanh nhiều cạnh nối cần gỡ trong cùng một bước thay vì mở từng Node một.\n- Mọi thao tác phá hủy đều yêu cầu xác nhận rõ ràng để tránh nhầm lẫn."
+        }
+      ]
+    },
+    {
+      "ref": "node_repo_management",
+      "name": "Quản lý Kho tri thức cá nhân",
+      "other_names": [
+        "Tạo & Chỉnh sửa Kho",
+        "Kho cá nhân"
+      ],
+      "category_refs": [
+        "cat_knowledge"
+      ],
+      "brief": "Tổ chức nhiều chủ đề tách biệt trong từng Kho tri thức riêng: tạo mới, chỉnh sửa thông tin, chuyển đổi kho nhanh và quản lý vòng đời kho.",
+      "description": "Mỗi dự án, môn học hoặc lĩnh vực chuyên môn có thể được lưu trong một Kho tri thức riêng biệt. Ngay ở đầu cột trái, bạn có thể chuyển qua lại giữa các kho của mình và các kho công khai đang mở, tạo kho mới, sửa tên và mô tả, điều chỉnh chế độ hiển thị hoặc xóa kho khi không còn nhu cầu.",
+      "sections": [
+        {
+          "title": "Tổ chức nhiều kho hiệu quả",
+          "content": "- Tách riêng từng lĩnh vực lớn thành các kho độc lập để đồ thị luôn gọn và dễ tập trung.\n- Viết mô tả kho súc tích để dễ nhớ mục đích và giúp cộng đồng hiểu rõ nếu bạn công khai kho.\n- Đặt một Home Node mang tính tổng quan làm cửa ngõ bước vào toàn bộ kho."
+        }
+      ]
+    },
+    {
+      "ref": "node_node_metrics",
+      "name": "Chỉ số kết nối của Node",
+      "other_names": [
+        "Thống kê Node",
+        "Phân tích mạng cục bộ"
+      ],
+      "category_refs": [
+        "cat_knowledge",
+        "cat_links"
+      ],
+      "brief": "Bốn chỉ số trực quan ngay tại bảng chi tiết giúp đánh giá tầm quan trọng và mức độ liên thông của từng khái niệm trong kho.",
+      "description": "Khi chọn một Node bất kỳ, cột bên phải tự động tính toán và hiển thị 4 chỉ số kết nối: Liên kết trực tiếp, số Node trong 2 bước, số Node trong Cụm hiện tại và số Node Ngoài cụm. Nhờ các con số này, bạn nhanh chóng nhận ra đâu là khái niệm trung tâm và đâu là ghi chú cần bổ sung liên kết.",
+      "sections": [
+        {
+          "title": "Ý nghĩa 4 chỉ số",
+          "content": "- Liên kết trực tiếp: Số khái niệm nối thẳng tới Node đang chọn.\n- Node trong 2 bước: Phạm vi ảnh hưởng mở rộng của khái niệm trong vùng lân cận.\n- Cụm hiện tại: Tổng số Node liên thông được với Node đang chọn.\n- Ngoài cụm: Số Node thuộc các nhánh tách rời chưa nối vào cụm hiện tại."
+        }
+      ]
+    },
+    {
+      "ref": "node_manual_link",
+      "name": "Liên kết thủ công & Tìm kiếm nhanh",
+      "other_names": [
+        "Chế độ chỉnh sửa liên kết",
+        "Nối cạnh thủ công"
+      ],
+      "category_refs": [
+        "cat_links"
+      ],
+      "brief": "Chủ động thêm hoặc gỡ liên kết giữa các Node ngay tại cột phải với ô tìm kiếm nhanh giúp thao tác chính xác ngay cả trong kho lớn.",
+      "description": "Bên cạnh liên kết tự động khi viết bài, Knowledge Orbit cho phép bạn kiểm soát chính xác từng đường nối bằng chế độ Liên kết thủ công. Chỉ cần nhấn nút Liên kết trên bảng thông tin Node, danh sách sẽ chuyển sang chế độ chỉnh sửa để bạn tìm kiếm và đánh dấu nối hoặc ngắt nối ngay lập tức.",
+      "sections": [
+        {
+          "title": "Mẹo quản lý liên kết gọn gàng",
+          "content": "- Dùng ô Tìm trong danh sách liên kết để lọc nhanh tên Node muốn nối hoặc muốn kiểm tra.\n- Ưu tiên tạo các liên kết mang ý nghĩa rõ ràng (nguyên nhân, thành phần, ví dụ, so sánh) thay vì nối tràn lan để đồ thị giữ được cấu trúc đẹp và dễ đọc."
+        }
+      ]
+    },
+    {
+      "ref": "node_smart_link",
+      "name": "Liên kết thông minh kiểu Obsidian",
+      "other_names": [
+        "Cú pháp @ và new(...)",
+        "Auto-link thông minh"
+      ],
+      "category_refs": [
+        "cat_links",
+        "cat_knowledge"
+      ],
+      "brief": "Tự động liên kết ngay trong lúc gõ văn bản bằng cú pháp @ cho Node có sẵn, new(Tên mới) để tạo và nối tức thì, kèm tính năng Auto-link.",
+      "description": "Khi soạn thảo Nội dung chính của một Node, bạn không cần dừng lại để chuyển qua lại giữa các màn hình chỉ để nối liên kết. Hãy gõ ký tự @ để mở danh sách gợi ý các Node đã tồn tại trong kho và chèn liên kết trực tiếp. Nếu nhắc đến một khái niệm chưa có, chỉ cần gõ new(Tên khái niệm mới) — khi lưu, hệ thống sẽ tự tạo Node mới và thiết lập liên kết hai chiều cho bạn.",
+      "sections": [
+        {
+          "title": "Tăng tốc với Auto-link",
+          "content": "- Gõ @ + từ khóa: Gợi ý và liên kết ngay tới Node sẵn có trong kho.\n- Gõ new(Tên mới): Tự động khởi tạo Node mới chưa tồn tại và nối thẳng với Node hiện tại.\n- Nút Auto-link: Quét nội dung của Node đang chọn để phát hiện các khái niệm trùng tên hoặc trùng alias đã có trong kho và tự động nối liên kết."
+        }
+      ]
+    },
+    {
+      "ref": "node_search_filter",
+      "name": "Tìm kiếm & Lọc Node theo phân loại",
+      "other_names": [
+        "Tìm kiếm toàn cục",
+        "Lọc Category"
+      ],
+      "category_refs": [
+        "cat_links"
+      ],
+      "brief": "Định vị tức thì bất kỳ khái niệm nào theo tên, alias hoặc phân loại bằng thanh tìm kiếm toàn cục và bộ lọc Chú giải màu.",
+      "description": "Dù kho tri thức có hàng trăm khái niệm, bạn vẫn có thể đến đúng Node cần tìm chỉ sau vài phím gõ. Ô tìm kiếm ở cột trái hỗ trợ đối chiếu đồng thời theo tên Node, tên gọi khác (alias) và tên phân loại. Kết hợp với việc chọn phân loại trong Chú giải màu Category, bạn dễ dàng thu hẹp danh sách để ôn tập theo từng mảng kiến thức.",
+      "sections": [
+        {
+          "title": "Cách tìm kiếm hiệu quả",
+          "content": "- Gõ một phần tên tiếng Việt, từ tiếng Anh hoặc từ viết tắt đã lưu trong alias.\n- Nhấp vào kết quả trong Danh sách Node để đồ thị tự động xoay và đưa bạn tới đúng Node đó.\n- Kết hợp lọc phân loại để rà soát nhanh những Node cùng nhóm chủ đề."
+        }
+      ]
+    },
+    {
+      "ref": "node_aliases",
+      "name": "Tên gọi khác (Alias) & Chuẩn hóa khái niệm",
+      "other_names": [
+        "Từ đồng nghĩa",
+        "Định danh khái niệm"
+      ],
+      "category_refs": [
+        "cat_links",
+        "cat_knowledge"
+      ],
+      "brief": "Lưu các tên gọi đồng nghĩa, thuật ngữ tiếng Anh và từ viết tắt cho từng Node để tìm kiếm linh hoạt và tránh trùng lặp khái niệm.",
+      "description": "Một khái niệm thường được gọi theo nhiều cách khác nhau tùy ngữ cảnh — ví dụ tên tiếng Việt đầy đủ, thuật ngữ gốc tiếng Anh hoặc ký hiệu viết tắt. Tính năng Tên gọi khác (Alias) giúp gom tất cả cách gọi ấy về đúng một Node duy nhất, đảm bảo kho tri thức sạch sẽ, không bị phân mảnh và hỗ trợ tốt hơn cho cả tìm kiếm lẫn Auto-link.",
+      "sections": [
+        {
+          "title": "Khi nào nên thêm Alias?",
+          "content": "- Khi khái niệm có thuật ngữ tiếng Anh phổ biến song song với tên tiếng Việt.\n- Khi có từ viết tắt thường dùng trong ghi chép nhanh.\n- Khi bạn muốn tính năng tìm kiếm và Auto-link nhận diện chính xác dù bạn gõ cách gọi nào."
+        }
+      ]
+    },
+    {
+      "ref": "node_ai_qa",
+      "name": "Trợ lý AI Hỏi đáp trên Kho Tri thức",
+      "other_names": [
+        "AI Chat theo ngữ cảnh",
+        "Hỏi đáp tri thức"
+      ],
+      "category_refs": [
+        "cat_ai"
+      ],
+      "brief": "Hỏi đáp trực tiếp với Trợ lý AI ngay bên cạnh đồ thị; AI dựa trên nội dung và mối liên kết trong chính kho hiện tại để trả lời bám sát ngữ cảnh.",
+      "description": "Nhấn nút Trợ lý AI trên thanh công cụ để mở ngăn kéo trò chuyện ngay bên cạnh bản đồ. Khác với công cụ hỏi đáp chung chung, Trợ lý AI trong Knowledge Orbit đọc hiểu cấu trúc các Node và liên kết của kho bạn đang mở để giải thích khái niệm, so sánh hai chủ đề, tóm tắt một cụm kiến thức hoặc chỉ ra các điểm liên quan ngay trong kho của bạn.",
+      "sections": [
+        {
+          "title": "Các câu hỏi gợi ý",
+          "content": "- Hãy tóm tắt mối quan hệ giữa hai khái niệm này trong kho của tôi.\n- Dựa trên kho hiện tại, tôi nên học theo thứ tự nào từ Node trung tâm?\n- Có điểm nào đang còn thiếu hoặc chưa liên kết rõ giữa các chủ đề không?"
+        }
+      ]
+    },
+    {
+      "ref": "node_ai_proposals",
+      "name": "Đề xuất thay đổi có phê duyệt (Human-in-the-loop)",
+      "other_names": [
+        "AI Proposals",
+        "Duyệt thay đổi từ AI"
+      ],
+      "category_refs": [
+        "cat_ai",
+        "cat_knowledge"
+      ],
+      "brief": "AI đề xuất thêm Node, bổ sung nội dung hoặc nối liên kết dưới dạng bản nháp để bạn xem trước và phê duyệt, đảm bảo bạn luôn làm chủ dữ liệu.",
+      "description": "Knowledge Orbit đặt con người ở vị trí kiểm soát trung tâm (Human-in-the-loop). Khi bạn yêu cầu Trợ lý AI mở rộng kho tri thức — chẳng hạn gợi ý thêm các Node mới, làm rõ mô tả hoặc đề xuất liên kết còn thiếu — hệ thống sẽ tạo ra một Đề xuất thay đổi (Proposal) thay vì tự ý sửa kho. Bạn có thể đọc kỹ từng thay đổi, chọn Chấp nhận để áp dụng vào đồ thị hoặc Từ chối nếu chưa phù hợp.",
+      "sections": [
+        {
+          "title": "Vì sao cơ chế phê duyệt quan trọng?",
+          "content": "- Bảo toàn chất lượng và phong cách ghi chép cá nhân của kho tri thức.\n- Tránh rủi ro AI ghi đè hoặc tạo thông tin ngoài ý muốn.\n- Biến AI thành người cộng tác đáng tin cậy: AI làm phần nháp nhanh, bạn giữ quyền quyết định cuối cùng."
+        }
+      ]
+    },
+    {
+      "ref": "node_mcp_token",
+      "name": "Kết nối công cụ bên ngoài (MCP Token)",
+      "other_names": [
+        "Tích hợp MCP",
+        "Mã kết nối ứng dụng AI"
+      ],
+      "category_refs": [
+        "cat_ai",
+        "cat_account"
+      ],
+      "brief": "Tạo và quản lý MCP Token ngay trong mục Tài khoản để kết nối các ứng dụng AI hoặc trình soạn thảo bên ngoài vào kho tri thức một cách an toàn.",
+      "description": "Nếu bạn sử dụng các trợ lý AI hoặc công cụ làm việc bên ngoài hỗ trợ chuẩn kết nối MCP, bạn có thể tạo MCP Token riêng trong cửa sổ Tài khoản của Knowledge Orbit. Nhờ đó, công cụ quen thuộc của bạn có thể tra cứu tri thức hoặc gửi đề xuất cập nhật về đúng kho của bạn mà không cần chia sẻ mật khẩu tài khoản.",
+      "sections": [
+        {
+          "title": "Quản lý mã kết nối an toàn",
+          "content": "- Đặt tên rõ ràng cho từng mã theo thiết bị hoặc ứng dụng đang dùng.\n- Chỉ cấp quyền cho các công cụ bạn tin tưởng và thu hồi ngay mã không còn sử dụng trong tab MCP Token.\n- Mọi thay đổi được đề xuất qua kết nối bên ngoài vẫn tuân thủ nguyên tắc minh bạch và kiểm soát của chủ kho."
+        }
+      ]
+    },
+    {
+      "ref": "node_ai_workflow",
+      "name": "Ứng dụng AI vào học tập & nghiên cứu",
+      "other_names": [
+        "Quy trình học cùng AI",
+        "Khai thác AI hiệu quả"
+      ],
+      "category_refs": [
+        "cat_ai",
+        "cat_intro"
+      ],
+      "brief": "Kết hợp sức mạnh trực quan của bản đồ 2D/3D với Trợ lý AI để ôn tập chủ động, phát hiện lỗ hổng kiến thức và mở rộng kho nhanh chóng.",
+      "description": "Sức mạnh lớn nhất của Knowledge Orbit xuất hiện khi bạn kết hợp thao tác trực quan trên đồ thị với sự hỗ trợ của Trợ lý AI. Thay vì chỉ đọc thụ động, bạn có thể dùng AI để kiểm tra mức độ hiểu bài, gợi ý ví dụ thực tế cho từng Node và đề xuất những liên kết liên ngành mà bạn chưa từng nghĩ tới.",
+      "sections": [
+        {
+          "title": "Quy trình 4 bước gợi ý",
+          "content": "1. Tự phác thảo khung Node chính và các liên kết bạn đã hiểu.\n2. Nhờ Trợ lý AI rà soát xem cụm kiến thức còn thiếu mắt xích quan trọng nào.\n3. Xem xét và duyệt các Đề xuất thay đổi phù hợp để làm giàu bản đồ.\n4. Yêu cầu AI đặt câu hỏi ôn tập dựa trên chính các Node trong kho của bạn."
+        }
+      ]
+    },
+    {
+      "ref": "node_community_explore",
+      "name": "Khám phá Kho Cộng đồng",
+      "other_names": [
+        "Thư viện công khai",
+        "Tab Cộng đồng"
+      ],
+      "category_refs": [
+        "cat_community"
+      ],
+      "brief": "Duyệt, tìm kiếm và mở xem trực tiếp các kho tri thức công khai do cộng đồng và hệ thống chia sẻ ở chế độ đồ thị 2D/3D đầy đủ.",
+      "description": "Tab Cộng đồng là nơi hội tụ các bản đồ tri thức công khai thuộc nhiều lĩnh vực khác nhau — từ khoa học, công nghệ, ngôn ngữ đến kỹ năng sống. Bạn có thể tìm kiếm theo tên kho, mô tả hoặc tên tác giả, sau đó mở trực tiếp bất kỳ kho nào lên không gian 2D/3D để tham khảo và học hỏi.",
+      "sections": [
+        {
+          "title": "Khám phá dễ dàng cho mọi người",
+          "content": "- Cả thành viên đã đăng nhập lẫn Khách (Guest) đều có thể duyệt thư viện và xem đồ thị.\n- Hiển thị rõ mô tả kho, tác giả, số lượng bình chọn và đánh giá chung từ cộng đồng.\n- Mở nhanh bất kỳ kho nào ở chế độ chỉ đọc để tránh làm thay đổi bản gốc của tác giả."
+        }
+      ]
+    },
+    {
+      "ref": "node_clone_repo",
+      "name": "Sao chép (Clone) Kho tri thức",
+      "other_names": [
+        "Nhân bản kho mẫu",
+        "Tạo bản sao cá nhân"
+      ],
+      "category_refs": [
+        "cat_community",
+        "cat_knowledge"
+      ],
+      "brief": "Nhân bản trọn vẹn một kho công khai thành kho cá nhân của riêng bạn chỉ với một cú nhấp để tự do chỉnh sửa, ghi chú thêm và cá nhân hóa.",
+      "description": "Khi tìm thấy một bản đồ tri thức hay trong tab Cộng đồng, bạn không cần chép tay lại từ đầu. Tính năng Sao chép (Clone) sẽ tạo ngay một bản sao độc lập gồm đầy đủ Node, phân loại, màu sắc và liên kết trong danh sách kho cá nhân của bạn. Mọi chỉnh sửa trên bản sao đều hoàn toàn riêng tư và không ảnh hưởng đến kho gốc.",
+      "sections": [
+        {
+          "title": "Cách tận dụng kho mẫu",
+          "content": "- Sao chép kho khung kiến thức của môn học hoặc lĩnh vực mới để rút ngắn thời gian khởi tạo.\n- Bổ sung thêm ví dụ cá nhân, đổi cách diễn đạt theo giọng văn dễ nhớ của riêng bạn.\n- Xóa bớt các phân loại không cần thiết hoặc ghép thêm nhánh kiến thức mới."
+        }
+      ]
+    },
+    {
+      "ref": "node_vote_report",
+      "name": "Bình chọn, Đánh giá & Báo cáo nội dung",
+      "other_names": [
+        "Vote kho tri thức",
+        "Báo cáo vi phạm"
+      ],
+      "category_refs": [
+        "cat_community"
+      ],
+      "brief": "Góp phần xây dựng cộng đồng chất lượng bằng cách bình chọn cho kho hữu ích, gửi đánh giá ứng dụng và báo cáo nội dung không phù hợp.",
+      "description": "Sự tương tác tích cực của người dùng giúp thư viện cộng đồng ngày càng chất lượng và đáng tin cậy. Bạn có thể bình chọn cho những kho tri thức được biên soạn công phu để giúp người khác dễ tìm thấy hơn, gửi đánh giá trải nghiệm ứng dụng, đồng thời báo cáo ngay nếu gặp kho chứa nội dung sai lệch hoặc vi phạm quy chuẩn cộng đồng.",
+      "sections": [
+        {
+          "title": "Ba kênh phản hồi của người dùng",
+          "content": "- Bình chọn kho tri thức: Ghi nhận công sức của tác giả ngay trên thanh bình chọn của kho công khai.\n- Đánh giá ứng dụng: Chia sẻ mức độ hài lòng (theo thang sao) và góp ý cải tiến trong mục Cộng đồng hoặc Tài khoản.\n- Báo cáo vi phạm: Gửi lý do cụ thể để đội ngũ quản trị rà soát và xử lý kịp thời."
+        }
+      ]
+    },
+    {
+      "ref": "node_visibility",
+      "name": "Kho Riêng tư & Công khai",
+      "other_names": [
+        "Quyền hiển thị kho",
+        "Chế độ chỉ đọc"
+      ],
+      "category_refs": [
+        "cat_community",
+        "cat_account"
+      ],
+      "brief": "Chủ động chọn chế độ Riêng tư cho ghi chú cá nhân hoặc Công khai để chia sẻ với cộng đồng; người xem ngoài luôn ở chế độ chỉ đọc an toàn.",
+      "description": "Mỗi kho tri thức đều có nhãn trạng thái hiển thị rõ ràng ở góc trên cột trái. Chế độ Riêng tư đảm bảo chỉ mình bạn mới xem và chỉnh sửa được kho. Khi muốn chia sẻ thành quả học tập với bạn bè hoặc cộng đồng, bạn chỉ cần chuyển sang Công khai — mọi người có thể xem đồ thị và sao chép về làm bản riêng, trong khi quyền chỉnh sửa bản gốc vẫn thuộc duy nhất về bạn.",
+      "sections": [
+        {
+          "title": "Chuyển đổi linh hoạt",
+          "content": "- Bạn có thể giữ kho ở trạng thái Riêng tư trong suốt quá trình biên soạn, sau đó mới bật Công khai khi hoàn thiện.\n- Nếu muốn thu hồi chia sẻ, chỉ cần chuyển lại về Riêng tư bất cứ lúc nào trong phần Sửa thông tin kho."
+        }
+      ]
+    },
+    {
+      "ref": "node_guest_mode",
+      "name": "Trải nghiệm Khách (Guest Mode)",
+      "other_names": [
+        "Dùng thử không cần đăng nhập",
+        "Chế độ khách"
+      ],
+      "category_refs": [
+        "cat_community",
+        "cat_intro"
+      ],
+      "brief": "Mở ứng dụng và trải nghiệm ngay đồ thị 2D/3D cùng các kho công khai mà không cần đăng ký trước; đăng nhập bất cứ lúc nào khi muốn tạo kho riêng.",
+      "description": "Knowledge Orbit chào đón người dùng mới bằng chế độ Khách (Guest) thân thiện. Bạn có thể tự do xoay đồ thị 3D, thử chế độ Chi tiết và Đơn giản, đọc nội dung từng Node và duyệt kho cộng đồng để cảm nhận trọn vẹn giá trị sản phẩm trước khi quyết định tạo tài khoản.",
+      "sections": [
+        {
+          "title": "Phạm vi của chế độ Khách",
+          "content": "- Được phép: Duyệt kho công khai, xoay và thu phóng đồ thị 2D/3D, tìm kiếm Node, đọc chi tiết và tùy chỉnh giao diện hiển thị.\n- Cần đăng nhập để sử dụng: Tạo kho cá nhân, chỉnh sửa Node và liên kết, sao chép kho cộng đồng, bình chọn, nhập/xuất dữ liệu và quản lý MCP Token."
+        }
+      ]
+    },
+    {
+      "ref": "node_auth_google",
+      "name": "Đăng nhập & Đăng nhập Google",
+      "other_names": [
+        "Tài khoản người dùng",
+        "Google Sign-In"
+      ],
+      "category_refs": [
+        "cat_account"
+      ],
+      "brief": "Truy cập kho tri thức cá nhân nhanh chóng bằng email và mật khẩu truyền thống hoặc đăng nhập một chạm bằng tài khoản Google.",
+      "description": "Cửa sổ đăng nhập của Knowledge Orbit được thiết kế tối giản và rõ ràng. Bạn có thể tạo tài khoản mới bằng địa chỉ email cá nhân, hoặc chọn nút Tiếp tục với Google để đăng nhập nhanh mà không cần nhớ thêm mật khẩu mới. Sau khi đăng nhập, toàn bộ kho cá nhân và cài đặt của bạn sẽ sẵn sàng ngay lập tức.",
+      "sections": [
+        {
+          "title": "Tiện lợi và liền mạch",
+          "content": "- Hỗ trợ đầy đủ luồng Đăng nhập, Đăng ký tài khoản mới và Quên mật khẩu ngay trong cùng một giao diện.\n- Đăng nhập Google giúp rút ngắn thao tác khởi tạo tài khoản cho người dùng mới."
+        }
+      ]
+    },
+    {
+      "ref": "node_security_otp",
+      "name": "Bảo mật tài khoản & Xác thực OTP",
+      "other_names": [
+        "Xác minh email OTP",
+        "An toàn tài khoản"
+      ],
+      "category_refs": [
+        "cat_account"
+      ],
+      "brief": "Bảo vệ tài khoản người dùng bằng mã xác thực OTP gửi qua email khi đăng ký và đặt lại mật khẩu, kết hợp quản lý mật khẩu chủ động.",
+      "description": "An toàn dữ liệu cá nhân luôn được ưu tiên trong Knowledge Orbit. Khi tạo tài khoản bằng email hoặc thực hiện khôi phục mật khẩu, hệ thống gửi mã xác thực một lần (OTP) tới hộp thư của bạn để xác minh đúng chủ sở hữu. Ngoài ra, bạn có thể đổi mật khẩu định kỳ và kiểm soát các mã kết nối ngoài ngay trong Trung tâm Tài khoản.",
+      "sections": [
+        {
+          "title": "Thói quen bảo mật khuyên dùng",
+          "content": "- Sử dụng mật khẩu mạnh, không trùng lặp với các dịch vụ khác.\n- Không chia sẻ mã xác thực OTP hoặc MCP Token cho người khác.\n- Đăng xuất khi sử dụng trên máy tính công cộng hoặc thiết bị dùng chung."
+        }
+      ]
+    },
+    {
+      "ref": "node_import_export",
+      "name": "Nhập / Xuất dữ liệu (JSON & CSV)",
+      "other_names": [
+        "Sao lưu & Phục hồi",
+        "Import / Export"
+      ],
+      "category_refs": [
+        "cat_account",
+        "cat_knowledge"
+      ],
+      "brief": "Chủ động sao lưu toàn bộ kho tri thức ra tệp JSON chuẩn và nhập nhanh dữ liệu từ JSON hoặc bảng tính CSV để đưa kiến thức sẵn có lên đồ thị.",
+      "description": "Tri thức của bạn luôn thuộc về bạn. Tính năng Nhập / Xuất cho phép xuất trọn vẹn một kho tri thức (bao gồm thông tin kho, phân loại, danh sách Node và các liên kết) ra tệp JSON để sao lưu cục bộ hoặc chuyển sang kho khác. Ở chiều ngược lại, bạn có thể nhập tệp JSON chuẩn hoặc bảng tính CSV để nhanh chóng biến danh sách ghi chú sẵn có thành bản đồ 2D/3D.",
+      "sections": [
+        {
+          "title": "Hỗ trợ định dạng linh hoạt",
+          "content": "- Xuất JSON: Lưu giữ đầy đủ cấu trúc, màu phân loại, nội dung phụ và toàn bộ đường nối.\n- Nhập JSON: Khôi phục nhanh một kho đã sao lưu hoặc nhập bộ dữ liệu được chia sẻ.\n- Nhập CSV: Thuận tiện cho người dùng đang quản lý danh sách khái niệm bằng bảng tính, kèm thông báo kiểm tra rõ ràng nếu dữ liệu có dòng cần chỉnh sửa."
+        }
+      ]
+    },
+    {
+      "ref": "node_quota_admin",
+      "name": "Hạn mức lưu trữ & Quản trị cộng đồng",
+      "other_names": [
+        "Hạn mức sử dụng",
+        "Kiểm duyệt cộng đồng"
+      ],
+      "category_refs": [
+        "cat_account",
+        "cat_community"
+      ],
+      "brief": "Hệ thống áp dụng hạn mức lưu trữ hợp lý để giữ trải nghiệm mượt mà, cùng bộ công cụ quản trị giúp duy trì cộng đồng an toàn và chất lượng.",
+      "description": "Để đồ thị 2D/3D luôn phản hồi nhanh và tài nguyên được phân bổ công bằng cho mọi người dùng, Knowledge Orbit áp dụng hạn mức hợp lý về số lượng kho và quy mô dữ liệu trên mỗi tài khoản. Song song đó, đội ngũ quản trị có khu vực chuyên biệt để theo dõi sức khỏe cộng đồng, rà soát các báo cáo vi phạm và biên tập kho mẫu chuẩn mực.",
+      "sections": [
+        {
+          "title": "Vai trò của công tác quản trị",
+          "content": "- Xử lý minh bạch các báo cáo vi phạm đối với kho công khai theo từng trạng thái rõ ràng.\n- Xây dựng và cập nhật các kho mẫu chất lượng làm tài liệu tham khảo cho người dùng mới.\n- Hỗ trợ tài khoản và đảm bảo môi trường chia sẻ tri thức lành mạnh, tôn trọng lẫn nhau."
+        }
+      ]
+    },
+    {
+      "ref": "node_account_center",
+      "name": "Trung tâm Tài khoản",
+      "other_names": [
+        "Cài đặt tài khoản",
+        "Hồ sơ cá nhân"
+      ],
+      "category_refs": [
+        "cat_account"
+      ],
+      "brief": "Cửa sổ quản lý cá nhân tập trung với bốn thẻ chức năng: Hồ sơ, Mật khẩu, Đánh giá ứng dụng và Quản lý MCP Token.",
+      "description": "Khi đã đăng nhập, bạn có thể nhấn nút Tài khoản ở góc trên bên phải để mở Trung tâm Tài khoản. Mọi thiết lập liên quan đến danh tính cá nhân, bảo mật và tích hợp mở rộng đều được gom gọn vào một nơi dễ tìm, giúp bạn kiểm soát tài khoản của mình chỉ trong vài thao tác.",
+      "sections": [
+        {
+          "title": "4 thẻ chức năng chính",
+          "content": "1. Hồ sơ: Xem và cập nhật thông tin hiển thị của tài khoản.\n2. Mật khẩu: Thay đổi mật khẩu đăng nhập chủ động.\n3. Đánh giá: Gửi hoặc cập nhật đánh giá trải nghiệm của bạn về Knowledge Orbit.\n4. MCP Token: Tạo mới, theo dõi và thu hồi các mã kết nối cho công cụ AI bên ngoài."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "node_orbit_home",
+      "to": "node_philosophy"
+    },
+    {
+      "from": "node_orbit_home",
+      "to": "node_audience"
+    },
+    {
+      "from": "node_orbit_home",
+      "to": "node_quickstart"
+    },
+    {
+      "from": "node_orbit_home",
+      "to": "node_workspace"
+    },
+    {
+      "from": "node_orbit_home",
+      "to": "node_orbit_mode"
+    },
+    {
+      "from": "node_orbit_home",
+      "to": "node_create_edit"
+    },
+    {
+      "from": "node_orbit_home",
+      "to": "node_smart_link"
+    },
+    {
+      "from": "node_orbit_home",
+      "to": "node_ai_qa"
+    },
+    {
+      "from": "node_orbit_home",
+      "to": "node_community_explore"
+    },
+    {
+      "from": "node_orbit_home",
+      "to": "node_auth_google"
+    },
+    {
+      "from": "node_philosophy",
+      "to": "node_audience"
+    },
+    {
+      "from": "node_philosophy",
+      "to": "node_multicategory"
+    },
+    {
+      "from": "node_philosophy",
+      "to": "node_smart_link"
+    },
+    {
+      "from": "node_audience",
+      "to": "node_quickstart"
+    },
+    {
+      "from": "node_audience",
+      "to": "node_ai_workflow"
+    },
+    {
+      "from": "node_quickstart",
+      "to": "node_guest_mode"
+    },
+    {
+      "from": "node_quickstart",
+      "to": "node_workspace"
+    },
+    {
+      "from": "node_quickstart",
+      "to": "node_repo_management"
+    },
+    {
+      "from": "node_workspace",
+      "to": "node_orbit_mode"
+    },
+    {
+      "from": "node_workspace",
+      "to": "node_ui_controls"
+    },
+    {
+      "from": "node_workspace",
+      "to": "node_search_filter"
+    },
+    {
+      "from": "node_workspace",
+      "to": "node_hover_sheet"
+    },
+    {
+      "from": "node_orbit_mode",
+      "to": "node_obsidian_mode"
+    },
+    {
+      "from": "node_orbit_mode",
+      "to": "node_ui_controls"
+    },
+    {
+      "from": "node_orbit_mode",
+      "to": "node_home_cluster"
+    },
+    {
+      "from": "node_orbit_mode",
+      "to": "node_graph_interaction"
+    },
+    {
+      "from": "node_obsidian_mode",
+      "to": "node_ui_controls"
+    },
+    {
+      "from": "node_obsidian_mode",
+      "to": "node_graph_interaction"
+    },
+    {
+      "from": "node_ui_controls",
+      "to": "node_graph_interaction"
+    },
+    {
+      "from": "node_home_cluster",
+      "to": "node_graph_interaction"
+    },
+    {
+      "from": "node_home_cluster",
+      "to": "node_node_metrics"
+    },
+    {
+      "from": "node_home_cluster",
+      "to": "node_repo_management"
+    },
+    {
+      "from": "node_graph_interaction",
+      "to": "node_hover_sheet"
+    },
+    {
+      "from": "node_hover_sheet",
+      "to": "node_create_edit"
+    },
+    {
+      "from": "node_create_edit",
+      "to": "node_multicategory"
+    },
+    {
+      "from": "node_create_edit",
+      "to": "node_smart_link"
+    },
+    {
+      "from": "node_create_edit",
+      "to": "node_aliases"
+    },
+    {
+      "from": "node_create_edit",
+      "to": "node_repo_management"
+    },
+    {
+      "from": "node_multicategory",
+      "to": "node_search_filter"
+    },
+    {
+      "from": "node_multicategory",
+      "to": "node_bulk_ops"
+    },
+    {
+      "from": "node_bulk_ops",
+      "to": "node_repo_management"
+    },
+    {
+      "from": "node_bulk_ops",
+      "to": "node_manual_link"
+    },
+    {
+      "from": "node_repo_management",
+      "to": "node_visibility"
+    },
+    {
+      "from": "node_repo_management",
+      "to": "node_import_export"
+    },
+    {
+      "from": "node_repo_management",
+      "to": "node_clone_repo"
+    },
+    {
+      "from": "node_node_metrics",
+      "to": "node_manual_link"
+    },
+    {
+      "from": "node_manual_link",
+      "to": "node_smart_link"
+    },
+    {
+      "from": "node_manual_link",
+      "to": "node_search_filter"
+    },
+    {
+      "from": "node_smart_link",
+      "to": "node_aliases"
+    },
+    {
+      "from": "node_search_filter",
+      "to": "node_aliases"
+    },
+    {
+      "from": "node_ai_qa",
+      "to": "node_ai_proposals"
+    },
+    {
+      "from": "node_ai_qa",
+      "to": "node_ai_workflow"
+    },
+    {
+      "from": "node_ai_qa",
+      "to": "node_mcp_token"
+    },
+    {
+      "from": "node_ai_proposals",
+      "to": "node_create_edit"
+    },
+    {
+      "from": "node_ai_proposals",
+      "to": "node_ai_workflow"
+    },
+    {
+      "from": "node_ai_proposals",
+      "to": "node_mcp_token"
+    },
+    {
+      "from": "node_mcp_token",
+      "to": "node_account_center"
+    },
+    {
+      "from": "node_mcp_token",
+      "to": "node_security_otp"
+    },
+    {
+      "from": "node_community_explore",
+      "to": "node_clone_repo"
+    },
+    {
+      "from": "node_community_explore",
+      "to": "node_vote_report"
+    },
+    {
+      "from": "node_community_explore",
+      "to": "node_visibility"
+    },
+    {
+      "from": "node_community_explore",
+      "to": "node_guest_mode"
+    },
+    {
+      "from": "node_vote_report",
+      "to": "node_quota_admin"
+    },
+    {
+      "from": "node_vote_report",
+      "to": "node_account_center"
+    },
+    {
+      "from": "node_visibility",
+      "to": "node_guest_mode"
+    },
+    {
+      "from": "node_auth_google",
+      "to": "node_security_otp"
+    },
+    {
+      "from": "node_auth_google",
+      "to": "node_account_center"
+    },
+    {
+      "from": "node_auth_google",
+      "to": "node_guest_mode"
+    },
+    {
+      "from": "node_security_otp",
+      "to": "node_account_center"
+    },
+    {
+      "from": "node_import_export",
+      "to": "node_quota_admin"
+    },
+    {
+      "from": "node_account_center",
+      "to": "node_quota_admin"
+    }
+  ]
+}
