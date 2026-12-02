@@ -276,14 +276,15 @@ def _set_aliases(conn, nid: str, aliases: object) -> None:
 
 
 def _extract_section_title(data: dict) -> object:
-    """Resolve section title with fallback order: section_title -> title."""
-    raw = data.get("section_title")
-    if isinstance(raw, str) and raw.strip():
-        return raw
-    fallback = data.get("title")
-    if isinstance(fallback, str) and fallback.strip():
-        return fallback
-    return raw if raw is not None else fallback
+    """Resolve section title with fallback order: section_title -> title -> heading."""
+    first_non_none = None
+    for key in ("section_title", "title", "heading"):
+        val = data.get(key)
+        if isinstance(val, str) and val.strip():
+            return val
+        if first_non_none is None and val is not None:
+            first_non_none = val
+    return first_non_none
 
 
 def _set_sections(conn, nid: str, sections: object) -> None:
@@ -1525,7 +1526,7 @@ def resolve_node_ref(conn, rid: str, node_ref: str) -> dict:
         FROM node_aliases a
         JOIN nodes n ON n.id = a.node_id
         WHERE n.repository_id = %s AND a.normalized_alias = %s
-        ORDER BY n.name, n.id
+        ORDER BY n.name, id
         """,
         (rid, norm),
     ).fetchall()
@@ -1719,7 +1720,7 @@ def patch_node_section(conn, actor: dict, repo_id: str, node_ref: str, data: dic
             mutated = True
 
     if not mutated:
-        raise AppError(400, "validation_error", "Cần cung cấp section_title/title/action hoặc append_description.")
+        raise AppError(400, "validation_error", "Cần cung cấp section_title/title/heading/action hoặc append_description.")
 
     conn.execute(
         "UPDATE nodes SET version = version + 1, updated_at = now(), updated_by = %s WHERE repository_id = %s AND id = %s",
@@ -3076,11 +3077,20 @@ def sync_project_delta(
                         resolved_neighbors.append(nb_node["id"])
 
         inline_sec_title = _extract_section_title(item)
+        has_inline_sec = isinstance(inline_sec_title, str) and bool(inline_sec_title.strip())
         if existing is None:
+            if item.get("description") is not None:
+                raw_desc = item["description"]
+            elif not has_inline_sec and item.get("content") is not None:
+                raw_desc = item["content"]
+            elif item.get("append_description") is not None:
+                raw_desc = item["append_description"]
+            else:
+                raw_desc = ""
             create_payload: dict = {
                 "name": str(item.get("name") or ref).strip(),
                 "brief": item.get("brief") or "",
-                "description": item.get("description") or item.get("append_description") or "",
+                "description": raw_desc,
             }
             for opt in ("aliases", "categories", "sections", "auto_link"):
                 if item.get(opt) is not None:
@@ -3152,6 +3162,8 @@ def sync_project_delta(
                     continue
                 if item.get(opt) is not None:
                     update_payload[opt] = item[opt]
+            if not has_inline_sec and item.get("description") is None and item.get("content") is not None:
+                update_payload["description"] = item["content"]
             if raw_node_sections is not None and item.get("replace_sections"):
                 update_payload["sections"] = raw_node_sections
             if resolved_neighbors is not None:

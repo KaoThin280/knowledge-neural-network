@@ -813,5 +813,289 @@ class TestHttpWireOptionsAndDriftRoute(unittest.TestCase):
         self.assertIn(("/api/v1/repositories/{repo_id}/drift", ("POST",)), routes)
 
 
+class TestAliasFixHeadingAndContentGuard(unittest.TestCase):
+    def test_resolve_node_ref_alias_sql_order_by_matches_distinct_select(self) -> None:
+        executed_sql: list[str] = []
+        rid = "00000000-0000-0000-0000-000000000003"
+        nid = "00000000-0000-0000-0000-000000000010"
+
+        class _FakeCursor:
+            def __init__(self, sql: str):
+                self._sql = sql
+
+            def fetchone(self):
+                return None
+
+            def fetchall(self):
+                if "a.normalized_alias = %s" in self._sql:
+                    return [{"id": nid, "name": "Auth Service"}]
+                return []
+
+        conn = MagicMock()
+
+        def _fake_exec(sql, params=None):
+            executed_sql.append(sql)
+            return _FakeCursor(sql)
+
+        conn.execute.side_effect = _fake_exec
+        fake_node = {"id": nid, "name": "Auth Service"}
+        with patch.object(graph_service, "_fetch_node", return_value=fake_node):
+            resolved = graph_service.resolve_node_ref(conn, rid, "auth-alias")
+
+        self.assertEqual(resolved["id"], nid)
+        alias_queries = [q for q in executed_sql if "a.normalized_alias = %s" in q]
+        self.assertEqual(len(alias_queries), 1)
+        self.assertIn("SELECT DISTINCT n.id::text AS id, n.name", alias_queries[0])
+        self.assertIn("ORDER BY n.name, id", alias_queries[0])
+        self.assertNotIn("ORDER BY n.name, n.id", alias_queries[0])
+
+    def test_section_title_precedence_and_patch_node_section_heading(self) -> None:
+        # Strict precedence: section_title > title > heading (whitespace/empty falls through)
+        cases = [
+            ({"section_title": "S", "title": "T", "heading": "H"}, "S"),
+            ({"section_title": "   ", "title": "T", "heading": "H"}, "T"),
+            ({"section_title": "", "title": "  ", "heading": "H"}, "H"),
+            ({"heading": "  Only Heading  "}, "Only Heading"),
+            ({}, ""),
+        ]
+        for payload, expected in cases:
+            self.assertEqual(mcp_server._resolve_section_title(payload), expected)
+            raw_extracted = graph_service._extract_section_title(payload)
+            if expected:
+                self.assertEqual(raw_extracted.strip(), expected)
+            else:
+                self.assertIsNone(raw_extracted)
+
+        # Full-profile patch_node_section schema exposes heading; compact schema stays unchanged
+        full_patch = next(t for t in mcp_server.TOOL_DEFINITIONS if t["name"] == "patch_node_section")
+        self.assertIn("heading", full_patch["inputSchema"]["properties"])
+        self.assertEqual(len(mcp_server.COMPACT_TOOL_DEFINITIONS), 6)
+        self.assertLessEqual(_estimate_schema_tokens(mcp_server.COMPACT_TOOL_DEFINITIONS), 450)
+
+        # patch_node_section accepts heading and mentions heading in empty-payload 400 error
+        conn = MagicMock()
+        actor = {"id": "00000000-0000-0000-0000-000000000001"}
+        rid = "00000000-0000-0000-0000-000000000003"
+        nid = "00000000-0000-0000-0000-000000000010"
+        state = {
+            "id": nid,
+            "name": "Auth Service",
+            "brief": "Auth",
+            "description": "Core auth",
+            "version": 1,
+            "metadata": {},
+            "sections": [],
+        }
+
+        def _fake_set_sections(_conn, _nid, sections):
+            state["sections"] = [
+                {"title": s.get("title") or "", "content": s.get("content") or ""}
+                for s in sections
+            ]
+
+        with (
+            patch.object(graph_service, "get_repo_for_write", return_value={"id": rid, "version": 1}),
+            patch.object(graph_service, "resolve_node_ref", side_effect=lambda *_: {**state, "sections": [dict(s) for s in state["sections"]]}),
+            patch.object(graph_service, "_set_sections", side_effect=_fake_set_sections),
+            patch.object(graph_service, "_fetch_node", side_effect=lambda *_: {**state, "sections": [dict(s) for s in state["sections"]]}),
+            patch.object(graph_service.cache, "invalidate_repo"),
+        ):
+            updated = graph_service.patch_node_section(
+                conn, actor, rid, "Auth Service", {"heading": "Rate Limits", "content": "100 rpm"}
+            )
+            self.assertEqual(updated["sections"], [{"title": "Rate Limits", "content": "100 rpm"}])
+
+            with self.assertRaises(AppError) as empty_err:
+                graph_service.patch_node_section(conn, actor, rid, "Auth Service", {})
+            self.assertEqual(empty_err.exception.status, 400)
+            self.assertIn("heading", empty_err.exception.message)
+
+    def test_sync_project_delta_content_description_alias_and_collision_guard(self) -> None:
+        conn = MagicMock()
+        conn.execute.return_value.fetchone.return_value = {"metadata": {}, "version": 2}
+        actor = {"id": "00000000-0000-0000-0000-000000000001"}
+        rid = "00000000-0000-0000-0000-000000000003"
+        nid = "00000000-0000-0000-0000-000000000010"
+
+        # 1. Create path: node-level content -> description, explicit description="" wins, non-string passed raw
+        created_payloads: list[dict] = []
+
+        def _fake_create(_conn, _actor, _rid, payload):
+            created_payloads.append(dict(payload))
+            return {"id": nid, "name": payload["name"], "version": 1, "description": payload["description"], "sections": payload.get("sections", [])}
+
+        with (
+            patch.object(graph_service, "get_repo_for_write", return_value={"id": rid, "version": 1}),
+            patch.object(graph_service, "resolve_node_ref", side_effect=AppError(404, "not_found", "missing")),
+            patch.object(graph_service, "create_node", side_effect=_fake_create),
+            patch.object(graph_service, "record_revision", return_value={"id": "rev-1"}),
+            patch.object(graph_service.cache, "invalidate_repo"),
+        ):
+            graph_service.sync_project_delta(
+                conn,
+                actor,
+                rid,
+                {
+                    "nodes": [
+                        {"name": "NewContent", "content": "Body from content"},
+                        {"name": "EmptyDescWins", "description": "", "content": "Should not override"},
+                        {"name": "InlineGuard", "heading": "H", "content": "Section body"},
+                        {"name": "Combined", "content": "Main body", "sections": [{"heading": "H", "content": "sec"}]},
+                        {"name": "NonStringRaw", "content": 12345},
+                    ]
+                },
+            )
+
+        by_name = {p["name"]: p for p in created_payloads}
+        self.assertEqual(by_name["NewContent"]["description"], "Body from content")
+        self.assertEqual(by_name["EmptyDescWins"]["description"], "")
+        self.assertEqual(by_name["InlineGuard"]["description"], "")
+        self.assertEqual(by_name["InlineGuard"]["sections"], [{"title": "H", "content": "Section body"}])
+        self.assertEqual(by_name["Combined"]["description"], "Main body")
+        self.assertEqual(by_name["Combined"]["sections"], [{"heading": "H", "content": "sec"}])
+        self.assertEqual(by_name["NonStringRaw"]["description"], 12345)
+
+        # 2. Update path: content -> description, collision guard, description="" wins, combined sections+content
+        existing = {
+            "id": nid,
+            "name": "Existing",
+            "brief": "Brief",
+            "description": "Original desc",
+            "version": 1,
+            "metadata": {},
+            "sections": [],
+        }
+        update_payloads: list[dict] = []
+        patch_payloads: list[dict] = []
+
+        def _fake_update(_conn, _actor, _rid, _nid, payload):
+            update_payloads.append(dict(payload))
+            return {**existing, "version": existing["version"] + 1}
+
+        def _fake_patch(_conn, _actor, _rid, _nid, payload):
+            patch_payloads.append(dict(payload))
+            return {**existing, "version": existing["version"] + 1}
+
+        with (
+            patch.object(graph_service, "get_repo_for_write", return_value={"id": rid, "version": 1}),
+            patch.object(graph_service, "resolve_node_ref", return_value=existing),
+            patch.object(graph_service, "get_node", return_value=existing),
+            patch.object(graph_service, "update_node", side_effect=_fake_update),
+            patch.object(graph_service, "patch_node_section", side_effect=_fake_patch),
+            patch.object(graph_service, "record_revision", return_value={"id": "rev-2"}),
+            patch.object(graph_service.cache, "invalidate_repo"),
+        ):
+            # 2a. Collision guard: inline heading + content updates section ONLY, leaves description untouched
+            graph_service.sync_project_delta(
+                conn, actor, rid, {"nodes": [{"name": "Existing", "heading": "H", "content": "sec"}]}
+            )
+            self.assertEqual(len(update_payloads), 0)
+            self.assertEqual(len(patch_payloads), 1)
+            self.assertEqual(patch_payloads[0]["section_title"], "H")
+            self.assertEqual(patch_payloads[0]["content"], "sec")
+
+            # 2b. Pure node-level content updates description
+            graph_service.sync_project_delta(
+                conn, actor, rid, {"nodes": [{"name": "Existing", "content": "Updated via content"}]}
+            )
+            self.assertEqual(update_payloads[-1]["description"], "Updated via content")
+
+            # 2c. Explicit description="" wins over content
+            graph_service.sync_project_delta(
+                conn, actor, rid, {"nodes": [{"name": "Existing", "description": "", "content": "Ignored"}]}
+            )
+            self.assertEqual(update_payloads[-1]["description"], "")
+
+            # 2d. Combined node-level content + sections[{heading, content}]
+            patch_payloads.clear()
+            graph_service.sync_project_delta(
+                conn,
+                actor,
+                rid,
+                {"nodes": [{"name": "Existing", "content": "body", "sections": [{"heading": "H", "content": "sec"}]}]},
+            )
+            self.assertEqual(update_payloads[-1]["description"], "body")
+            self.assertEqual(len(patch_payloads), 1)
+            self.assertEqual(patch_payloads[0]["section_title"], "H")
+            self.assertEqual(patch_payloads[0]["content"], "sec")
+
+    def test_sync_project_delta_review_mode_normalizes_content_and_heading(self) -> None:
+        conn = MagicMock()
+        actor = {"id": "00000000-0000-0000-0000-000000000001"}
+        rid = "00000000-0000-0000-0000-000000000003"
+        nid = "00000000-0000-0000-0000-000000000010"
+        review_ctx = {
+            "actor": actor,
+            "authorization_id": "auth-1",
+            "approval_mode": "review",
+            "scopes": {"proposal:create"},
+        }
+        existing = {
+            "id": nid,
+            "name": "Existing",
+            "brief": "Brief",
+            "description": "Original desc",
+            "version": 1,
+            "metadata": {},
+            "sections": [],
+        }
+
+        def _fake_resolve(_conn, _rid, ref):
+            if ref == "Existing":
+                return existing
+            raise AppError(404, "not_found", "missing")
+
+        captured: list[dict] = []
+
+        def _fake_proposal(_conn, _actor, _rid, payload, **kw):
+            captured.append(dict(payload))
+            return {"id": f"prop-{len(captured)}", "payload": payload}
+
+        with (
+            patch.object(mcp_server.graph_service, "resolve_node_ref", side_effect=_fake_resolve),
+            patch.object(mcp_server.graph_service, "get_node", return_value=existing),
+            patch.object(mcp_server.ai_service, "create_proposal", side_effect=_fake_proposal),
+        ):
+            res, _ = mcp_server._tool_sync_project_delta(
+                conn,
+                review_ctx,
+                rid,
+                {
+                    "nodes": [
+                        # New node with content + sections[{heading, content}]
+                        {"name": "NewNode", "content": "New body", "sections": [{"heading": "H1", "content": "S1"}]},
+                        # New node with explicit description="" wins over content
+                        {"name": "NewEmptyDesc", "description": "", "content": "Ignored"},
+                        # Existing node with inline heading + content -> section only, no description overwrite
+                        {"name": "Existing", "heading": "H2", "content": "S2"},
+                        # Existing node with pure content -> updates description
+                        {"name": "Existing", "content": "Updated body"},
+                    ]
+                },
+                "req-rev-2",
+            )
+
+        self.assertEqual(res["mode"], "proposal_created")
+        self.assertEqual(len(captured), 4)
+
+        p_new = captured[0]
+        self.assertEqual(p_new["op"], "create_node")
+        self.assertEqual(p_new["description"], "New body")
+        self.assertEqual(p_new["sections"][0]["title"], "H1")
+
+        p_empty = captured[1]
+        self.assertEqual(p_empty["op"], "create_node")
+        self.assertEqual(p_empty["description"], "")
+
+        p_inline = captured[2]
+        self.assertEqual(p_inline["op"], "update_node")
+        self.assertNotIn("description", p_inline)
+        self.assertEqual(p_inline["sections"], [{"title": "H2", "content": "S2"}])
+
+        p_upd = captured[3]
+        self.assertEqual(p_upd["op"], "update_node")
+        self.assertEqual(p_upd["description"], "Updated body")
+
+
 if __name__ == "__main__":
     unittest.main()

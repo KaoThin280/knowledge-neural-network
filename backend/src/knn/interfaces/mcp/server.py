@@ -646,6 +646,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 "action": {"type": "string", "enum": ["upsert", "delete"], "default": "upsert"},
                 "section_title": {"type": "string"},
                 "title": {"type": "string"},
+                "heading": {"type": "string"},
                 "content": {"type": "string"},
                 "append_description": {"type": "string"},
             },
@@ -1551,8 +1552,8 @@ def _tool_upsert_node(conn, mcp_ctx: dict, rid: str, args: dict, request_id: str
 
 
 def _resolve_section_title(patch_data: dict) -> str:
-    """Extract section title with fallback order: section_title -> title."""
-    for key in ("section_title", "title"):
+    """Extract section title with fallback order: section_title -> title -> heading."""
+    for key in ("section_title", "title", "heading"):
         val = patch_data.get(key)
         if isinstance(val, str) and val.strip():
             return val.strip()
@@ -2449,8 +2450,28 @@ def _tool_sync_project_delta(conn, mcp_ctx: dict, rid: str, args: dict, request_
         except AppError as exc:
             if exc.status != 404:
                 raise
+        inline_sec_title = _resolve_section_title(item)
         if existing is None:
             payload = {k: v for k, v in item.items() if k != "repository_id"}
+            if not inline_sec_title and item.get("description") is None and item.get("content") is not None:
+                payload["description"] = item["content"]
+            if isinstance(payload.get("sections"), list):
+                normalized_sections = []
+                for sec_entry in payload["sections"]:
+                    if isinstance(sec_entry, dict):
+                        sec_copy = dict(sec_entry)
+                        has_canon_title = any(
+                            isinstance(sec_copy.get(k), str) and sec_copy.get(k).strip()
+                            for k in ("section_title", "title")
+                        )
+                        if not has_canon_title:
+                            heading_title = _resolve_section_title(sec_copy)
+                            if heading_title:
+                                sec_copy["title"] = heading_title
+                        normalized_sections.append(sec_copy)
+                    else:
+                        normalized_sections.append(sec_entry)
+                payload["sections"] = normalized_sections
             payload["op"] = "create_node"
             proposals.append(
                 ai_service.create_proposal(
@@ -2468,6 +2489,13 @@ def _tool_sync_project_delta(conn, mcp_ctx: dict, rid: str, args: dict, request_
                     continue
                 if item.get(opt) is not None and opt not in updates:
                     updates[opt] = item[opt]
+            if (
+                not inline_sec_title
+                and item.get("description") is None
+                and "description" not in updates
+                and item.get("content") is not None
+            ):
+                updates["description"] = item["content"]
             if updates:
                 proposals.append(
                     ai_service.create_proposal(

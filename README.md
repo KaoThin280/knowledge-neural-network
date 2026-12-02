@@ -201,21 +201,22 @@ The built-in benchmark harness in [`benchmarks/token_eval/`](benchmarks/token_ev
 4. **O (Obsidian MCP):** Local markdown vault with `[[wikilinks]]` and backlink tools.
 5. **K (KNN MCP):** 3-tier L0/L1/L2 knowledge graph with code anchors and directional multi-hop impact analysis.
 
-### Latest Live Benchmark (`20261202_072501_full_compact_live` · 210 Live Runs · `knn_self_v1` · `deepseek/deepseek-v4.1-flash-1017` · `compact` Live MCP)
+### Latest Live Benchmark (`20261202_130715_full_compact_live` · 210 Live Runs · `knn_self_v1` · `deepseek/deepseek-v4.1-flash-1017` · `compact` Live MCP)
 
-> **Pre-Fix Baseline:** Recorded prior to fixing a PostgreSQL HTTP 503 error on `analyze_change_impact` during `T3a`. Full per-task breakdown and artifacts: [`benchmarks/token_eval/baselines/2026-12-02_knn_self_v1_pre_fix.md`](benchmarks/token_eval/baselines/2026-12-02_knn_self_v1_pre_fix.md).
+> **Post-Fix Baseline:** Recorded after resolving the PostgreSQL HTTP 503 (`42P10`) bug in `resolve_node_ref` and adding guarded `content`/`heading` aliases in `sync_project_delta` (**0 HTTP 503 errors**, **0 truncated turns** across 210 runs). Full breakdown: [`2026-12-02_knn_self_v1_post_fix.md`](benchmarks/token_eval/baselines/2026-12-02_knn_self_v1_post_fix.md) (compare with Pre-Fix: [`2026-12-02_knn_self_v1_pre_fix.md`](benchmarks/token_eval/baselines/2026-12-02_knn_self_v1_pre_fix.md)).
 
-| Arm | Pass Rate | Warm Cost (42 runs) | Cold Cost (42 runs) | Cost / Passed Task | Logic Tokens |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| **K (KNN MCP · compact)** | **39/42 (92.9% — #1)** | **$0.32120 (#1)** | **$1.13746 (#1)** | **$0.00824 (#1)** | **7,472,037 (#1)** |
-| M (Static RepoMap) | 38/42 (90.5%) | $0.43241 | $2.31985 | $0.01138 | 16,230,612 |
-| S (Skill) | 37/42 (88.1%) | $0.42375 | $1.51106 | $0.01145 | 10,300,525 |
-| O (Obsidian MCP) | 36/42 (85.7%) | $0.32241 | $1.15831 | $0.00896 | 7,611,413 |
-| R (Repo Raw) | 35/42 (83.3%) | $0.34274 | $1.15017 | $0.00979 | 7,837,903 |
+| Arm | Pass Rate | Logic Tokens | Billable Equiv | Cold Cost (42 runs) | Warm Cost (42 runs) | Avg Turns | Median Latency |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **K (KNN MCP · compact)** | **39/42 (92.9% — #1)** | **6,922,716 (#1)** | **2,577,420 (#1)** | **$1.05228 (#1)** | $0.32683 | **14.07** | **42,086 ms** |
+| O (Obsidian MCP) | **39/42 (92.9% — #1)** | 7,590,953 | 2,929,904 | $1.15661 | **$0.31358** | 14.88 | 47,505 ms |
+| M (Static RepoMap) | 38/42 (90.5%) | 16,215,829 | 3,984,791 | $2.31360 | $0.39882 | 12.21 | 34,354 ms |
+| S (Skill) | 37/42 (88.1%) | 10,286,941 | 3,457,341 | $1.50791 | $0.38838 | 15.40 | 52,083 ms |
+| R (Repo Raw) | 33/42 (78.6%) | 8,058,286 | 3,012,639 | $1.18131 | $0.35285 | 16.33 | 47,584 ms |
 
-- **Overall #1 across all 5 headline metrics:** Pass Rate (**92.9%**), Warm Cost (**$0.32120**), Cold Cost (**$1.13746**), Cost per Passed Task (**$0.00824**), and Logic Tokens (**7,472,037**).
-- **T3 Multi-Hop Impact Analysis:** **F1 = 0.83 (#1, won 3/3 tasks)** even with the pre-fix `T3a` PG 503 fallback.
-- **T5 Delta Sync & Handoff:** **83% pass rate (#1)**.
+- **#1 in cache-independent efficiency & tied #1 accuracy:** Lowest **Logic Tokens** (**6.92M**, `-14.1%` vs `R`, `-8.8%` vs `O`, `-32.7%` vs `S`, `-57.3%` vs `M`), lowest **Billable Equiv** (**2.58M**, `-12.0%` vs `O`), lowest **Cold-Cache USD** (**$1.05228**), and **92.9% Pass Rate** (`+14.3%` over `R`).
+- **Statistically significant Total Token wins (Cluster Paired Bootstrap 95% CI):** Beats `M` (**+55.4%**, `[+45.8%, +63.9%]`) and `S` (**+30.8%**, `[+17.3%, +44.6%]`), with positive 95% CI over `R` (**+11.1%**, `[+0.1%, +23.3%]`).
+- **Fast Phase B Break-Even (Tokens):** **1 query** vs `M`/`S`, **4 queries** vs `O`, **6 queries** vs `R` (`U=0`).
+- **T5 Delta Sync & Handoff (#1):** Lowest tokens (**131,169 tok**) and lowest cost (**$0.00674**, `-40.8%` vs `O`), winning `T5b` (**9.8/10**).
 
 ### Try It Out of the Box (`$0` Dry-Run)
 

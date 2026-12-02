@@ -132,4 +132,5 @@ python -m benchmarks.token_eval.grader.report benchmarks/token_eval/results/<run
 
 | Date | Fixture | Release State | Report | Machine-Readable Snapshot |
 | --- | --- | --- | --- | --- |
+| `2026-12-02` | `knn_self_v1` | **Post-Fix (Latest)** (`compact` 6-tool live MCP, 210 traces, 0 PG 503) | [2026-12-02_knn_self_v1_post_fix.md](baselines/2026-12-02_knn_self_v1_post_fix.md) | [2026-12-02_knn_self_v1_post_fix.json](baselines/2026-12-02_knn_self_v1_post_fix.json) |
 | `2026-12-02` | `knn_self_v1` | Pre-Fix (`compact` 6-tool live MCP, 210 traces) | [2026-12-02_knn_self_v1_pre_fix.md](baselines/2026-12-02_knn_self_v1_pre_fix.md) | [2026-12-02_knn_self_v1_pre_fix.json](baselines/2026-12-02_knn_self_v1_pre_fix.json) |

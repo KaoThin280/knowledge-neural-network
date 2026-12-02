@@ -1,0 +1,507 @@
+﻿{
+    "baseline_id":  "2026-12-02_knn_self_v1_post_fix",
+    "run_id":  "20261202_130715_full_compact_live",
+    "generated_at_utc":  "2026-12-02T16:26:15.434031+00:00",
+    "fixes_included":  [
+                           "Fixed PostgreSQL HTTP 503 (42P10 InvalidColumnReference) in resolve_node_ref alias query (ORDER BY n.name, id) — 0 HTTP 503 errors across all 210 runs.",
+                           "Added guarded node-level content -\u003e description and section-level heading -\u003e section_title aliases in sync_project_delta (Auto \u0026 Review modes) with +0 compact MCP schema tokens."
+                       ],
+    "run_meta":  {
+                     "run_id":  "20261202_130715_full_compact_live",
+                     "timestamp_utc":  "2026-12-02T13:07:15Z",
+                     "mode":  "full",
+                     "dry_run":  false,
+                     "model":  "deepseek/deepseek-v4.1-flash-1017",
+                     "target_repo":  ".",
+                     "fixture":  "knn_self_v1",
+                     "tasks_path":  "benchmarks/token_eval/fixtures/knn_self_v1/tasks.json",
+                     "arms":  [
+                                  "R",
+                                  "M",
+                                  "S",
+                                  "O",
+                                  "K"
+                              ],
+                     "arm_order":  "rotate",
+                     "schedule_seed":  42,
+                     "prompt_symmetry":  "neutral_shared_rule5",
+                     "task_ids":  [
+                                      "T1a",
+                                      "T1b",
+                                      "T2a",
+                                      "T2b",
+                                      "T2c",
+                                      "T3a",
+                                      "T3b",
+                                      "T3c",
+                                      "T4a",
+                                      "T4b",
+                                      "T5a",
+                                      "T5b",
+                                      "T6a",
+                                      "T6b"
+                                  ],
+                     "repeats":  3,
+                     "max_turns":  16,
+                     "max_tokens":  8192,
+                     "long_task_max_tokens":  16384,
+                     "enable_reasoning":  true,
+                     "reasoning_effort":  "medium",
+                     "knn_profile":  "compact",
+                     "knn_url":  "http://127.0.0.1:8000",
+                     "knn_backend_mode":  "live_mcp",
+                     "knn_live_tools_discovered":  true,
+                     "knn_reset_blueprint":  true,
+                     "pricing":  {
+                                     "prompt_per_1m_usd":  0.14,
+                                     "cached_per_1m_usd":  0.014,
+                                     "completion_per_1m_usd":  0.28,
+                                     "reasoning_per_1m_usd":  0.28
+                                 },
+                     "arm_tool_schema_tokens":  {
+                                                    "R":  210,
+                                                    "M":  210,
+                                                    "S":  394,
+                                                    "O":  694,
+                                                    "K":  638
+                                                },
+                     "arm_system_prompt_tokens":  {
+                                                      "R":  301,
+                                                      "M":  23656,
+                                                      "S":  476,
+                                                      "O":  327,
+                                                      "K":  334
+                                                  },
+                     "arm_artifact_tokens":  {
+                                                 "R":  0,
+                                                 "M":  23326,
+                                                 "S":  23762,
+                                                 "O":  36530,
+                                                 "K":  34346
+                                             },
+                     "init_overhead_source":  "measured_phep_b",
+                     "init_overhead_tokens_est":  {
+                                                      "R":  0,
+                                                      "M":  122316,
+                                                      "S":  108740,
+                                                      "O":  111898,
+                                                      "K":  143107
+                                                  },
+                     "init_overhead_cost_usd_measured":  {
+                                                             "R":  0.0,
+                                                             "M":  0.00458628,
+                                                             "S":  0.02191436,
+                                                             "O":  0.00522191,
+                                                             "K":  0.00868071
+                                                         }
+                 },
+    "init_overhead":  {
+                          "schema_version":  "1.0",
+                          "protocol":  "phep_b_from_scratch_setup",
+                          "timestamp_utc":  "2026-12-02T07:22:57Z",
+                          "dry_run":  false,
+                          "model":  "deepseek/deepseek-v4.1-flash-1017",
+                          "target_repo":  ".",
+                          "pricing":  {
+                                          "prompt_per_1m_usd":  0.14,
+                                          "cached_per_1m_usd":  0.014,
+                                          "completion_per_1m_usd":  0.28,
+                                          "reasoning_per_1m_usd":  0.28
+                                      },
+                          "arms":  {
+                                       "R":  {
+                                                 "method":  "none",
+                                                 "scan_llm_tokens":  0,
+                                                 "enrichment_llm_tokens":  0,
+                                                 "total_init_tokens":  0,
+                                                 "total_init_cost_usd":  0.0,
+                                                 "output_artifact_tokens":  0
+                                             },
+                                       "M":  {
+                                                 "method":  "llm_from_scratch",
+                                                 "scan_llm_tokens":  0,
+                                                 "enrichment_llm_tokens":  122316,
+                                                 "total_init_tokens":  122316,
+                                                 "total_init_cost_usd":  0.00458628,
+                                                 "output_artifact_tokens":  6722,
+                                                 "llm_details":  {
+                                                                     "turns":  12,
+                                                                     "prompt_tokens":  113409,
+                                                                     "cached_tokens":  65216,
+                                                                     "tool_schema_tokens":  2310,
+                                                                     "completion_tokens":  8907,
+                                                                     "reasoning_tokens":  1324,
+                                                                     "total_tokens":  122316,
+                                                                     "billable_token_equiv":  72528.6,
+                                                                     "cost_usd":  0.00458628,
+                                                                     "cold_cost_usd":  0.01837122,
+                                                                     "latency_ms":  68327.68,
+                                                                     "output_artifact_tokens":  6722,
+                                                                     "tool_schema_tokens_per_turn":  210
+                                                                 }
+                                             },
+                                       "S":  {
+                                                 "method":  "llm_from_scratch",
+                                                 "scan_llm_tokens":  0,
+                                                 "enrichment_llm_tokens":  108740,
+                                                 "total_init_tokens":  108740,
+                                                 "total_init_cost_usd":  0.02191436,
+                                                 "output_artifact_tokens":  6956,
+                                                 "llm_details":  {
+                                                                     "turns":  12,
+                                                                     "prompt_tokens":  98881,
+                                                                     "cached_tokens":  66304,
+                                                                     "tool_schema_tokens":  2310,
+                                                                     "completion_tokens":  9859,
+                                                                     "reasoning_tokens":  1918,
+                                                                     "total_tokens":  108740,
+                                                                     "billable_token_equiv":  58925.4,
+                                                                     "cost_usd":  0.02191436,
+                                                                     "cold_cost_usd":  0.01660386,
+                                                                     "latency_ms":  30457.2,
+                                                                     "output_artifact_tokens":  6956,
+                                                                     "tool_schema_tokens_per_turn":  210
+                                                                 }
+                                             },
+                                       "O":  {
+                                                 "method":  "llm_from_scratch",
+                                                 "scan_llm_tokens":  0,
+                                                 "enrichment_llm_tokens":  111898,
+                                                 "total_init_tokens":  111898,
+                                                 "total_init_cost_usd":  0.00522191,
+                                                 "output_artifact_tokens":  7112,
+                                                 "llm_details":  {
+                                                                     "turns":  12,
+                                                                     "prompt_tokens":  101998,
+                                                                     "cached_tokens":  68480,
+                                                                     "tool_schema_tokens":  2310,
+                                                                     "completion_tokens":  9900,
+                                                                     "reasoning_tokens":  1918,
+                                                                     "total_tokens":  111898,
+                                                                     "billable_token_equiv":  60166.0,
+                                                                     "cost_usd":  0.00522191,
+                                                                     "cold_cost_usd":  0.01705172,
+                                                                     "latency_ms":  46264.16,
+                                                                     "output_artifact_tokens":  7112,
+                                                                     "tool_schema_tokens_per_turn":  210
+                                                                 }
+                                             },
+                                       "K":  {
+                                                 "method":  "knn_scan_plus_llm_enrichment",
+                                                 "scan_nodes":  27,
+                                                 "scan_edges":  98,
+                                                 "scan_latency_ms":  552.92,
+                                                 "scan_llm_tokens":  0,
+                                                 "scan_summary_tokens":  1474,
+                                                 "stage2_prompt_tokens":  1616,
+                                                 "enrichment_llm_tokens":  143107,
+                                                 "enrichment_cost_usd":  0.00868071,
+                                                 "total_init_tokens":  143107,
+                                                 "total_init_cost_usd":  0.00868071,
+                                                 "output_artifact_tokens":  25918,
+                                                 "llm_details":  {
+                                                                     "turns":  12,
+                                                                     "prompt_tokens":  136272,
+                                                                     "cached_tokens":  94208,
+                                                                     "tool_schema_tokens":  2310,
+                                                                     "completion_tokens":  6835,
+                                                                     "reasoning_tokens":  1011,
+                                                                     "total_tokens":  143107,
+                                                                     "billable_token_equiv":  65154.8,
+                                                                     "cost_usd":  0.00868071,
+                                                                     "cold_cost_usd":  0.02099188,
+                                                                     "latency_ms":  25629.21,
+                                                                     "output_artifact_tokens":  5350,
+                                                                     "tool_schema_tokens_per_turn":  210
+                                                                 }
+                                             }
+                                   }
+                      },
+    "arm_summary":  null,
+    "paired_bootstrap":  {
+                             "R":  {
+                                       "bootstrap_method":  "cluster_by_task",
+                                       "effective_cost_usd":  {
+                                                                  "n_tasks":  14,
+                                                                  "n_pairs":  42,
+                                                                  "low_cluster_warning":  false,
+                                                                  "baseline_sum":  0.352854,
+                                                                  "knn_sum":  0.326831,
+                                                                  "savings_pct":  7.37,
+                                                                  "ci_95_low":  -15.05,
+                                                                  "ci_95_high":  24.15,
+                                                                  "n_bootstrap":  10000
+                                                              },
+                                       "billable_token_equiv":  {
+                                                                    "n_tasks":  14,
+                                                                    "n_pairs":  42,
+                                                                    "low_cluster_warning":  false,
+                                                                    "baseline_sum":  3012638.8,
+                                                                    "knn_sum":  2577420.0,
+                                                                    "savings_pct":  14.45,
+                                                                    "ci_95_low":  4.11,
+                                                                    "ci_95_high":  25.13,
+                                                                    "n_bootstrap":  10000
+                                                                },
+                                       "total_tokens":  {
+                                                            "n_tasks":  14,
+                                                            "n_pairs":  42,
+                                                            "low_cluster_warning":  false,
+                                                            "baseline_sum":  8195206.0,
+                                                            "knn_sum":  7284462.0,
+                                                            "savings_pct":  11.11,
+                                                            "ci_95_low":  0.1,
+                                                            "ci_95_high":  23.29,
+                                                            "n_bootstrap":  10000
+                                                        },
+                                       "logic_tokens":  {
+                                                            "n_tasks":  14,
+                                                            "n_pairs":  42,
+                                                            "low_cluster_warning":  false,
+                                                            "baseline_sum":  8058286.0,
+                                                            "knn_sum":  6922716.0,
+                                                            "savings_pct":  14.09,
+                                                            "ci_95_low":  3.19,
+                                                            "ci_95_high":  26.27,
+                                                            "n_bootstrap":  10000
+                                                        },
+                                       "pass_rate_k":  0.9286,
+                                       "pass_rate_baseline":  0.7857,
+                                       "pass_rate_delta_pct":  14.29,
+                                       "verdict":  "Inconclusive",
+                                       "verdict_reason":  "savings \u003c15%",
+                                       "verdict_usd":  "Inconclusive",
+                                       "verdict_usd_reason":  "savings \u003c15%, 95% CI includes 0"
+                                   },
+                             "M":  {
+                                       "bootstrap_method":  "cluster_by_task",
+                                       "effective_cost_usd":  {
+                                                                  "n_tasks":  14,
+                                                                  "n_pairs":  42,
+                                                                  "low_cluster_warning":  false,
+                                                                  "baseline_sum":  0.398819,
+                                                                  "knn_sum":  0.326831,
+                                                                  "savings_pct":  18.05,
+                                                                  "ci_95_low":  -4.42,
+                                                                  "ci_95_high":  34.19,
+                                                                  "n_bootstrap":  10000
+                                                              },
+                                       "billable_token_equiv":  {
+                                                                    "n_tasks":  14,
+                                                                    "n_pairs":  42,
+                                                                    "low_cluster_warning":  false,
+                                                                    "baseline_sum":  3984790.6,
+                                                                    "knn_sum":  2577420.0,
+                                                                    "savings_pct":  35.32,
+                                                                    "ci_95_low":  19.78,
+                                                                    "ci_95_high":  46.75,
+                                                                    "n_bootstrap":  10000
+                                                                },
+                                       "total_tokens":  {
+                                                            "n_tasks":  14,
+                                                            "n_pairs":  42,
+                                                            "low_cluster_warning":  false,
+                                                            "baseline_sum":  16319569.0,
+                                                            "knn_sum":  7284462.0,
+                                                            "savings_pct":  55.36,
+                                                            "ci_95_low":  45.82,
+                                                            "ci_95_high":  63.93,
+                                                            "n_bootstrap":  10000
+                                                        },
+                                       "logic_tokens":  {
+                                                            "n_tasks":  14,
+                                                            "n_pairs":  42,
+                                                            "low_cluster_warning":  false,
+                                                            "baseline_sum":  16215829.0,
+                                                            "knn_sum":  6922716.0,
+                                                            "savings_pct":  57.31,
+                                                            "ci_95_low":  48.14,
+                                                            "ci_95_high":  65.75,
+                                                            "n_bootstrap":  10000
+                                                        },
+                                       "pass_rate_k":  0.9286,
+                                       "pass_rate_baseline":  0.9048,
+                                       "pass_rate_delta_pct":  2.38,
+                                       "verdict":  "KNN wins",
+                                       "verdict_reason":  "all 3 criteria met",
+                                       "verdict_usd":  "Inconclusive",
+                                       "verdict_usd_reason":  "95% CI includes 0"
+                                   },
+                             "S":  {
+                                       "bootstrap_method":  "cluster_by_task",
+                                       "effective_cost_usd":  {
+                                                                  "n_tasks":  14,
+                                                                  "n_pairs":  42,
+                                                                  "low_cluster_warning":  false,
+                                                                  "baseline_sum":  0.388375,
+                                                                  "knn_sum":  0.326831,
+                                                                  "savings_pct":  15.85,
+                                                                  "ci_95_low":  -5.38,
+                                                                  "ci_95_high":  32.87,
+                                                                  "n_bootstrap":  10000
+                                                              },
+                                       "billable_token_equiv":  {
+                                                                    "n_tasks":  14,
+                                                                    "n_pairs":  42,
+                                                                    "low_cluster_warning":  false,
+                                                                    "baseline_sum":  3457341.0,
+                                                                    "knn_sum":  2577420.0,
+                                                                    "savings_pct":  25.45,
+                                                                    "ci_95_low":  11.8,
+                                                                    "ci_95_high":  39.56,
+                                                                    "n_bootstrap":  10000
+                                                                },
+                                       "total_tokens":  {
+                                                            "n_tasks":  14,
+                                                            "n_pairs":  42,
+                                                            "low_cluster_warning":  false,
+                                                            "baseline_sum":  10529645.0,
+                                                            "knn_sum":  7284462.0,
+                                                            "savings_pct":  30.82,
+                                                            "ci_95_low":  17.32,
+                                                            "ci_95_high":  44.59,
+                                                            "n_bootstrap":  10000
+                                                        },
+                                       "logic_tokens":  {
+                                                            "n_tasks":  14,
+                                                            "n_pairs":  42,
+                                                            "low_cluster_warning":  false,
+                                                            "baseline_sum":  10286941.0,
+                                                            "knn_sum":  6922716.0,
+                                                            "savings_pct":  32.7,
+                                                            "ci_95_low":  19.23,
+                                                            "ci_95_high":  46.51,
+                                                            "n_bootstrap":  10000
+                                                        },
+                                       "pass_rate_k":  0.9286,
+                                       "pass_rate_baseline":  0.881,
+                                       "pass_rate_delta_pct":  4.76,
+                                       "verdict":  "KNN wins",
+                                       "verdict_reason":  "all 3 criteria met",
+                                       "verdict_usd":  "Inconclusive",
+                                       "verdict_usd_reason":  "95% CI includes 0"
+                                   },
+                             "O":  {
+                                       "bootstrap_method":  "cluster_by_task",
+                                       "effective_cost_usd":  {
+                                                                  "n_tasks":  14,
+                                                                  "n_pairs":  42,
+                                                                  "low_cluster_warning":  false,
+                                                                  "baseline_sum":  0.313576,
+                                                                  "knn_sum":  0.326831,
+                                                                  "savings_pct":  -4.23,
+                                                                  "ci_95_low":  -40.83,
+                                                                  "ci_95_high":  22.0,
+                                                                  "n_bootstrap":  10000
+                                                              },
+                                       "billable_token_equiv":  {
+                                                                    "n_tasks":  14,
+                                                                    "n_pairs":  42,
+                                                                    "low_cluster_warning":  false,
+                                                                    "baseline_sum":  2929903.8,
+                                                                    "knn_sum":  2577420.0,
+                                                                    "savings_pct":  12.03,
+                                                                    "ci_95_low":  -5.11,
+                                                                    "ci_95_high":  26.85,
+                                                                    "n_bootstrap":  10000
+                                                                },
+                                       "total_tokens":  {
+                                                            "n_tasks":  14,
+                                                            "n_pairs":  42,
+                                                            "low_cluster_warning":  false,
+                                                            "baseline_sum":  8004577.0,
+                                                            "knn_sum":  7284462.0,
+                                                            "savings_pct":  9.0,
+                                                            "ci_95_low":  -8.19,
+                                                            "ci_95_high":  26.04,
+                                                            "n_bootstrap":  10000
+                                                        },
+                                       "logic_tokens":  {
+                                                            "n_tasks":  14,
+                                                            "n_pairs":  42,
+                                                            "low_cluster_warning":  false,
+                                                            "baseline_sum":  7590953.0,
+                                                            "knn_sum":  6922716.0,
+                                                            "savings_pct":  8.8,
+                                                            "ci_95_low":  -8.92,
+                                                            "ci_95_high":  26.32,
+                                                            "n_bootstrap":  10000
+                                                        },
+                                       "pass_rate_k":  0.9286,
+                                       "pass_rate_baseline":  0.9286,
+                                       "pass_rate_delta_pct":  0.0,
+                                       "verdict":  "Inconclusive",
+                                       "verdict_reason":  "savings \u003c15%, 95% CI includes 0",
+                                       "verdict_usd":  "Inconclusive",
+                                       "verdict_usd_reason":  "savings \u003c15%, 95% CI includes 0"
+                                   }
+                         },
+    "breakeven":  {
+                      "R":  {
+                                "init_k_tokens":  143107.0,
+                                "init_baseline_tokens":  0.0,
+                                "delta_init_tokens":  143107.0,
+                                "avg_query_k_tokens":  158712.3,
+                                "avg_query_baseline_tokens":  186425.5,
+                                "saving_per_query_tokens":  27713.2,
+                                "maint_k_tokens":  103091.2,
+                                "maint_baseline_tokens":  60889.2,
+                                "delta_maint_per_update_tokens":  42202.0,
+                                "breakeven_queries":  {
+                                                          "U=0":  6,
+                                                          "U=5":  13,
+                                                          "U=20":  36
+                                                      }
+                            },
+                      "M":  {
+                                "init_k_tokens":  143107.0,
+                                "init_baseline_tokens":  122316.0,
+                                "delta_init_tokens":  20791.0,
+                                "avg_query_k_tokens":  158712.3,
+                                "avg_query_baseline_tokens":  361289.5,
+                                "saving_per_query_tokens":  202577.2,
+                                "maint_k_tokens":  103091.2,
+                                "maint_baseline_tokens":  190901.7,
+                                "delta_maint_per_update_tokens":  -87810.5,
+                                "breakeven_queries":  {
+                                                          "U=0":  1,
+                                                          "U=5":  1,
+                                                          "U=20":  1
+                                                      }
+                            },
+                      "S":  {
+                                "init_k_tokens":  143107.0,
+                                "init_baseline_tokens":  108740.0,
+                                "delta_init_tokens":  34367.0,
+                                "avg_query_k_tokens":  158712.3,
+                                "avg_query_baseline_tokens":  224974.6,
+                                "saving_per_query_tokens":  66262.3,
+                                "maint_k_tokens":  103091.2,
+                                "maint_baseline_tokens":  180118.5,
+                                "delta_maint_per_update_tokens":  -77027.3,
+                                "breakeven_queries":  {
+                                                          "U=0":  1,
+                                                          "U=5":  1,
+                                                          "U=20":  1
+                                                      }
+                            },
+                      "O":  {
+                                "init_k_tokens":  143107.0,
+                                "init_baseline_tokens":  111898.0,
+                                "delta_init_tokens":  31209.0,
+                                "avg_query_k_tokens":  158712.3,
+                                "avg_query_baseline_tokens":  167545.0,
+                                "saving_per_query_tokens":  8832.7,
+                                "maint_k_tokens":  103091.2,
+                                "maint_baseline_tokens":  161281.3,
+                                "delta_maint_per_update_tokens":  -58190.1,
+                                "breakeven_queries":  {
+                                                          "U=0":  4,
+                                                          "U=5":  4,
+                                                          "U=20":  4
+                                                      }
+                            }
+                  },
+    "per_category":  null,
+    "committee_summary":  null
+}
