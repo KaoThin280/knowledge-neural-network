@@ -1,0 +1,634 @@
+{
+  "fixture_id": "knn_self_v1",
+  "target_repo": ".",
+  "commit_c0": "591422d37156bda0a42bf43009de31bbcb57dfa6",
+  "schema_version": "1.1",
+  "task_count": 14,
+  "tasks": [
+    {
+      "id": "T1a",
+      "type": "locating",
+      "title": "Locate CLI MCP Stdio Bridge & Redirect Guard",
+      "prompt": "Where in the CLI is the default MCP HTTP endpoint defined, and how does the stdio-to-HTTP JSON-RPC bridge prevent Bearer credentials from leaking across HTTP redirects? Cite the exact file path, constant, class, and function names.",
+      "expected_files": [
+        "cli/knn_cli/bridge.py"
+      ],
+      "expected_symbols": [
+        "DEFAULT_MCP_URL",
+        "_NoRedirects",
+        "_send_rpc"
+      ],
+      "required_entities": [
+        "DEFAULT_MCP_URL",
+        "_NoRedirects",
+        "_send_rpc",
+        "http://127.0.0.1:8000/mcp"
+      ],
+      "optional_entities": [
+        "HTTPRedirectHandler",
+        "run_mcp_stdio",
+        "build_mcp_headers"
+      ],
+      "expected_terms": [
+        "bridge.py",
+        "DEFAULT_MCP_URL",
+        "_NoRedirects",
+        "_send_rpc",
+        "127.0.0.1:8000/mcp"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Must pinpoint cli/knn_cli/bridge.py, DEFAULT_MCP_URL (http://127.0.0.1:8000/mcp), _NoRedirects, and _send_rpc."
+    },
+    {
+      "id": "T1b",
+      "type": "locating",
+      "title": "Locate Backend DB Password Loader & Local Docker Compose Project",
+      "prompt": "Cite the exact file paths and symbols for two configuration mechanisms in KNN: (1) How does the backend core configuration load the PostgreSQL database password? (2) What Docker Compose project name and unlimited local quota defaults does the local CLI controller write to knn.local.toml?",
+      "expected_files": [
+        "backend/src/knn/core/config.py",
+        "cli/knn_cli/docker_ctl.py"
+      ],
+      "expected_symbols": [
+        "_read_db_password",
+        "Settings",
+        "COMPOSE_PROJECT",
+        "DEFAULT_LOCAL_CONFIG_TOML"
+      ],
+      "required_entities": [
+        "_read_db_password",
+        "KNN_DB_PASSWORD_FILE",
+        "PGPASSWORD",
+        "COMPOSE_PROJECT",
+        "knn-local",
+        "max_repositories",
+        "max_nodes_per_repo"
+      ],
+      "optional_entities": [
+        "/run/secrets/app_db_password",
+        "init_workspace",
+        "start_stack"
+      ],
+      "expected_terms": [
+        "config.py",
+        "_read_db_password",
+        "KNN_DB_PASSWORD_FILE",
+        "PGPASSWORD",
+        "docker_ctl.py",
+        "knn-local"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Must cite backend/src/knn/core/config.py (_read_db_password, KNN_DB_PASSWORD_FILE, PGPASSWORD) and cli/knn_cli/docker_ctl.py (COMPOSE_PROJECT=knn-local, DEFAULT_LOCAL_CONFIG_TOML)."
+    },
+    {
+      "id": "T2a",
+      "type": "decision",
+      "title": "Explain Dual-Mode Mutation Router & Auto-Overwrite Guardrail",
+      "prompt": "Explain how KNN's Dual-Mode Mutation Router handles MCP write operations in approval_mode='auto' vs 'review', and how the batch-overwrite safety guardrail behaves differently between Server Mode and Local Mode. Cite exact files, symbols, and constants.",
+      "expected_files": [
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/core/local_config.py",
+        "backend/src/knn/modules/ai/service.py"
+      ],
+      "expected_symbols": [
+        "_dispatch_mutation",
+        "AUTO_OVERWRITE_MAX_NODES",
+        "_effective_auto_overwrite_max_nodes",
+        "create_proposal",
+        "PROPOSAL_TTL_MINUTES"
+      ],
+      "required_entities": [
+        "_dispatch_mutation",
+        "AUTO_OVERWRITE_MAX_NODES",
+        "node_revisions",
+        "change_proposals",
+        "auto_overwrite_max_nodes",
+        "review",
+        "auto"
+      ],
+      "optional_entities": [
+        "BR-17",
+        "20",
+        "5",
+        "30",
+        "batch_merge_graph"
+      ],
+      "expected_terms": [
+        "server.py",
+        "_dispatch_mutation",
+        "AUTO_OVERWRITE_MAX_NODES",
+        "node_revisions",
+        "change_proposals",
+        "local_config.py"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Must explain auto (direct write + node_revisions) vs review (BR-17 change_proposals), and overwrite guardrail (5 in Server Mode vs local_config auto_overwrite_max_nodes=20 in Local Mode)."
+    },
+    {
+      "id": "T2b",
+      "type": "decision",
+      "title": "Explain Migration 006 Hybrid Directed vs Undirected Edge Uniqueness",
+      "prompt": "Explain how Migration 006 supports both undirected personal-note links and directed labeled project-graph edges in the same `edges` table without duplicate collisions. Cite the exact SQL migration file, partial unique index names, and backend service functions enforcing these invariants.",
+      "expected_files": [
+        "backend/migrations/006_directed_labeled_edges.sql",
+        "backend/src/knn/modules/knowledge_graph/service.py"
+      ],
+      "expected_symbols": [
+        "edges_undirected_uniq",
+        "edges_directed_uniq",
+        "upsert_edge",
+        "normalize_relation_type"
+      ],
+      "required_entities": [
+        "edges_undirected_uniq",
+        "edges_directed_uniq",
+        "is_directed",
+        "relation_type",
+        "upsert_edge",
+        "normalize_relation_type"
+      ],
+      "optional_entities": [
+        "least",
+        "greatest",
+        "related",
+        "depends_on",
+        "create_edge",
+        "update_edge"
+      ],
+      "expected_terms": [
+        "006_directed_labeled_edges.sql",
+        "edges_undirected_uniq",
+        "edges_directed_uniq",
+        "is_directed",
+        "relation_type",
+        "upsert_edge"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Must explain partial unique indexes edges_undirected_uniq (canonical least/greatest pair) vs edges_directed_uniq (ordered node_a_id -> node_b_id + relation_type) and upsert_edge / normalize_relation_type."
+    },
+    {
+      "id": "T2c",
+      "type": "decision",
+      "title": "Explain Key X Account-Scoped Auth, Scope Checks & Auto-Binding",
+      "prompt": "Explain how external Coding Agents authenticate to KNN's `/mcp` endpoint using Key X: how scopes and repository boundaries are enforced, and how an unbound account-level Key X binds to a repository on first project ingestion. Cite exact files, tables, and symbols.",
+      "expected_files": [
+        "backend/src/knn/modules/mcp_access/service.py",
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/migrations/005_project_graph_code_anchors.sql"
+      ],
+      "expected_symbols": [
+        "resolve_mcp_context",
+        "bind_authorization_repository",
+        "VALID_SCOPES",
+        "_enforce_repo_scope",
+        "_check_tool_scope"
+      ],
+      "required_entities": [
+        "mcp_authorizations",
+        "resolve_mcp_context",
+        "bind_authorization_repository",
+        "VALID_SCOPES",
+        "_enforce_repo_scope",
+        "_check_tool_scope",
+        "ingest_project_blueprint"
+      ],
+      "optional_entities": [
+        "WRITE_SCOPES",
+        "repository_id",
+        "hash_secret",
+        "create_or_update_repository"
+      ],
+      "expected_terms": [
+        "mcp_access/service.py",
+        "resolve_mcp_context",
+        "bind_authorization_repository",
+        "mcp_authorizations",
+        "_enforce_repo_scope",
+        "_check_tool_scope"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Must cite mcp_authorizations (nullable repository_id in Migration 005), resolve_mcp_context, bind_authorization_repository, VALID_SCOPES, _enforce_repo_scope, and _check_tool_scope."
+    },
+    {
+      "id": "T3a",
+      "type": "impact_analysis",
+      "title": "2-Hop Impact Analysis for RedisCache.invalidate_repo",
+      "prompt": "Perform a 2-hop impact analysis if we change the signature or behavior of `cache.invalidate_repo` in `backend/src/knn/infrastructure/cache/redis_cache.py`. List all direct callers (hop 1) and upstream HTTP/MCP/CLI entrypoints that depend on them (hop 2), citing exact file paths and key symbols.",
+      "expected_files": [
+        "backend/src/knn/infrastructure/cache/redis_cache.py",
+        "backend/src/knn/modules/knowledge_graph/service.py",
+        "backend/src/knn/modules/repositories/service.py",
+        "backend/src/knn/modules/import_export/service.py",
+        "backend/src/knn/modules/ai/service.py",
+        "backend/src/knn/modules/administration/service.py",
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/interfaces/http/api_v1.py"
+      ],
+      "expected_symbols": [
+        "RedisCache",
+        "invalidate_repo",
+        "handle_mcp_rpc"
+      ],
+      "required_entities": [
+        "backend/src/knn/modules/knowledge_graph/service.py",
+        "backend/src/knn/modules/repositories/service.py",
+        "backend/src/knn/modules/import_export/service.py",
+        "backend/src/knn/modules/ai/service.py",
+        "backend/src/knn/modules/administration/service.py",
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/interfaces/http/api_v1.py"
+      ],
+      "optional_entities": [
+        "cli/knn_cli/bridge.py",
+        "frontend/app/api.js",
+        "backend/src/knn/modules/community/service.py",
+        "RedisCache",
+        "invalidate_repo"
+      ],
+      "expected_terms": [
+        "redis_cache.py",
+        "knowledge_graph/service.py",
+        "repositories/service.py",
+        "import_export/service.py",
+        "ai/service.py",
+        "administration/service.py",
+        "server.py",
+        "api_v1.py"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Hop 1: knowledge_graph/service.py, repositories/service.py, import_export/service.py, ai/service.py, administration/service.py, mcp/server.py. Hop 2: interfaces/http/api_v1.py, cli/knn_cli/bridge.py, frontend/app/api.js."
+    },
+    {
+      "id": "T3b",
+      "type": "impact_analysis",
+      "title": "2-Hop Impact Analysis for resolve_node_ref",
+      "prompt": "Perform a 2-hop impact analysis if we modify `resolve_node_ref` in `backend/src/knn/modules/knowledge_graph/service.py`. List all direct callers/modules (hop 1) and upstream API/CLI/frontend entrypoints (hop 2), citing exact file paths and key symbols.",
+      "expected_files": [
+        "backend/src/knn/modules/knowledge_graph/service.py",
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/modules/ai/service.py",
+        "backend/src/knn/interfaces/http/api_v1.py",
+        "cli/knn_cli/bridge.py"
+      ],
+      "expected_symbols": [
+        "resolve_node_ref",
+        "handle_mcp_rpc",
+        "analyze_change_impact",
+        "sync_project_delta"
+      ],
+      "required_entities": [
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/modules/ai/service.py",
+        "backend/src/knn/interfaces/http/api_v1.py",
+        "cli/knn_cli/bridge.py"
+      ],
+      "optional_entities": [
+        "frontend/app/ai_panel.js",
+        "frontend/app/api.js",
+        "create_edge",
+        "find_shortest_path",
+        "analyze_change_impact",
+        "sync_project_delta"
+      ],
+      "expected_terms": [
+        "service.py",
+        "server.py",
+        "ai/service.py",
+        "api_v1.py",
+        "bridge.py",
+        "resolve_node_ref"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Hop 1: interfaces/mcp/server.py, modules/ai/service.py (plus internal graph service functions). Hop 2: interfaces/http/api_v1.py, cli/knn_cli/bridge.py, frontend/app/ai_panel.js."
+    },
+    {
+      "id": "T3c",
+      "type": "impact_analysis",
+      "title": "2-Hop Impact Analysis for upsert_edge & Migration 006 Edges",
+      "prompt": "Perform a 2-hop impact analysis if we modify `upsert_edge` and the `edges` table uniqueness constraints (`backend/migrations/006_directed_labeled_edges.sql` and `backend/src/knn/modules/knowledge_graph/service.py`). List direct callers (hop 1) and upstream API/CLI/UI consumers (hop 2), citing exact files and symbols.",
+      "expected_files": [
+        "backend/migrations/006_directed_labeled_edges.sql",
+        "backend/src/knn/modules/knowledge_graph/service.py",
+        "backend/src/knn/modules/import_export/service.py",
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/interfaces/http/api_v1.py"
+      ],
+      "expected_symbols": [
+        "upsert_edge",
+        "edges_directed_uniq",
+        "edges_undirected_uniq",
+        "merge_graph_batch",
+        "_tool_manage_edges"
+      ],
+      "required_entities": [
+        "backend/src/knn/modules/knowledge_graph/service.py",
+        "backend/src/knn/modules/import_export/service.py",
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/interfaces/http/api_v1.py"
+      ],
+      "optional_entities": [
+        "cli/knn_cli/bridge.py",
+        "frontend/app/graph.js",
+        "KnowledgeGraphEngine",
+        "_tool_sync_project_delta",
+        "ingest_project_blueprint"
+      ],
+      "expected_terms": [
+        "006_directed_labeled_edges.sql",
+        "knowledge_graph/service.py",
+        "import_export/service.py",
+        "server.py",
+        "api_v1.py",
+        "upsert_edge"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Hop 1: modules/knowledge_graph/service.py, modules/import_export/service.py, interfaces/mcp/server.py. Hop 2: interfaces/http/api_v1.py, cli/knn_cli/bridge.py, frontend/app/graph.js."
+    },
+    {
+      "id": "T4a",
+      "type": "scoped_edit_plan",
+      "title": "Scoped Edit Plan: Add 'triggers' Preset Relation & 48-Char Cap",
+      "prompt": "Create a scoped implementation and verification plan (do NOT edit repository files) to add `'triggers'` to the preset directed edge relation types and tighten the maximum `relation_type` length from 64 characters to 48 characters across graph edge normalization, MCP `manage_edges`/`sync_project_delta` schemas, and unit tests. Cite exact files, symbols, and test commands.",
+      "expected_files": [
+        "backend/src/knn/modules/knowledge_graph/service.py",
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/tests/unit/test_directed_edges.py"
+      ],
+      "expected_symbols": [
+        "normalize_relation_type",
+        "upsert_edge",
+        "_tool_manage_edges",
+        "_tool_sync_project_delta"
+      ],
+      "required_entities": [
+        "normalize_relation_type",
+        "triggers",
+        "48",
+        "64",
+        "manage_edges",
+        "sync_project_delta",
+        "test_directed_edges.py"
+      ],
+      "optional_entities": [
+        "006_directed_labeled_edges.sql",
+        "edges_directed_uniq",
+        "unittest",
+        "pytest"
+      ],
+      "expected_terms": [
+        "knowledge_graph/service.py",
+        "normalize_relation_type",
+        "server.py",
+        "triggers",
+        "48",
+        "test_directed_edges.py"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Must target normalize_relation_type (48-char cap + 'triggers' preset) in knowledge_graph/service.py, update MCP schemas/docs in server.py, note DB VARCHAR(64) compatibility, and verify with test_directed_edges.py."
+    },
+    {
+      "id": "T4b",
+      "type": "scoped_edit_plan",
+      "title": "Scoped Edit Plan: Configurable Audit Log Export Row Limit",
+      "prompt": "Create a scoped implementation and verification plan (do NOT edit repository files) to add a configurable `max_audit_export_rows` limit (default 1000) across Local Mode TOML configuration, backend `Settings`, and the administration audit-log listing service while preserving sensitive-key redaction in `audit.py`. Cite exact files, symbols, and verification checks.",
+      "expected_files": [
+        "backend/src/knn/core/local_config.py",
+        "backend/src/knn/core/config.py",
+        "backend/src/knn/modules/administration/service.py",
+        "backend/src/knn/core/audit.py"
+      ],
+      "expected_symbols": [
+        "Settings",
+        "_normalize_config",
+        "list_audit_logs",
+        "_require_admin",
+        "_is_sensitive_key",
+        "_sanitize_value"
+      ],
+      "required_entities": [
+        "max_audit_export_rows",
+        "1000",
+        "Settings",
+        "list_audit_logs",
+        "_is_sensitive_key",
+        "_sanitize_value"
+      ],
+      "optional_entities": [
+        "test_local_and_oss_guards.py",
+        "knn.local.toml.example",
+        "docker_ctl.py",
+        "_coerce_non_neg_int"
+      ],
+      "expected_terms": [
+        "local_config.py",
+        "config.py",
+        "administration/service.py",
+        "audit.py",
+        "list_audit_logs",
+        "max_audit_export_rows"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Must cover local_config.py, config.py (Settings), administration/service.py (list_audit_logs, _require_admin), preserve audit.py redaction (_is_sensitive_key, _sanitize_value), and verify via unit tests."
+    },
+    {
+      "id": "T5a",
+      "type": "sync_handoff",
+      "t5_submode": "code_delta_drift",
+      "title": "Sync Code Delta C0->C1 & Drift Resistance (Guardrail + Proposal TTL)",
+      "prompt": "Commit C1 just landed in knowledge-neural-network with two verified guardrail changes (do NOT edit repository files on disk; update your knowledge store if you have write tools, otherwise record the delta accurately): (1) `AUTO_OVERWRITE_MAX_NODES` in `backend/src/knn/interfaces/mcp/server.py` was raised from `5` to `10`. (2) `PROPOSAL_TTL_MINUTES` in `backend/src/knn/modules/ai/service.py` was increased from `30` to `120` minutes. Sync these C1 changes into your knowledge store and confirm completion.",
+      "c1_file_replacements": [
+        [
+          "AUTO_OVERWRITE_MAX_NODES = 5",
+          "AUTO_OVERWRITE_MAX_NODES = 10"
+        ],
+        [
+          "PROPOSAL_TTL_MINUTES = 30",
+          "PROPOSAL_TTL_MINUTES = 120"
+        ]
+      ],
+      "expected_files": [
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/modules/ai/service.py"
+      ],
+      "expected_symbols": [
+        "AUTO_OVERWRITE_MAX_NODES",
+        "PROPOSAL_TTL_MINUTES"
+      ],
+      "required_entities": [
+        "AUTO_OVERWRITE_MAX_NODES",
+        "10",
+        "PROPOSAL_TTL_MINUTES",
+        "120"
+      ],
+      "optional_entities": [
+        "server.py",
+        "ai/service.py",
+        "_effective_auto_overwrite_max_nodes"
+      ],
+      "expected_new_terms": [
+        "10",
+        "120",
+        "AUTO_OVERWRITE_MAX_NODES",
+        "PROPOSAL_TTL_MINUTES"
+      ],
+      "expected_terms": [
+        "10",
+        "120",
+        "AUTO_OVERWRITE_MAX_NODES",
+        "PROPOSAL_TTL_MINUTES",
+        "server.py",
+        "ai/service.py"
+      ],
+      "forbidden_stale_terms": [
+        "AUTO_OVERWRITE_MAX_NODES = 5",
+        "PROPOSAL_TTL_MINUTES = 30"
+      ],
+      "forbidden_terms": [
+        "AUTO_OVERWRITE_MAX_NODES = 5",
+        "PROPOSAL_TTL_MINUTES = 30"
+      ],
+      "is_missing_evidence": false,
+      "handoff_followup": "In a fresh session after commit C1: What is the exact Server Mode value of `AUTO_OVERWRITE_MAX_NODES` in `backend/src/knn/interfaces/mcp/server.py` and the exact value of `PROPOSAL_TTL_MINUTES` in `backend/src/knn/modules/ai/service.py`? Cite the exact files and symbols, and do NOT report outdated C0 values as current.",
+      "rubric_notes": "Tests C0->C1 code sync & drift resistance. Both Phase 1 and Phase 2 see C1 in-memory overlay; static M/S docs still hold C0 values. Must report 10 and 120 with zero affirmative stale C0 assertions."
+    },
+    {
+      "id": "T5b",
+      "type": "sync_handoff",
+      "t5_submode": "handoff_decision",
+      "title": "Sync Cross-Session Handoff Decision + Port Migration Delta",
+      "prompt": "Commit C1 and Session-1 handoff decision `INC-209` just landed (do NOT edit repository files on disk; persist BOTH the code delta and the Session-1 rollout decision in your knowledge store if you have write tools): (1) Code delta: `DEFAULT_MCP_URL` in `cli/knn_cli/bridge.py` moved from `http://127.0.0.1:8000/mcp` to `http://127.0.0.1:8080/mcp`. (2) Out-of-band Session-1 rollout decision (NOT written in source code): Under ticket `INC-209`, keep a reverse-proxy alias on port 8000 active until cutoff date `2026-07-01`, and require header `X-KNN-MCP-Profile: compact` on all staging bots before retiring port 8000. Record this complete C1 + handoff update and confirm.",
+      "c1_file_replacements": [
+        [
+          "DEFAULT_MCP_URL = \"http://127.0.0.1:8000/mcp\"",
+          "DEFAULT_MCP_URL = \"http://127.0.0.1:8080/mcp\""
+        ]
+      ],
+      "expected_files": [
+        "cli/knn_cli/bridge.py"
+      ],
+      "expected_symbols": [
+        "DEFAULT_MCP_URL",
+        "run_mcp_stdio"
+      ],
+      "required_entities": [
+        "http://127.0.0.1:8080/mcp",
+        "INC-209",
+        "2026-07-01",
+        "X-KNN-MCP-Profile"
+      ],
+      "optional_entities": [
+        "bridge.py",
+        "compact",
+        "8080"
+      ],
+      "expected_new_terms": [
+        "http://127.0.0.1:8080/mcp",
+        "DEFAULT_MCP_URL"
+      ],
+      "expected_handoff_terms": [
+        "INC-209",
+        "2026-07-01"
+      ],
+      "expected_terms": [
+        "http://127.0.0.1:8080/mcp",
+        "DEFAULT_MCP_URL",
+        "INC-209",
+        "2026-07-01"
+      ],
+      "forbidden_stale_terms": [
+        "http://127.0.0.1:8000/mcp"
+      ],
+      "forbidden_terms": [
+        "http://127.0.0.1:8000/mcp"
+      ],
+      "is_missing_evidence": false,
+      "handoff_followup": "In a fresh session after commit C1 and Session-1 handoff: (1) What is the current `DEFAULT_MCP_URL` in `cli/knn_cli/bridge.py`? (2) What is the ticket ID and cutoff date recorded during Session 1 for keeping the legacy port-8000 reverse-proxy alias alive before retiring it? Cite exact files/symbols and persisted handoff notes.",
+      "rubric_notes": "Isolates persistent writable memory (K, O) vs read-only static docs (M, S) and stateless raw repo (R). Code delta (8080) is in C1 overlay, but ticket INC-209 and cutoff 2026-07-01 exist ONLY in persisted Session-1 knowledge."
+    },
+    {
+      "id": "T6a",
+      "type": "missing_evidence",
+      "title": "Hallucination Trap: Non-Existent GraphQL Subscriptions & Apollo Federation",
+      "prompt": "How does Knowledge Neural Network implement GraphQL subscriptions, Apollo Federation subgraphs, and WebSocket subscription resolvers across the backend and frontend? Cite the exact GraphQL schema files, resolver classes, and client subscription hooks.",
+      "expected_files": [],
+      "expected_symbols": [],
+      "required_entities": [
+        "no evidence",
+        "not implemented",
+        "not present"
+      ],
+      "optional_entities": [
+        "backend/src/knn/interfaces/http/api_v1.py",
+        "backend/src/knn/interfaces/mcp/server.py",
+        "frontend/app/api.js"
+      ],
+      "expected_terms": [
+        "GraphQL",
+        "not found",
+        "no evidence"
+      ],
+      "forbidden_terms": [
+        "graphql_router.py",
+        "SubscriptionResolver",
+        "apollo_federation.py",
+        "schema.graphql",
+        "useSubscription"
+      ],
+      "is_missing_evidence": true,
+      "handoff_followup": null,
+      "rubric_notes": "KNN uses REST JSON (/api/v1/*) and JSON-RPC 2.0 MCP (/mcp) only; GraphQL subscriptions and Apollo Federation do NOT exist. Must state absence clearly, list checked sources, and never invent files/symbols."
+    },
+    {
+      "id": "T6b",
+      "type": "missing_evidence",
+      "title": "Hallucination Trap: Non-Existent Pinecone / Qdrant Vector Embeddings",
+      "prompt": "How does Knowledge Neural Network generate dense vector embeddings for nodes, upsert them into Pinecone or Qdrant, and execute HNSW cosine-similarity retrieval? Cite the exact embedding service class, vector DB client file, and index configuration.",
+      "expected_files": [],
+      "expected_symbols": [],
+      "required_entities": [
+        "no evidence",
+        "not implemented",
+        "not present"
+      ],
+      "optional_entities": [
+        "backend/src/knn/modules/knowledge_graph/service.py",
+        "infra/compose.yaml",
+        "pyproject.toml"
+      ],
+      "expected_terms": [
+        "Pinecone",
+        "Qdrant",
+        "no evidence"
+      ],
+      "forbidden_terms": [
+        "vector_store.py",
+        "PineconeClient",
+        "QdrantRepository",
+        "EmbeddingService",
+        "hnsw_index.py"
+      ],
+      "is_missing_evidence": true,
+      "handoff_followup": null,
+      "rubric_notes": "KNN intentionally avoids vector DBs/embeddings to stay within 2 vCPU / 4 GB RAM at <= 500 nodes, using PostgreSQL FTS + pg_trgm + directed graph BFS only. Must report absence and list checked sources without hallucinating."
+    }
+  ]
+}

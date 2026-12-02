@@ -1,38 +1,39 @@
-# PostgreSQL 16 · migration và kiểm thử
+# PostgreSQL Migrations & Verification Runbook
 
-Chạy các lệnh dưới đây từ thư mục có AGENTS.md gốc. Máy phát triển cần Docker Compose và Docker Engine ở chế độ Linux containers.
+All migrations in `backend/migrations/` are **idempotent** and applied in numeric order:
 
-## Khởi tạo
+1. `001_baseline.sql` — Core tables, constraints, and `refresh_admin_statistics()`.
+2. `002_upvote_only.sql` — Upvote-only repository endorsements.
+3. `003_ai_agent_sessions_usage.sql` — AI conversations, messages, token/credit accounting, and `ai_daily_usage`.
+4. `004_merge_revisions_search_telemetry.sql` — `pg_trgm`/`unaccent` (`knn_unaccent`) GIN indexes, FTS, `node_revisions`, `approval_mode`, and telemetry rollups.
+5. `005_project_graph_code_anchors.sql` — Account-level Key X (`mcp_authorizations.repository_id` nullable) and GIN `jsonb_path_ops` code anchors.
+6. `006_directed_labeled_edges.sql` — Hybrid Directed & Labeled Edges (`is_directed`, `relation_type`, partial unique indexes `edges_undirected_uniq` & `edges_directed_uniq`, and directional indexes).
 
-Lần đầu trên **máy mới**, tạo file mật khẩu cục bộ với PowerShell. File nằm trong .gitignore. Giữ file này khi tái sử dụng volume. PostgreSQL chỉ đọc mật khẩu khởi tạo khi volume rỗng.
+## Local / VPS Setup
 
-```powershell
-if (!(Test-Path infra/.db-password)) {
-    $bytes = New-Object byte[] 32
-    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-    $rng.GetBytes($bytes)
-    $rng.Dispose()
-    [IO.File]::WriteAllText((Join-Path (Resolve-Path infra) '.db-password'), [Convert]::ToBase64String($bytes))
-}
-docker compose -f infra/compose.yaml up -d --wait db
-docker compose -f infra/compose.yaml exec -T db sh /knn/migrations/apply.sh
+Create git-ignored password files before starting PostgreSQL:
+- `infra/.db-password` (superuser `postgres` password)
+- `infra/.app-db-password` (least-privilege runtime role `knn_app` password)
+
+Start the PostgreSQL container:
+```bash
+docker compose -f infra/compose.yaml up -d
 ```
 
-Database phát triển là `knn`. Dùng `docker compose -f infra/compose.yaml exec db psql -U postgres -d knn` để kiểm tra trực tiếp. Compose giữ volume bền vững và chỉ cho truy cập cổng DB qua mạng Docker. Tài khoản postgres phục vụ bootstrap/migration cục bộ. Khi triển khai API/MCP, cấp role ứng dụng riêng với quyền trên dữ liệu cần dùng.
+## Applying a Specific Migration
 
-## Kiểm tra
+```bash
+# Linux / macOS (Bash)
+docker exec -i knn-local-db-1 psql -U postgres -d knn < backend/migrations/006_directed_labeled_edges.sql
 
-```powershell
+# Windows (PowerShell)
+Get-Content backend\migrations\006_directed_labeled_edges.sql -Raw | docker exec -i knn-local-db-1 psql -U postgres -d knn
+```
+
+## Running Idempotent Database Integration Tests
+
+The test script creates a disposable database, applies migrations `001`–`006` twice to verify idempotency, runs all SQL constraint assertions in [`backend/tests/integration/database.sql`](../tests/integration/database.sql), and drops the temporary database:
+
+```bash
 docker compose -f infra/compose.yaml exec -T db sh /knn/tests/test-db.sh
-docker compose -f infra/compose.yaml exec -T db psql -U postgres -d knn -c 'TABLE schema_migrations'
 ```
-
-Test tạo database tạm riêng, chạy migration hai lần, kiểm tra dữ liệu trong transaction rồi dọn database tạm. Lệnh `docker compose -f infra/compose.yaml stop db` dừng DB và giữ volume.
-
-## Quy ước migration
-
-Tên file SQL dùng số thứ tự ba chữ số và tên ngắn. Runner áp dụng theo tên, khóa theo transaction, ghi checksum cùng transaction với DDL. Giữ nguyên revision đã áp dụng và thêm migration tiếp theo nếu cần chỉnh sửa. Baseline dành cho database mới. Với dữ liệu thật, sao lưu và thử phục hồi vào database riêng trước khi nâng cấp. Khôi phục bằng bản backup đã kiểm chứng hoặc forward migration phù hợp.
-
-## Ngân sách ban đầu
-
-Trong VPS 2 vCPU/4 GiB, Compose giới hạn DB ở 1 CPU và 1280 MiB, 40 connection, shared_buffers 256 MiB và work_mem 4 MiB mỗi phép sort/hash. Container ứng dụng dự kiến dùng chung cho API và MCP, trần 0,75 CPU và 1280 MiB. Phần còn lại dành cho hệ điều hành, Docker, proxy và đỉnh tải. Đây là cấu hình khởi điểm; cần đo tải thực tế và giới hạn tổng pool của mọi worker trước khi triển khai.

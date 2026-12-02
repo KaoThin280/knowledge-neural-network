@@ -1,0 +1,27 @@
+# Docker Compose overlay for Local Personal Mode (KNN_MODE=local).
+# Usage:
+#   docker compose -p knn-local \
+#     -f infra/compose.yaml \
+#     -f infra/compose.app.yaml \
+#     -f infra/compose.local.yaml up -d
+# Or simply run: `knn start`
+
+services:
+  api:
+    environment:
+      KNN_MODE: "local"
+      KNN_ENV: "development"
+      KNN_RATE_LIMIT_ENABLED: "false"
+      KNN_USER_REPO_QUOTA: "0"
+      KNN_NODE_QUOTA: "0"
+      KNN_LOCAL_CONFIG_PATH: "/app/config/knn.local.toml"
+    volumes:
+      - ${KNN_LOCAL_CONFIG_HOST_PATH:-../.knn/knn.local.toml}:/app/config/knn.local.toml:rw
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${KNN_API_PORT:-8000}:8000"
+
+  frontend:
+    ports:
+      - "127.0.0.1:${KNN_FRONTEND_PORT:-3000}:80"

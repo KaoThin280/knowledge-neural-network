@@ -22,6 +22,27 @@ const PROPOSAL_STATUS_LABELS = {
 const TOOL_CALL_LABELS = {
   get_center_and_neighbors: "Node tâm & 5 láng giềng",
   create_node: "Tạo Node",
+  patch_node_section: "Cập nhật phần phụ",
+};
+
+const REVISION_OP_LABELS = {
+  create_node: "Tạo Node",
+  update_node: "Cập nhật Node",
+  delete_node: "Xóa Node",
+  patch_node_section: "Cập nhật phần phụ",
+  create_edge: "Tạo liên kết",
+  remove_edge: "Gỡ liên kết",
+  connect_nodes: "Kết nối Node",
+  disconnect_nodes: "Gỡ kết nối",
+  batch_merge_graph: "Gộp đồ thị hàng loạt",
+  revert: "Hoàn tác phiên bản",
+};
+
+const REVISION_SOURCE_LABELS = {
+  mcp: "MCP",
+  ai: "Trợ lý AI",
+  web: "Web",
+  import: "Import",
 };
 
 const FALLBACK_THINKING_LEVELS = [
@@ -258,12 +279,14 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
   let defaultThinkingLevel = "none";
   let selectedModelKey = "deepseek";
   let selectedThinkingLevel = "none";
+  let selectedApprovalMode = "review"; // "review" | "auto"
 
   let conversations = [];
   let activeConversationId = "";
   let activeConvTotals = { total_tokens: 0, total_cost_credits: 0 };
   let messages = [];
   let proposals = [];
+  let revisions = [];
 
   let sessionBarMode = null; // null | "create" | "rename" | "delete"
   let sessionTitleDraft = "";
@@ -274,6 +297,8 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
   let sendingChat = false;
   let loadingProposals = false;
   let busyProposalId = null;
+  let loadingRevisions = false;
+  let busyRevisionId = null;
   let lastRenderedCenterId = null;
 
   const refsByConversation = new Map();
@@ -315,11 +340,19 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
     if (box) box.scrollTop = box.scrollHeight;
   }
 
+  function isUnlimitedQuota(modelItem) {
+    if (!modelItem) return false;
+    const lim = Number(modelItem.daily_limit);
+    return Number.isFinite(lim) && lim <= 0;
+  }
+
   function isModelDisabled(modelItem) {
     if (!llmConfigured || !modelItem) return false;
+    if (isUnlimitedQuota(modelItem)) return false;
+    if (modelItem.available === true && modelItem.remaining_today === null) return false;
     const rem = Number(modelItem.remaining_today ?? modelItem.daily_limit ?? 0);
     if (rem > 0) return false;
-    const anyAvailable = models.some((m) => Number(m.remaining_today ?? 0) > 0);
+    const anyAvailable = models.some((m) => isUnlimitedQuota(m) || Number(m.remaining_today ?? 0) > 0);
     if (anyAvailable) return true;
     const fallbackKey = defaultModelKey || models[0]?.key;
     return models.length > 1 && modelItem.key !== fallbackKey;
@@ -417,7 +450,9 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
       if (Array.isArray(data?.thinking_levels) && data.thinking_levels.length > 0) {
         thinkingLevels = data.thinking_levels;
       }
-      if (data?.default_model_key) defaultModelKey = data.default_model_key;
+      if (data?.default_model_key || data?.default_model) {
+        defaultModelKey = data.default_model_key || data.default_model;
+      }
       if (data?.default_thinking_level) defaultThinkingLevel = data.default_thinking_level;
       modelsLoaded = true;
       ensureSelectableModel();
@@ -490,6 +525,9 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
 
       if (detail?.model_key) ensureSelectableModel(detail.model_key);
       if (detail?.thinking_level) ensureValidThinking(detail.thinking_level);
+      if (detail?.approval_mode === "auto" || detail?.approval_mode === "review") {
+        selectedApprovalMode = detail.approval_mode;
+      }
 
       conversations = conversations.map((c) =>
         c.id === cid
@@ -498,6 +536,7 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
               title: detail?.title ?? c.title,
               model_key: detail?.model_key ?? c.model_key,
               thinking_level: detail?.thinking_level ?? c.thinking_level,
+              approval_mode: detail?.approval_mode ?? c.approval_mode,
               total_tokens: detail?.total_tokens ?? c.total_tokens,
               total_cost_credits: detail?.total_cost_credits ?? c.total_cost_credits,
             }
@@ -547,6 +586,56 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
     }
   }
 
+  async function loadRevisions({ silent = false } = {}) {
+    const { user, repo } = getContext();
+    if (!user || !isRepoEditable(repo)) {
+      revisions = [];
+      if (!silent) render();
+      return;
+    }
+
+    if (!silent) {
+      loadingRevisions = true;
+      render();
+    }
+    try {
+      const data = await api("GET", `/api/v1/repositories/${repo.id}/revisions?limit=50`);
+      revisions = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.items)
+          ? data.items
+          : [];
+    } catch (err) {
+      if (!silent) {
+        notify(err.message || "Không thể tải lịch sử thay đổi.");
+      }
+    } finally {
+      if (!silent) loadingRevisions = false;
+      if (isOpen) render();
+    }
+  }
+
+  async function handleRevertRevision(revId) {
+    const { repo } = getContext();
+    if (!repo || !revId || busyRevisionId) return;
+
+    busyRevisionId = revId;
+    render();
+    try {
+      await api("POST", `/api/v1/repositories/${repo.id}/revisions/${revId}/revert`, {});
+      notify("Đã hoàn tác thay đổi thành công.");
+      if (typeof onRepoMutated === "function") {
+        await onRepoMutated();
+      }
+      await loadRevisions({ silent: true });
+    } catch (err) {
+      notify(err.message || "Không thể hoàn tác thay đổi này.");
+    } finally {
+      busyRevisionId = null;
+      render();
+    }
+  }
+
   function persistConversationPrefs(patch) {
     if (!activeConversationId) return;
     conversations = conversations.map((c) =>
@@ -565,6 +654,7 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
       const payload = {
         model_key: selectedModelKey,
         thinking_level: selectedThinkingLevel,
+        approval_mode: selectedApprovalMode,
       };
       const title = String(rawTitle || "").trim();
       if (title) payload.title = title;
@@ -685,6 +775,7 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
         message: text,
         model_key: selectedModelKey,
         thinking_level: selectedThinkingLevel,
+        approval_mode: selectedApprovalMode,
       };
       if (activeConversationId) payload.conversation_id = activeConversationId;
       if (centerNodeId) payload.center_node_id = centerNodeId;
@@ -722,6 +813,21 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
         if (isRepoEditable(repo)) {
           loadProposals({ silent: true });
         }
+      }
+
+      const appliedRevisions = Array.isArray(resp?.revisions)
+        ? resp.revisions
+        : resp?.revision_id
+          ? [{ id: resp.revision_id }]
+          : [];
+      if (
+        (appliedRevisions.length > 0 || resp?.auto_applied) &&
+        isRepoEditable(repo)
+      ) {
+        if (typeof onRepoMutated === "function") {
+          await onRepoMutated();
+        }
+        loadRevisions({ silent: true });
       }
 
       const assistantMsg = normalizeMessage({
@@ -1225,14 +1331,14 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
         },
       },
       models.map((m) => {
-        const rem = Math.max(0, Number(m.remaining_today ?? m.daily_limit ?? 0));
         const lim = Number(m.daily_limit ?? 0);
-        const quotaSuffix = lim > 0 ? ` (còn ${rem}/${lim})` : "";
+        const rem = Math.max(0, Number(m.remaining_today ?? m.daily_limit ?? 0));
+        const quotaSuffix = lim <= 0 ? " (Không giới hạn)" : ` (còn ${rem}/${lim})`;
         const disabled = isModelDisabled(m);
         const opt = el("option", {
           value: m.key,
           disabled,
-          text: `${m.label}${quotaSuffix}`,
+          text: `${m.label || m.key}${quotaSuffix}`,
         });
         if (m.key === selectedModelKey) opt.selected = true;
         return opt;
@@ -1288,6 +1394,31 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
     );
 
     const contextRowChildren = [centerPill];
+    if (isRepoEditable(repo)) {
+      const isAuto = selectedApprovalMode === "auto";
+      contextRowChildren.push(
+        el("button", {
+          type: "button",
+          className: `btn small mode-toggle-btn ai-approval-toggle ${isAuto ? "auto" : "review"}`,
+          "aria-pressed": String(isAuto),
+          disabled: sendingChat || busySessionOp,
+          title: isAuto
+            ? "Đang ở chế độ Toàn quyền: AI áp dụng trực tiếp vào đồ thị & ghi lịch sử hoàn tác. Nhấn để chuyển về Cần duyệt."
+            : "Đang ở chế độ Cần duyệt (BR-17): AI tạo đề xuất chờ bạn phê duyệt. Nhấn để bật Toàn quyền.",
+          text: isAuto ? "⚡ Toàn quyền" : "🛡 Cần duyệt",
+          onClick: () => {
+            selectedApprovalMode = isAuto ? "review" : "auto";
+            persistConversationPrefs({ approval_mode: selectedApprovalMode });
+            notify(
+              selectedApprovalMode === "auto"
+                ? "Đã bật chế độ ⚡ Toàn quyền cho phiên AI (có thể hoàn tác trong tab ↶ Lịch sử)."
+                : "Đã chuyển về chế độ 🛡 Cần duyệt (BR-17) cho phiên AI."
+            );
+            render();
+          },
+        })
+      );
+    }
     if (modelsLoaded && !llmConfigured) {
       contextRowChildren.push(
         el("span", {
@@ -1631,10 +1762,115 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
     return frag;
   }
 
+  function renderRevisionsTab(repo, nodes) {
+    const frag = document.createDocumentFragment();
+    const body = el("div", { className: "revision-list" });
+
+    const topRow = el("div", { className: "row space-between" }, [
+      el("span", {
+        className: "tiny",
+        text: "Lịch sử thay đổi tự động từ AI/MCP — nhấn Hoàn tác để khôi phục trạng thái trước đó.",
+      }),
+      el("button", {
+        type: "button",
+        className: "btn small ghost",
+        text: loadingRevisions ? "Đang tải…" : "↻ Làm mới",
+        disabled: loadingRevisions,
+        onClick: () => loadRevisions(),
+      }),
+    ]);
+    body.append(topRow);
+
+    if (!isRepoEditable(repo)) {
+      body.append(
+        el("div", {
+          className: "notice",
+          style: "margin: 0;",
+          text: "Kho hiện tại chỉ đọc nên không thể xem hoặc hoàn tác lịch sử chỉnh sửa.",
+        })
+      );
+      frag.append(body);
+      return frag;
+    }
+
+    if (loadingRevisions && !revisions.length) {
+      body.append(el("div", { className: "muted tiny", text: "Đang tải lịch sử thay đổi…" }));
+    } else if (!revisions.length) {
+      body.append(
+        el("div", {
+          className: "notice",
+          style: "margin: 0;",
+          text: "Chưa có bản ghi lịch sử chỉnh sửa tự động nào cho kho này.",
+        })
+      );
+    } else {
+      for (const rev of revisions) {
+        const opCode = rev.operation || "update_node";
+        const opLabel = REVISION_OP_LABELS[opCode] || opCode;
+        const srcKey = String(rev.source || "ai").toLowerCase();
+        const srcLabel = REVISION_SOURCE_LABELS[srcKey] || String(rev.source || "AI").toUpperCase();
+        const isReverted = Boolean(rev.reverted_at);
+        const isBusy = busyRevisionId === rev.id;
+
+        const snapName =
+          rev.after_snapshot?.name ||
+          rev.before_snapshot?.name ||
+          (rev.node_id
+            ? (nodes || []).find((n) => n.id === rev.node_id)?.name || String(rev.node_id).slice(0, 8)
+            : "");
+
+        const cardChildren = [
+          el("div", { className: "revision-card-head" }, [
+            el("div", { className: "row", style: "gap: 6px; flex-wrap: wrap;" }, [
+              el("strong", { text: opLabel }),
+              el("span", {
+                className: `revision-source-badge ${srcKey === "mcp" ? "mcp" : srcKey === "ai" ? "ai" : ""}`,
+                text: srcLabel,
+              }),
+            ]),
+            el("span", {
+              className: `proposal-status ${isReverted ? "expired" : "applied"}`,
+              text: isReverted ? "Đã hoàn tác" : "Đã áp dụng",
+            }),
+          ]),
+          snapName
+            ? el("div", {
+                className: "tiny",
+                style: "color: var(--text);",
+                text: `Node: "${snapName}"`,
+              })
+            : null,
+          el("div", {
+            className: "tiny",
+            text: isReverted
+              ? `Áp dụng: ${formatDateTime(rev.created_at)} · Hoàn tác: ${formatDateTime(rev.reverted_at)}`
+              : `Áp dụng lúc ${formatDateTime(rev.created_at)}`,
+          }),
+          el("div", { className: "toolbar", style: "margin-top: 4px;" }, [
+            el("button", {
+              type: "button",
+              className: "btn small",
+              text: isReverted ? "✓ Đã hoàn tác" : isBusy ? "Đang hoàn tác…" : "↶ Hoàn tác",
+              disabled: isReverted || Boolean(busyRevisionId),
+              onClick: () => handleRevertRevision(rev.id),
+            }),
+          ]),
+        ];
+
+        body.append(
+          el("div", { className: `revision-card${isReverted ? " reverted" : ""}` }, cardChildren)
+        );
+      }
+    }
+
+    frag.append(body);
+    return frag;
+  }
+
   function render() {
     const { user, repo, nodes, centerNodeId, centerNode } = getContext();
     const editable = isRepoEditable(repo);
-    if (!editable && activeTab === "proposals") {
+    if (!editable && (activeTab === "proposals" || activeTab === "revisions")) {
       activeTab = "chat";
     }
 
@@ -1723,6 +1959,23 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
           loadProposals();
         },
       }),
+      el("button", {
+        type: "button",
+        role: "tab",
+        "aria-selected": String(activeTab === "revisions"),
+        className: `ai-tab btn small${activeTab === "revisions" ? " active" : " ghost"}`,
+        text: "↶ Lịch sử",
+        disabled: !user || !editable,
+        title: !editable
+          ? "Chỉ khả dụng cho kho bạn có quyền chỉnh sửa"
+          : "Xem lịch sử thay đổi tự động và hoàn tác",
+        onClick: () => {
+          if (!user || !editable || activeTab === "revisions") return;
+          activeTab = "revisions";
+          render();
+          loadRevisions();
+        },
+      }),
     ]);
     containerEl.append(tabs);
 
@@ -1754,6 +2007,8 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
 
     if (activeTab === "proposals") {
       containerEl.append(renderProposalsTab(repo, nodes));
+    } else if (activeTab === "revisions") {
+      containerEl.append(renderRevisionsTab(repo, nodes));
     } else {
       containerEl.append(renderChatTab(user, repo, nodes, centerNodeId, centerNode));
       if (prevScrollTop !== null) {
@@ -1772,9 +2027,11 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
       conversations = [];
       activeConversationId = "";
       activeConvTotals = { total_tokens: 0, total_cost_credits: 0 };
+      selectedApprovalMode = "review";
       messages = [];
       rawModeMessages.clear();
       proposals = [];
+      revisions = [];
       sessionBarMode = null;
       sessionTitleDraft = "";
       composerDraft = "";
@@ -1798,6 +2055,8 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
 
     if (activeTab === "proposals" && isRepoEditable(repo)) {
       await loadProposals();
+    } else if (activeTab === "revisions" && isRepoEditable(repo)) {
+      await loadRevisions();
     } else {
       await loadConversations({ loadSelectedMessages: Boolean(activeConversationId) });
       if (isRepoEditable(repo)) {
@@ -1827,5 +2086,5 @@ export function createAiPanel({ containerEl, api, toast, getState, onJumpToNode,
     else open();
   }
 
-  return { open, close, toggle, refresh };
+  return { open, close, toggle, refresh, refreshModels: () => loadModels({ silent: true }) };
 }

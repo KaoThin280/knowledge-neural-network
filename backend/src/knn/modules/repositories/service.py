@@ -1,5 +1,7 @@
 """Repositories module: ownership, visibility, quota policy, and public community listing."""
 
+import json
+
 from knn.core.config import settings
 from knn.core.errors import AppError
 from knn.core.normalization import parse_uuid, validate_text
@@ -7,13 +9,52 @@ from knn.infrastructure.cache.redis_cache import cache
 
 _REPO_SELECT = """
     SELECT r.id::text, r.owner_id::text, r.name, r.description, r.visibility,
-           r.is_sample, r.home_node_id::text, r.version, r.created_at, r.updated_at,
+           r.is_sample, r.home_node_id::text, r.version, r.view_count, r.clone_count,
+           COALESCE(r.metadata, '{}'::jsonb) AS metadata,
+           r.created_at, r.updated_at,
            coalesce(p.username, 'system') AS owner_username,
            (SELECT count(*) FROM nodes n WHERE n.repository_id = r.id) AS node_count,
            (SELECT count(*) FROM repository_votes v WHERE v.repository_id = r.id AND v.value = 1) AS upvotes
     FROM repositories r
     LEFT JOIN user_profiles p ON p.user_id = r.owner_id
 """
+
+
+def _normalize_repo_metadata(raw: object, existing: dict | None = None) -> dict:
+    base = dict(existing or {}) if isinstance(existing, dict) else {}
+    if raw is None:
+        return base
+    if not isinstance(raw, dict):
+        raise AppError(400, "validation_error", "metadata của kho phải là đối tượng JSON.")
+    for k, v in raw.items():
+        if not isinstance(k, str) or "\0" in k:
+            raise AppError(400, "validation_error", "Khóa metadata không hợp lệ.")
+        key = k.strip()
+        if not key:
+            continue
+        if v is None:
+            base.pop(key, None)
+        elif isinstance(v, str):
+            if "\0" in v:
+                raise AppError(400, "validation_error", f"Giá trị metadata '{key}' không hợp lệ.")
+            base[key] = v.strip()
+        elif isinstance(v, list):
+            cleaned_list: list = []
+            for item in v:
+                if isinstance(item, str):
+                    if "\0" in item:
+                        raise AppError(400, "validation_error", f"Giá trị metadata '{key}' không hợp lệ.")
+                    s = item.strip()
+                    if s and s not in cleaned_list:
+                        cleaned_list.append(s)
+                elif isinstance(item, (int, float, bool)):
+                    cleaned_list.append(item)
+            base[key] = cleaned_list
+        elif isinstance(v, (int, float, bool, dict)):
+            base[key] = v
+        else:
+            base[key] = str(v)
+    return base
 
 
 def _validate_visibility(value: object) -> str:
@@ -34,6 +75,14 @@ def _is_admin(actor: dict | None) -> bool:
     return bool(actor and actor.get("role") in ("admin", "system_admin"))
 
 
+def _effective_repo_quota() -> int:
+    if settings.is_local_mode:
+        from knn.core.local_config import get_local_config
+
+        return int(get_local_config()["limits"]["max_repositories"])
+    return int(settings.user_repo_quota)
+
+
 def _can_edit(row: dict, actor: dict | None) -> bool:
     # Owners edit their own repos; admins manage and edit all sample repos (is_sample=true).
     if not actor:
@@ -43,11 +92,19 @@ def _can_edit(row: dict, actor: dict | None) -> bool:
 
 def _apply_vote_metrics(item: dict) -> dict:
     item["upvotes"] = int(item.get("upvotes") or 0)
+    item["view_count"] = int(item.get("view_count") or 0)
+    item["clone_count"] = int(item.get("clone_count") or 0)
     return item
+
+
+def increment_repo_view(conn, repo_id: str) -> None:
+    rid = parse_uuid(repo_id, "Repository ID")
+    conn.execute("UPDATE repositories SET view_count = view_count + 1 WHERE id = %s", (rid,))
 
 
 def _decorate(row: dict, actor: dict | None) -> dict:
     item = _apply_vote_metrics(dict(row))
+    item["metadata"] = dict(item.get("metadata") or {}) if isinstance(item.get("metadata"), dict) else {}
     item["editable"] = _can_edit(item, actor)
     return item
 
@@ -132,6 +189,7 @@ def create_repo(conn, actor: dict, data: dict, *, is_sample: bool = False) -> di
     name = validate_text(data.get("name"), field_name="Tên kho", required=True, max_len=120)
     description = validate_text(data.get("description", ""), field_name="Mô tả kho", max_len=2000)
     visibility = _validate_visibility(data.get("visibility", "private"))
+    metadata = _normalize_repo_metadata(data.get("metadata"))
 
     # Lock owner row before enforcing BR-01 quota inside the same transaction.
     conn.execute("SELECT id FROM users WHERE id = %s FOR UPDATE", (actor["id"],))
@@ -140,16 +198,17 @@ def create_repo(conn, actor: dict, data: dict, *, is_sample: bool = False) -> di
             "SELECT count(*) AS n FROM repositories WHERE owner_id = %s",
             (actor["id"],),
         ).fetchone()["n"]
-        if existing_count >= settings.user_repo_quota:
-            raise AppError(409, "conflict", f"Tài khoản thường chỉ được tạo tối đa {settings.user_repo_quota} kho tri thức.")
+        repo_quota = _effective_repo_quota()
+        if repo_quota > 0 and existing_count >= repo_quota:
+            raise AppError(409, "conflict", f"Tài khoản thường chỉ được tạo tối đa {repo_quota} kho tri thức.")
         is_sample = False
 
     row = conn.execute(
         """
-        INSERT INTO repositories (owner_id, name, description, visibility, is_sample)
-        VALUES (%s, %s, %s, %s, %s) RETURNING id::text
+        INSERT INTO repositories (owner_id, name, description, visibility, is_sample, metadata)
+        VALUES (%s, %s, %s, %s, %s, %s::jsonb) RETURNING id::text
         """,
-        (actor["id"], name, description, visibility, bool(is_sample)),
+        (actor["id"], name, description, visibility, bool(is_sample), json.dumps(metadata, ensure_ascii=False)),
     ).fetchone()
     cache.invalidate_repo(row["id"])
     return get_repo_for_read(conn, row["id"], actor)
@@ -169,15 +228,20 @@ def update_repo(conn, actor: dict, repo_id: str, data: dict) -> dict:
             (current["id"], home_node_id),
         ).fetchone():
             raise AppError(400, "validation_error", "Home Node phải thuộc kho đang mở.")
+    metadata = (
+        _normalize_repo_metadata(data.get("metadata"), current.get("metadata"))
+        if "metadata" in data
+        else (current.get("metadata") or {})
+    )
 
     conn.execute(
         """
         UPDATE repositories
         SET name = %s, description = %s, visibility = %s, home_node_id = %s,
-            version = version + 1, updated_at = now()
+            metadata = %s::jsonb, version = version + 1, updated_at = now()
         WHERE id = %s
         """,
-        (name, description, visibility, home_node_id, current["id"]),
+        (name, description, visibility, home_node_id, json.dumps(metadata, ensure_ascii=False), current["id"]),
     )
     cache.invalidate_repo(current["id"])
     return get_repo_for_read(conn, current["id"], actor)
@@ -203,8 +267,9 @@ def clone_repo(conn, actor: dict, repo_id: str, data: dict | None = None) -> dic
             "SELECT count(*) AS n FROM repositories WHERE owner_id = %s",
             (actor["id"],),
         ).fetchone()["n"]
-        if existing_count >= settings.user_repo_quota:
-            raise AppError(409, "conflict", f"Tài khoản thường chỉ được tạo tối đa {settings.user_repo_quota} kho tri thức.")
+        repo_quota = _effective_repo_quota()
+        if repo_quota > 0 and existing_count >= repo_quota:
+            raise AppError(409, "conflict", f"Tài khoản thường chỉ được tạo tối đa {repo_quota} kho tri thức.")
 
     default_suffix = " (Bản sao)"
     default_name = f"{source['name'][:120 - len(default_suffix)].rstrip()}{default_suffix}"
@@ -220,10 +285,10 @@ def clone_repo(conn, actor: dict, repo_id: str, data: dict | None = None) -> dic
 
     created_repo = conn.execute(
         """
-        INSERT INTO repositories (owner_id, name, description, visibility, is_sample)
-        VALUES (%s, %s, %s, 'private', false) RETURNING id::text
+        INSERT INTO repositories (owner_id, name, description, visibility, is_sample, metadata)
+        VALUES (%s, %s, %s, 'private', false, %s::jsonb) RETURNING id::text
         """,
-        (actor["id"], name, description),
+        (actor["id"], name, description, json.dumps(source.get("metadata") or {}, ensure_ascii=False)),
     ).fetchone()
     new_rid = created_repo["id"]
 
@@ -244,17 +309,26 @@ def clone_repo(conn, actor: dict, repo_id: str, data: dict | None = None) -> dic
     node_map: dict[str, str] = {}
     for row in conn.execute(
         """
-        SELECT id::text, name, normalized_name, brief, description
+        SELECT id::text, name, normalized_name, brief, description, COALESCE(metadata, '{}'::jsonb) AS metadata
         FROM nodes WHERE repository_id = %s ORDER BY normalized_name, id
         """,
         (source["id"],),
     ).fetchall():
         new_node = conn.execute(
             """
-            INSERT INTO nodes (repository_id, name, normalized_name, brief, description, created_by, updated_by)
-            VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id::text
+            INSERT INTO nodes (repository_id, name, normalized_name, brief, description, metadata, created_by, updated_by)
+            VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, %s) RETURNING id::text
             """,
-            (new_rid, row["name"], row["normalized_name"], row["brief"], row["description"], actor["id"], actor["id"]),
+            (
+                new_rid,
+                row["name"],
+                row["normalized_name"],
+                row["brief"],
+                row["description"],
+                json.dumps(row.get("metadata") or {}, ensure_ascii=False),
+                actor["id"],
+                actor["id"],
+            ),
         ).fetchone()
         node_map[row["id"]] = new_node["id"]
 
@@ -313,7 +387,7 @@ def clone_repo(conn, actor: dict, repo_id: str, data: dict | None = None) -> dic
 
     for row in conn.execute(
         """
-        SELECT node_a_id::text, node_b_id::text, source
+        SELECT node_a_id::text, node_b_id::text, source, is_directed, relation_type
         FROM edges
         WHERE repository_id = %s
         """,
@@ -322,13 +396,18 @@ def clone_repo(conn, actor: dict, repo_id: str, data: dict | None = None) -> dic
         mapped_a = node_map.get(row["node_a_id"])
         mapped_b = node_map.get(row["node_b_id"])
         if mapped_a and mapped_b and mapped_a != mapped_b:
+            is_directed = bool(row["is_directed"])
+            if is_directed:
+                a, b = mapped_a, mapped_b
+            else:
+                a, b = (mapped_a, mapped_b) if mapped_a < mapped_b else (mapped_b, mapped_a)
             conn.execute(
                 """
-                INSERT INTO edges (repository_id, node_a_id, node_b_id, source)
-                VALUES (%s, least(%s::uuid, %s::uuid), greatest(%s::uuid, %s::uuid), %s)
-                ON CONFLICT (repository_id, node_a_id, node_b_id) DO NOTHING
+                INSERT INTO edges (repository_id, node_a_id, node_b_id, source, is_directed, relation_type)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                ON CONFLICT DO NOTHING
                 """,
-                (new_rid, mapped_a, mapped_b, mapped_a, mapped_b, row["source"]),
+                (new_rid, a, b, row["source"], is_directed, row["relation_type"]),
             )
 
     mapped_home = node_map.get(source["home_node_id"]) if source.get("home_node_id") else None
@@ -338,5 +417,7 @@ def clone_repo(conn, actor: dict, repo_id: str, data: dict | None = None) -> dic
             (mapped_home, new_rid),
         )
 
+    conn.execute("UPDATE repositories SET clone_count = clone_count + 1 WHERE id = %s", (source["id"],))
+    cache.invalidate_repo(source["id"])
     cache.invalidate_repo(new_rid)
     return get_repo_for_read(conn, new_rid, actor)

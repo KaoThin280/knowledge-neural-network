@@ -53,3 +53,32 @@ def check_db_health() -> bool:
         return True
     except Exception:
         return False
+
+
+def get_pool_metrics() -> dict:
+    """Return current psycopg_pool statistics safely."""
+    if _pool is None:
+        return {
+            "initialized": False,
+            "pool_size": 0,
+            "pool_available": 0,
+            "requests_waiting": 0,
+            "requests_num": 0,
+        }
+    try:
+        stats = _pool.get_stats() or {}
+        return {
+            "initialized": True,
+            "pool_size": int(stats.get("pool_size", 0)),
+            "pool_available": int(stats.get("pool_available", 0)),
+            "requests_waiting": int(stats.get("requests_waiting", 0)),
+            "requests_num": int(stats.get("requests_num", 0)),
+        }
+    except Exception:
+        return {
+            "initialized": True,
+            "pool_size": 0,
+            "pool_available": 0,
+            "requests_waiting": 0,
+            "requests_num": 0,
+        }

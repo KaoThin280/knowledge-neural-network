@@ -1,0 +1,50 @@
+{
+  "fixture_id": "sample_project",
+  "target_repo": ".",
+  "commit": "sample-public-v1",
+  "commit_short": "sample",
+  "commit_message": "Public OSS sample fixture grounded in knowledge-neural-network CLI and core config",
+  "fact_count": 4,
+  "facts": [
+    {
+      "fact_id": "F01",
+      "statement": "cli/knn_cli/bridge.py defines DEFAULT_MCP_URL as http://127.0.0.1:8000/mcp and uses _NoRedirects (HTTPRedirectHandler returning None) in _send_rpc so bearer credentials are never forwarded across HTTP redirects.",
+      "entity": "_send_rpc",
+      "relation": "prevents_credential_leak_with",
+      "target": "_NoRedirects, DEFAULT_MCP_URL",
+      "file": "cli/knn_cli/bridge.py",
+      "symbols": ["DEFAULT_MCP_URL", "_NoRedirects", "_send_rpc", "run_mcp_stdio"],
+      "commit": "sample-public-v1"
+    },
+    {
+      "fact_id": "F02",
+      "statement": "cli/knn_cli/main.py builds the argparse CLI in _build_parser with subcommands init, start, stop, status, logs, config, mcp, and scan, delegating MCP stdio bridging to run_mcp_stdio and project scanning to scan_directory.",
+      "entity": "_build_parser",
+      "relation": "delegates_to",
+      "target": "run_mcp_stdio, scan_directory, start_stack, init_workspace",
+      "file": "cli/knn_cli/main.py",
+      "symbols": ["_build_parser", "run_mcp_stdio", "scan_directory"],
+      "commit": "sample-public-v1"
+    },
+    {
+      "fact_id": "F03",
+      "statement": "cli/knn_cli/docker_ctl.py defines COMPOSE_PROJECT as knn-local and DEFAULT_LOCAL_CONFIG_TOML with unlimited local defaults (max_repositories=0, max_nodes_per_repo=0) managed via init_workspace, start_stack, load_local_config, and set_config_key.",
+      "entity": "docker_ctl",
+      "relation": "manages_local_stack_and_config",
+      "target": "COMPOSE_PROJECT, DEFAULT_LOCAL_CONFIG_TOML, init_workspace, start_stack",
+      "file": "cli/knn_cli/docker_ctl.py",
+      "symbols": ["COMPOSE_PROJECT", "DEFAULT_LOCAL_CONFIG_TOML", "init_workspace", "start_stack", "load_local_config", "set_config_key"],
+      "commit": "sample-public-v1"
+    },
+    {
+      "fact_id": "F04",
+      "statement": "backend/src/knn/core/config.py loads centralized frozen Settings from environment variables, reading the PostgreSQL password from KNN_DB_PASSWORD_FILE (/run/secrets/app_db_password) with fallback to PGPASSWORD via _read_db_password.",
+      "entity": "Settings",
+      "relation": "loads_db_password_via",
+      "target": "_read_db_password, KNN_DB_PASSWORD_FILE, PGPASSWORD",
+      "file": "backend/src/knn/core/config.py",
+      "symbols": ["Settings", "_bool_env", "_read_db_password"],
+      "commit": "sample-public-v1"
+    }
+  ]
+}

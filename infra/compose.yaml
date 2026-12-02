@@ -18,11 +18,23 @@ services:
       - -c
       - shared_buffers=256MB
       - -c
+      - effective_cache_size=768MB
+      - -c
       - work_mem=4MB
       - -c
       - maintenance_work_mem=64MB
       - -c
       - max_connections=40
+      - -c
+      - max_wal_size=512MB
+      - -c
+      - min_wal_size=64MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - idle_in_transaction_session_timeout=60s
+      - -c
+      - statement_timeout=30000
       - -c
       - timezone=UTC
     volumes:

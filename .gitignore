@@ -1,21 +1,57 @@
 # Local secrets and runtime credentials
 .env
 .env.local
+.env.*
+!.env.example
 infra/.db-password
 infra/.workbench-password
 infra/.app-db-password
 
-# Python
+# Local runtime state & databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+.knn/
+knn.local.toml
+!knn.local.toml.example
+
+# Python & packaging artifacts
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 .pytest_cache/
+build/
+dist/
+*.egg-info/
+*.whl
 
 # Frontend / Node
 node_modules/
-dist/
 .next/
+
+# Internal agent harness & private working docs (kept locally, never open-sourced)
+.agents/
+.claude/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+backend/AGENTS.md
+frontend/AGENTS.md
+docs/development/
+docs/product/
+docs/prototype/
+docs/engineering/
+docs/modules/
+docs/architecture/MODULE_BOUNDARIES.md
+docs/operations/BACKUP_RESTORE.md
+docs/operations/KEY_X_END_USER_TEST.md
+backend/tests/integration/README.md
+
+# Private benchmark fixtures and local evaluation trace logs
+benchmarks/token_eval/results/
+benchmarks/token_eval/fixtures/steam_demo/
 
 # Editor / OS
 .DS_Store

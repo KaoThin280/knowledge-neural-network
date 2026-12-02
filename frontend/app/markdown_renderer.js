@@ -90,6 +90,287 @@ function normalizeRefKey(raw) {
     .toLocaleLowerCase("vi");
 }
 
+const URL_SPAN_RE = /(?:https?:\/\/|www\.)[^\s<>"'`)\]]+/gi;
+const MENTION_HOVER_DEBOUNCE_MS = 120;
+
+const defaultMentionHandlers = {
+  onHoverStart: null,
+  onHoverEnd: null,
+};
+
+export function registerMentionPeekHandlers({ onHoverStart = null, onHoverEnd = null } = {}) {
+  defaultMentionHandlers.onHoverStart = typeof onHoverStart === "function" ? onHoverStart : null;
+  defaultMentionHandlers.onHoverEnd = typeof onHoverEnd === "function" ? onHoverEnd : null;
+}
+
+function isUnicodeWordChar(ch) {
+  return Boolean(ch) && /[\p{L}\p{N}_]/u.test(ch);
+}
+
+function hasValidMentionBoundaries(src, start, end) {
+  const firstCh = src[start] || "";
+  const lastCh = src[end - 1] || "";
+
+  if (start > 0) {
+    const prevCh = src[start - 1];
+    if (isUnicodeWordChar(prevCh)) return false;
+    if (!isUnicodeWordChar(firstCh) && prevCh === firstCh) return false;
+  }
+
+  if (end < src.length) {
+    const nextCh = src[end];
+    if (isUnicodeWordChar(nextCh)) return false;
+    if (!isUnicodeWordChar(lastCh) && nextCh === lastCh) return false;
+  }
+
+  return true;
+}
+
+/* Build a longest-match-first lexicon matcher from snapshot.entity_lexicon or fallback nodes. */
+export function buildLexiconMatcher(nodes = [], entityLexicon = null, excludeNodeId = null) {
+  const repoNodes = Array.isArray(nodes) ? nodes : [];
+  const excluded = excludeNodeId ? String(excludeNodeId) : null;
+  const nodeById = new Map();
+  for (const n of repoNodes) {
+    if (n && n.id) nodeById.set(String(n.id), n);
+  }
+
+  const deduped = new Map();
+
+  if (Array.isArray(entityLexicon) && entityLexicon.length > 0) {
+    for (const item of entityLexicon) {
+      if (!item || item.ambiguous) continue;
+      const nodeId = item.node_id ? String(item.node_id) : "";
+      if (!nodeId) continue;
+      const rawTerm = String(item.term || item.name || "").trim();
+      if (rawTerm.length < 2) continue;
+      const termLower = rawTerm.toLocaleLowerCase("vi");
+      if (!termLower || deduped.has(termLower)) continue;
+      const resolvedNode = nodeById.get(nodeId) || {
+        id: nodeId,
+        name: item.name || rawTerm,
+        brief: item.brief || "",
+        categories: Array.isArray(item.categories) ? item.categories : [],
+      };
+      deduped.set(termLower, {
+        term: rawTerm,
+        termLower,
+        nodeId,
+        node: resolvedNode,
+        excluded: Boolean(excluded && nodeId === excluded),
+      });
+    }
+  } else {
+    const nameBuckets = new Map();
+    const aliasBuckets = new Map();
+
+    for (const node of repoNodes) {
+      if (!node || !node.id) continue;
+      const rawName = String(node.name || "").trim();
+      if (rawName.length >= 2) {
+        const key = rawName.toLocaleLowerCase("vi");
+        if (!nameBuckets.has(key)) nameBuckets.set(key, []);
+        nameBuckets.get(key).push({ term: rawName, node });
+      }
+      if (Array.isArray(node.aliases)) {
+        for (const rawAlias of node.aliases) {
+          const alias = String(rawAlias || "").trim();
+          if (alias.length < 2) continue;
+          const key = alias.toLocaleLowerCase("vi");
+          if (!aliasBuckets.has(key)) aliasBuckets.set(key, []);
+          aliasBuckets.get(key).push({ term: alias, node });
+        }
+      }
+    }
+
+    for (const [key, list] of nameBuckets.entries()) {
+      const uniqueIds = new Set(list.map((it) => String(it.node.id)));
+      if (uniqueIds.size !== 1) continue;
+      const picked = list[0];
+      const nodeId = String(picked.node.id);
+      deduped.set(key, {
+        term: picked.term,
+        termLower: key,
+        nodeId,
+        node: picked.node,
+        excluded: Boolean(excluded && nodeId === excluded),
+      });
+    }
+
+    for (const [key, list] of aliasBuckets.entries()) {
+      if (nameBuckets.has(key)) continue;
+      const uniqueIds = new Set(list.map((it) => String(it.node.id)));
+      if (uniqueIds.size !== 1) continue;
+      const picked = list[0];
+      const nodeId = String(picked.node.id);
+      deduped.set(key, {
+        term: picked.term,
+        termLower: key,
+        nodeId,
+        node: picked.node,
+        excluded: Boolean(excluded && nodeId === excluded),
+      });
+    }
+  }
+
+  const entries = [...deduped.values()].sort(
+    (a, b) => b.termLower.length - a.termLower.length || a.termLower.localeCompare(b.termLower, "vi")
+  );
+
+  return { entries, excludeNodeId: excluded };
+}
+
+/* Scan plain text for non-overlapping, Unicode word-boundary entity mentions outside URLs. */
+export function scanPlainTextMentions(text, matcher) {
+  const src = String(text ?? "");
+  if (!src || !matcher || !Array.isArray(matcher.entries) || matcher.entries.length === 0) {
+    return [];
+  }
+
+  let lowerSrc = src.toLocaleLowerCase("vi");
+  if (lowerSrc.length !== src.length) {
+    lowerSrc = src.toLowerCase();
+    if (lowerSrc.length !== src.length) return [];
+  }
+
+  const blocked = [];
+  URL_SPAN_RE.lastIndex = 0;
+  let urlMatch;
+  while ((urlMatch = URL_SPAN_RE.exec(src)) !== null) {
+    blocked.push([urlMatch.index, urlMatch.index + urlMatch[0].length]);
+  }
+
+  const overlapsBlocked = (start, end) => {
+    for (let i = 0; i < blocked.length; i += 1) {
+      const [bStart, bEnd] = blocked[i];
+      if (start < bEnd && end > bStart) return true;
+    }
+    return false;
+  };
+
+  const matches = [];
+  for (let i = 0; i < matcher.entries.length; i += 1) {
+    const entry = matcher.entries[i];
+    const termLower = entry.termLower;
+    const termLen = termLower.length;
+    if (!termLen || termLen > lowerSrc.length) continue;
+
+    let searchFrom = 0;
+    while (searchFrom <= lowerSrc.length - termLen) {
+      const idx = lowerSrc.indexOf(termLower, searchFrom);
+      if (idx === -1) break;
+      const end = idx + termLen;
+      if (!overlapsBlocked(idx, end) && hasValidMentionBoundaries(src, idx, end)) {
+        blocked.push([idx, end]);
+        if (!entry.excluded) {
+          matches.push({
+            start: idx,
+            end,
+            text: src.slice(idx, end),
+            nodeId: entry.nodeId,
+            node: entry.node,
+          });
+        }
+        searchFrom = end;
+      } else {
+        searchFrom = idx + 1;
+      }
+    }
+  }
+
+  matches.sort((a, b) => a.start - b.start);
+  return matches;
+}
+
+/* Append plain text into parent, wrapping matched entity mentions in safe interactive spans. */
+export function appendTextWithMentions(
+  parent,
+  text,
+  matcher,
+  handlers = {},
+  doc = globalThis.document
+) {
+  const src = String(text ?? "");
+  if (!src) return;
+
+  const matches = scanPlainTextMentions(src, matcher);
+  if (!matches.length) {
+    appendNode(parent, src, doc);
+    return;
+  }
+
+  const onHoverStart =
+    typeof handlers.onHoverStart === "function"
+      ? handlers.onHoverStart
+      : defaultMentionHandlers.onHoverStart;
+  const onHoverEnd =
+    typeof handlers.onHoverEnd === "function"
+      ? handlers.onHoverEnd
+      : defaultMentionHandlers.onHoverEnd;
+  const onClick =
+    typeof handlers.onClick === "function"
+      ? handlers.onClick
+      : typeof handlers.onJumpToNode === "function"
+        ? (node) => handlers.onJumpToNode(node?.id)
+        : null;
+
+  let cursor = 0;
+  for (const m of matches) {
+    if (m.start > cursor) {
+      appendNode(parent, src.slice(cursor, m.start), doc);
+    }
+
+    let hoverTimer = null;
+    const node = m.node || { id: m.nodeId, name: m.text };
+    const span = domEl(doc, "span", {
+      className: "auto-node-mention",
+      tabindex: "0",
+      role: "button",
+      "data-node-id": m.nodeId,
+      title: node.brief ? `${node.name}: ${node.brief}` : `Xem nhanh Node: ${node.name}`,
+      text: m.text,
+    });
+
+    const activate = (e) => {
+      e.preventDefault();
+      if (hoverTimer) {
+        clearTimeout(hoverTimer);
+        hoverTimer = null;
+      }
+      if (typeof onClick === "function") onClick(node, span, e);
+    };
+
+    span.addEventListener("click", activate);
+    span.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") activate(e);
+    });
+
+    if (typeof onHoverStart === "function") {
+      span.addEventListener("mouseenter", () => {
+        if (hoverTimer) clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => {
+          hoverTimer = null;
+          onHoverStart(node, span);
+        }, MENTION_HOVER_DEBOUNCE_MS);
+      });
+      span.addEventListener("mouseleave", () => {
+        if (hoverTimer) {
+          clearTimeout(hoverTimer);
+          hoverTimer = null;
+        }
+        if (typeof onHoverEnd === "function") onHoverEnd(node, span);
+      });
+    }
+
+    appendNode(parent, span, doc);
+    cursor = m.end;
+  }
+
+  if (cursor < src.length) {
+    appendNode(parent, src.slice(cursor), doc);
+  }
+}
+
 function resolveWikiNode(rawLabel, nodes, referencedNodes) {
   const key = normalizeRefKey(rawLabel);
   if (!key) return null;
@@ -595,12 +876,32 @@ function findNextInlineToken(src, fromIdx, insideLink) {
   return best;
 }
 
+function appendPlainTextSegment(parent, text, options, insideLink) {
+  const { doc, autoMentionMatcher, onJumpToNode, onMentionHover, onMentionLeave } = options;
+  if (!text) return;
+  if (!insideLink && autoMentionMatcher && autoMentionMatcher.entries?.length) {
+    appendTextWithMentions(
+      parent,
+      text,
+      autoMentionMatcher,
+      {
+        onHoverStart: onMentionHover,
+        onHoverEnd: onMentionLeave,
+        onJumpToNode,
+      },
+      doc
+    );
+  } else {
+    appendNode(parent, text, doc);
+  }
+}
+
 function renderInlineInto(parent, rawText, options, depth = 0, insideLink = false) {
   const { doc, nodes, referencedNodes, onJumpToNode } = options;
   const src = String(rawText ?? "");
   if (!src) return;
   if (depth > 6) {
-    appendNode(parent, src, doc);
+    appendPlainTextSegment(parent, src, options, insideLink);
     return;
   }
 
@@ -608,11 +909,11 @@ function renderInlineInto(parent, rawText, options, depth = 0, insideLink = fals
   while (cursor < src.length) {
     const tok = findNextInlineToken(src, cursor, insideLink);
     if (!tok) {
-      appendNode(parent, src.slice(cursor), doc);
+      appendPlainTextSegment(parent, src.slice(cursor), options, insideLink);
       break;
     }
     if (tok.index > cursor) {
-      appendNode(parent, src.slice(cursor, tok.index), doc);
+      appendPlainTextSegment(parent, src.slice(cursor, tok.index), options, insideLink);
     }
 
     if (tok.kind === "code") {
@@ -1190,12 +1491,30 @@ export function renderRichMarkdown(markdownText, options = {}) {
     return root;
   }
 
+  const repoNodes = Array.isArray(options.nodes) ? options.nodes : [];
+  const entityLexicon = Array.isArray(options.entityLexicon) ? options.entityLexicon : null;
+  let autoMentionMatcher = options.autoMentionMatcher || null;
+  if (
+    !autoMentionMatcher &&
+    options.disableAutoMentions !== true &&
+    (repoNodes.length > 0 || (entityLexicon && entityLexicon.length > 0))
+  ) {
+    autoMentionMatcher = buildLexiconMatcher(
+      repoNodes,
+      entityLexicon,
+      options.excludeNodeId || null
+    );
+  }
+
   const ctx = {
     doc,
-    nodes: Array.isArray(options.nodes) ? options.nodes : [],
+    nodes: repoNodes,
     referencedNodes: Array.isArray(options.referencedNodes) ? options.referencedNodes : [],
     onJumpToNode: typeof options.onJumpToNode === "function" ? options.onJumpToNode : null,
     onCopy: typeof options.onCopy === "function" ? options.onCopy : null,
+    autoMentionMatcher,
+    onMentionHover: typeof options.onMentionHover === "function" ? options.onMentionHover : null,
+    onMentionLeave: typeof options.onMentionLeave === "function" ? options.onMentionLeave : null,
   };
 
   renderBlocksInto(root, normalized.split("\n"), ctx, 0);

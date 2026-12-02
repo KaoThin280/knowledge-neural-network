@@ -1,1 +1,22 @@
-# Placeholder only: Python project metadata and tool configuration will be added during implementation.
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "knn-orbit"
+version = "1.2.0"
+description = "Local Docker orchestrator, configuration manager, and MCP stdio bridge for Knowledge Neural Network (Knowledge Orbit)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+dependencies = [
+    'tomli>=2.0.1; python_version < "3.11"',
+    "tomli-w>=1.0.0",
+]
+
+[project.scripts]
+knn = "knn_cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["cli"]
+include = ["knn_cli*"]

@@ -1,0 +1,1458 @@
+{
+  "fixture_id": "knn_self_v1",
+  "target_repo": ".",
+  "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6",
+  "commit_short": "591422d",
+  "node_count": 70,
+  "edge_count": 180,
+  "fact_count": 70,
+  "facts": [
+    {
+      "fact_id": "F01",
+      "statement": "KNN System Overview: Root architectural hub for Knowledge Neural Network (KNN), supporting both split cloud deployment (Vercel static frontend + AWS VPS Docker backend) and zero-friction Local Personal Mode (`KNN_MODE=local`). Repositories are capped at <= 500 nodes in Server Mode for predictable low-RAM VPS operation. Connects HTTP API v1, MCP JSON-RPC 2.0 server (compact 6-tool default profile), PostgreSQL 16 weighted FTS/trigram + directed graph store, Redis repository-scoped cache, stdlib CLI scanner (`knn scan`), and zero-build ES Module SPA.",
+      "entity": "KNN System Overview",
+      "category": "Architecture",
+      "relations": [
+        "orchestrates->Split Deployment Topology (Vercel + AWS VPS)",
+        "orchestrates->Local Personal Mode Runtime",
+        "enforces->3-Tier L0/L1/L2 MCP Wire Format",
+        "enforces->Dual-Mode Mutation Router",
+        "depends_on->CI/CD & Architecture Quality Gates",
+        "serves->HTTP API v1 Router & Body Guardrails",
+        "serves->MCP JSON-RPC 2.0 Server & Profile Router",
+        "serves->Frontend Application Shell",
+        "serves->CLI Entrypoint & Subcommands"
+      ],
+      "files": [
+        "README.md",
+        "pyproject.toml"
+      ],
+      "symbols": [
+        "knn",
+        "KNN_MODE"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F02",
+      "statement": "Split Deployment Topology (Vercel + AWS VPS): Separates static frontend delivery (`frontend/app/` on Vercel with strict CSP) from the stateful Docker Compose backend on an AWS VPS (2 vCPU, 4 GB RAM, 15 GB disk). Container budgets allocate 1280m to PostgreSQL, 1024m to FastAPI (single uvicorn worker with `--limit-concurrency 64`), 128m to Redis, and 64m to pinned `tecnativa/docker-socket-proxy:0.3.2`. PostgreSQL 16 runs with `effective_cache_size=768MB`, `max_wal_size=512MB`, `random_page_cost=1.1`, `idle_in_transaction_session_timeout=60s`, and `statement_timeout=30000` to stay safely within VPS limits.",
+      "entity": "Split Deployment Topology (Vercel + AWS VPS)",
+      "category": "Architecture",
+      "relations": [
+        "orchestrates->HTTP API v1 Router & Body Guardrails",
+        "depends_on->PostgreSQL Connection Pool",
+        "depends_on->Redis Cache & Repo Invalidation",
+        "enforces->Rule: Scale Cap <= 500 Nodes & AWS VPS Resource Budget"
+      ],
+      "files": [
+        "infra/compose.yaml",
+        "infra/compose.app.yaml",
+        "infra/api/Dockerfile"
+      ],
+      "symbols": [
+        "uvicorn",
+        "postgres",
+        "redis",
+        "docker-proxy"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F03",
+      "statement": "Local Personal Mode Runtime: Enables privacy-first local execution without third-party cloud dependencies (`KNN_MODE=local`). Binds HTTP and database ports strictly to 127.0.0.1, auto-authenticates `local@knn.local`, reads live configuration from `.knn/knn.local.toml`, and supports `auth_mode='none'` or `'token'` for local MCP clients. Local quotas default to `max_repositories=0` and `max_nodes_per_repo=0` (unlimited), while MCP defaults to `default_profile='compact'` and `include_structured_content=false`.",
+      "entity": "Local Personal Mode Runtime",
+      "category": "Architecture",
+      "relations": [
+        "depends_on->Local TOML Configuration Engine",
+        "orchestrates->CLI Docker Stack & Local Config Controller",
+        "orchestrates->HTTP API v1 Router & Body Guardrails"
+      ],
+      "files": [
+        "infra/compose.local.yaml",
+        "knn.local.toml.example",
+        "backend/src/knn/core/local_config.py"
+      ],
+      "symbols": [
+        "KNN_MODE",
+        "COMPOSE_PROJECT",
+        "DEFAULT_LOCAL_CONFIG_TOML"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F04",
+      "statement": "3-Tier L0/L1/L2 MCP Wire Format: Eliminates raw UUID and duplicate JSON bloat on MCP wire responses by formatting tool outputs into bounded Markdown tiers (`format_knowledge_map_l0`, `format_context_l1`, `format_node_l2`) trimmed via `_trim_to_token_budget`. In the default `compact` profile, `structuredContent` is omitted so LLM clients only pay for compact Markdown text. Callers needing legacy JSON envelopes can opt in via `?profile=full` or `?structured=true` / `X-KNN-MCP-Structured: true`.",
+      "entity": "3-Tier L0/L1/L2 MCP Wire Format",
+      "category": "Architecture",
+      "relations": [],
+      "files": [
+        "backend/src/knn/interfaces/mcp/server.py"
+      ],
+      "symbols": [
+        "format_knowledge_map_l0",
+        "format_context_l1",
+        "format_node_l2",
+        "_trim_to_token_budget"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F05",
+      "statement": "Dual-Mode Mutation Router: Centralizes mutation safety in `server.py:_dispatch_mutation`. When `approval_mode == 'auto'` and `graph:write` is granted (and `force_review` is False), mutations apply immediately and record a 1-click undo snapshot in `node_revisions`. Otherwise (or when a batch overwrite exceeds `_effective_auto_overwrite_max_nodes()`), the router emits a pending BR-17 `change_proposals` record. Server Mode enforces `AUTO_OVERWRITE_MAX_NODES = 5`; Local Mode reads `limits.auto_overwrite_max_nodes` (default 20) from `knn.local.toml`.",
+      "entity": "Dual-Mode Mutation Router",
+      "category": "Architecture",
+      "relations": [],
+      "files": [
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/modules/ai/service.py"
+      ],
+      "symbols": [
+        "_dispatch_mutation",
+        "AUTO_OVERWRITE_MAX_NODES",
+        "_effective_auto_overwrite_max_nodes",
+        "create_proposal"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F06",
+      "statement": "CI/CD & Architecture Quality Gates: Enforces module boundary rules, Markdown link integrity, unit/integration tests, frontend HTTP smoke checks, and security checks across `.github/workflows/` and `scripts/`. Runs `scripts/check_docs.py` across Markdown files and skill headers, and `scripts/check_architecture.py` to enforce clean hexagonal layering (`interfaces -> modules -> infrastructure/core`).",
+      "entity": "CI/CD & Architecture Quality Gates",
+      "category": "Architecture",
+      "relations": [],
+      "files": [
+        ".github/workflows/backend-ci.yml",
+        ".github/workflows/frontend-ci.yml",
+        ".github/workflows/security.yml",
+        ".github/workflows/deploy.yml",
+        "scripts/check_architecture.py",
+        "scripts/check_docs.py"
+      ],
+      "symbols": [
+        "check_architecture",
+        "check_docs"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F07",
+      "statement": "Core Settings & Secret Loader: Defines immutable `Settings` via `load_settings()` in `backend/src/knn/core/config.py`. Reads PostgreSQL secret from `KNN_DB_PASSWORD_FILE` (default `/run/secrets/app_db_password`) falling back to `PGPASSWORD` via `_read_db_password`, parses LLM runtime configs (`load_llm_runtime_config`), validates production invariants (`validate_production_settings`), and sets Server Mode defaults (`KNN_NODE_QUOTA=500`, `KNN_MAX_IMPORT_BODY_BYTES=10485760`, `KNN_MAX_MCP_BODY_BYTES=2097152`, `KNN_MCP_DEFAULT_PROFILE=compact`). Exported singleton `settings` is imported by database, cache, security, MCP server, HTTP API, and all domain services.",
+      "entity": "Core Settings & Secret Loader",
+      "category": "Module",
+      "relations": [],
+      "files": [
+        "backend/src/knn/core/config.py"
+      ],
+      "symbols": [
+        "Settings",
+        "_bool_env",
+        "_read_db_password",
+        "load_llm_runtime_config",
+        "validate_production_settings",
+        "load_settings",
+        "settings"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F08",
+      "statement": "Local TOML Configuration Engine: Manages `.knn/knn.local.toml` in `backend/src/knn/core/local_config.py` with atomic file writes (`_write_toml_atomic`), secret masking (`MASKED_SECRET`), and strict validation against `VALID_MCP_AUTH_MODES`, `VALID_APPROVAL_MODES`, and `VALID_MCP_PROFILES` (`compact`, `full`). Provides `limits.auto_overwrite_max_nodes` (default 20), `mcp.default_profile` (`compact`), and `mcp.include_structured_content` (`false`) for Local Mode.",
+      "entity": "Local TOML Configuration Engine",
+      "category": "Module",
+      "relations": [
+        "depends_on->Core Settings & Secret Loader",
+        "depends_on->Domain Error Hierarchy"
+      ],
+      "files": [
+        "backend/src/knn/core/local_config.py",
+        "knn.local.toml.example"
+      ],
+      "symbols": [
+        "MASKED_SECRET",
+        "VALID_MCP_AUTH_MODES",
+        "VALID_APPROVAL_MODES",
+        "VALID_MCP_PROFILES",
+        "get_local_config_path",
+        "_normalize_config",
+        "_write_toml_atomic"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F09",
+      "statement": "Domain Error Hierarchy: Provides `AppError` in `backend/src/knn/core/errors.py` carrying HTTP status code, machine-readable error code (`validation_error`, `forbidden`, `not_found`, `conflict`), and human-readable message across all modules. Caught by `api_v1.py` middleware to emit structured REST error bodies and by MCP RPC error handling.",
+      "entity": "Domain Error Hierarchy",
+      "category": "Module",
+      "relations": [],
+      "files": [
+        "backend/src/knn/core/errors.py"
+      ],
+      "symbols": [
+        "AppError"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F10",
+      "statement": "Text Normalization & UUID Guard: Implements `normalize_text`, `parse_uuid`, `validate_text`, and `match_term_in_text` in `backend/src/knn/core/normalization.py` to keep node/alias/category matching consistent across Vietnamese and English text. Used across graph CRUD, alias resolution, search, import/export, MCP access, and AI chat grounding.",
+      "entity": "Text Normalization & UUID Guard",
+      "category": "Module",
+      "relations": [
+        "depends_on->Domain Error Hierarchy"
+      ],
+      "files": [
+        "backend/src/knn/core/normalization.py"
+      ],
+      "symbols": [
+        "normalize_text",
+        "parse_uuid",
+        "validate_text",
+        "match_term_in_text"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F11",
+      "statement": "Crypto, JWT & Secret Hashing: Implements `hash_password`, `verify_password`, `hash_secret`, `generate_otp_code`, `generate_opaque_token`, `create_access_token`, and `decode_access_token` in `backend/src/knn/core/security.py`. Ensures Key X MCP bearer tokens and refresh tokens are stored only as hashes in PostgreSQL.",
+      "entity": "Crypto, JWT & Secret Hashing",
+      "category": "Module",
+      "relations": [
+        "depends_on->Core Settings & Secret Loader",
+        "depends_on->Domain Error Hierarchy"
+      ],
+      "files": [
+        "backend/src/knn/core/security.py"
+      ],
+      "symbols": [
+        "hash_password",
+        "verify_password",
+        "hash_secret",
+        "generate_otp_code",
+        "generate_opaque_token",
+        "create_access_token",
+        "decode_access_token"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F12",
+      "statement": "Audit Trail Sanitizer: Provides `write_audit` in `backend/src/knn/core/audit.py` with `_is_sensitive_key`, `_sanitize_value`, and `_optional_uuid` so REST, MCP tool calls, imports, and community actions are auditable without leaking credentials. Every MCP `tools/call` writes an `audit_logs` record tagged with `source='mcp'`, `authorization_id`, `client_id`, and `approval_mode`.",
+      "entity": "Audit Trail Sanitizer",
+      "category": "Module",
+      "relations": [
+        "writes_to->Table: audit_logs, import_jobs & reports"
+      ],
+      "files": [
+        "backend/src/knn/core/audit.py"
+      ],
+      "symbols": [
+        "write_audit",
+        "_is_sensitive_key",
+        "_sanitize_value",
+        "_optional_uuid"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F13",
+      "statement": "PostgreSQL Connection Pool: Manages PostgreSQL 16 connections via `init_pool`, `close_pool`, `db_transaction`, `check_db_health`, and `get_pool_metrics` in `backend/src/knn/infrastructure/database/pool.py`. All HTTP endpoints and MCP tool calls execute inside `db_transaction()` for atomic commit/rollback.",
+      "entity": "PostgreSQL Connection Pool",
+      "category": "Module",
+      "relations": [
+        "depends_on->Core Settings & Secret Loader"
+      ],
+      "files": [
+        "backend/src/knn/infrastructure/database/pool.py"
+      ],
+      "symbols": [
+        "init_pool",
+        "close_pool",
+        "db_transaction",
+        "check_db_health",
+        "get_pool_metrics"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F14",
+      "statement": "Redis Cache & Repo Invalidation: Implements `RedisCache` singleton `cache` in `backend/src/knn/infrastructure/cache/redis_cache.py`. Exposes `invalidate_repo(repo_id)` to evict cached graph snapshots and digests after any node, edge, repo, import, or admin mutation. Directly invoked by 6 modules: `knowledge_graph/service.py`, `repositories/service.py`, `import_export/service.py`, `ai/service.py`, `administration/service.py`, and `interfaces/mcp/server.py`.",
+      "entity": "Redis Cache & Repo Invalidation",
+      "category": "Module",
+      "relations": [
+        "depends_on->Core Settings & Secret Loader"
+      ],
+      "files": [
+        "backend/src/knn/infrastructure/cache/redis_cache.py"
+      ],
+      "symbols": [
+        "RedisCache",
+        "cache",
+        "invalidate_repo",
+        "_percentile"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F15",
+      "statement": "SMTP OTP Mailer: Implements `send_otp_email` in `backend/src/knn/infrastructure/email/smtp_mailer.py` using SMTP configuration from `Settings`. Called exclusively by `modules/identity/service.py` when issuing email OTPs.",
+      "entity": "SMTP OTP Mailer",
+      "category": "Module",
+      "relations": [
+        "depends_on->Core Settings & Secret Loader"
+      ],
+      "files": [
+        "backend/src/knn/infrastructure/email/smtp_mailer.py"
+      ],
+      "symbols": [
+        "send_otp_email"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F16",
+      "statement": "CLI Entrypoint & Subcommands: Defines `_build_parser` and `main` in `cli/knn_cli/main.py`, routing Docker workspace commands to `docker_ctl.py` and MCP stdio / project scanning commands to `bridge.py`. Entry point for local open-source developers managing the Docker stack or connecting IDE Coding Agents.",
+      "entity": "CLI Entrypoint & Subcommands",
+      "category": "Module",
+      "relations": [
+        "calls->CLI Stdio Bridge & Zero-LLM Scanner",
+        "calls->CLI Docker Stack & Local Config Controller"
+      ],
+      "files": [
+        "cli/knn_cli/main.py"
+      ],
+      "symbols": [
+        "_build_parser",
+        "main"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F17",
+      "statement": "CLI Stdio Bridge & Zero-LLM Scanner: Defines `DEFAULT_MCP_URL = 'http://127.0.0.1:8000/mcp'`, `_NoRedirects` (an `HTTPRedirectHandler` returning `None` so Bearer credentials never leak across HTTP redirects), `_send_rpc`, `build_mcp_headers` (`X-KNN-MCP-Profile`, `X-KNN-MCP-Structured`), and `run_mcp_stdio` in `cli/knn_cli/bridge.py`. Also implements `scan_directory(root, include_edges=True, include_hashes=True)` using Python stdlib only: Python AST imports (`analyze_python_file`), JS/TS imports + tsconfig paths, SQL FK/view/DML cross-language refs (`depends_on`, `reads_from`, `writes_to`), `detect_git_commit`, and 16-char CRLF-normalized SHA-256 `compute_file_hash`. Produces an `ingest_project_blueprint`-compatible JSON payload at 0 LLM tokens, warning on stderr if `len(nodes) > 500`.",
+      "entity": "CLI Stdio Bridge & Zero-LLM Scanner",
+      "category": "Module",
+      "relations": [
+        "calls->HTTP API v1 Router & Body Guardrails",
+        "calls->MCP JSON-RPC 2.0 Server & Profile Router",
+        "enforces->Rule: Key X Scope Enforcement & Credential Redirect Guard"
+      ],
+      "files": [
+        "cli/knn_cli/bridge.py"
+      ],
+      "symbols": [
+        "DEFAULT_MCP_URL",
+        "_NoRedirects",
+        "_send_rpc",
+        "build_mcp_headers",
+        "run_mcp_stdio",
+        "scan_directory",
+        "analyze_python_file",
+        "compute_file_hash",
+        "detect_git_commit"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F18",
+      "statement": "CLI Docker Stack & Local Config Controller: Defines `COMPOSE_PROJECT = 'knn-local'` and `DEFAULT_LOCAL_CONFIG_TOML` (`max_repositories = 0`, `max_nodes_per_repo = 0`, `auto_overwrite_max_nodes = 20`, `default_profile = 'compact'`, `include_structured_content = false`) in `cli/knn_cli/docker_ctl.py`, exposing `init_workspace`, `start_stack`, `load_local_config`, and `set_config_key`. Orchestrates `infra/compose.yaml` + `infra/compose.local.yaml` without requiring cloud accounts.",
+      "entity": "CLI Docker Stack & Local Config Controller",
+      "category": "Module",
+      "relations": [
+        "implements->Local Personal Mode Runtime",
+        "depends_on->Local TOML Configuration Engine"
+      ],
+      "files": [
+        "cli/knn_cli/docker_ctl.py"
+      ],
+      "symbols": [
+        "COMPOSE_PROJECT",
+        "DEFAULT_LOCAL_CONFIG_TOML",
+        "init_workspace",
+        "start_stack",
+        "load_local_config",
+        "set_config_key"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F19",
+      "statement": "Identity & Auth Service: Implements `register_user`, `verify_email`, `login_user`, `refresh_session`, and `bootstrap_admin` in `backend/src/knn/modules/identity/service.py`, storing sessions in `auth_sessions` and OTPs in `email_otps`. Uses `core/security.py` for JWT/hashing and `infrastructure/email/smtp_mailer.py` for OTP emails.",
+      "entity": "Identity & Auth Service",
+      "category": "Module",
+      "relations": [
+        "depends_on->Core Settings & Secret Loader",
+        "calls->Crypto, JWT & Secret Hashing",
+        "calls->Text Normalization & UUID Guard",
+        "calls->Redis Cache & Repo Invalidation",
+        "calls->SMTP OTP Mailer",
+        "writes_to->Table: users & user_profiles",
+        "writes_to->Table: auth_sessions & email_otps"
+      ],
+      "files": [
+        "backend/src/knn/modules/identity/service.py"
+      ],
+      "symbols": [
+        "register_user",
+        "verify_email",
+        "login_user",
+        "refresh_session",
+        "bootstrap_admin",
+        "_issue_otp",
+        "_verify_otp"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F20",
+      "statement": "Repository Lifecycle & Quota Service: Implements `create_repo`, `update_repo`, `delete_repo`, `get_repo_for_read`, `get_repo_for_write`, `list_my_repos`, `list_public_repos`, and `_effective_repo_quota` in `backend/src/knn/modules/repositories/service.py`. Calls `cache.invalidate_repo` on repository mutations and enforces optimistic concurrency via `_check_version`.",
+      "entity": "Repository Lifecycle & Quota Service",
+      "category": "Module",
+      "relations": [
+        "depends_on->Core Settings & Secret Loader",
+        "calls->Text Normalization & UUID Guard",
+        "calls->Redis Cache & Repo Invalidation",
+        "writes_to->Table: repositories",
+        "reads_from->Table: repository_votes, app_reviews & user_view_preferences"
+      ],
+      "files": [
+        "backend/src/knn/modules/repositories/service.py"
+      ],
+      "symbols": [
+        "create_repo",
+        "get_repo_for_read",
+        "get_repo_for_write",
+        "_effective_repo_quota",
+        "list_my_repos",
+        "list_public_repos"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F21",
+      "statement": "Knowledge Graph Node CRUD: Implements `create_node`, `update_node`, `delete_node`, `patch_node_section`, `get_node`, and `get_snapshot` in `backend/src/knn/modules/knowledge_graph/service.py`. Enforces node quotas (`<= 500` in Server Mode), bumps repository version, and invalidates Redis cache via `cache.invalidate_repo`. Processes inline `[[Node]]` references on create/update and caches snapshots in Redis.",
+      "entity": "Knowledge Graph Node CRUD",
+      "category": "Module",
+      "relations": [
+        "calls->Repository Lifecycle & Quota Service",
+        "calls->Text Normalization & UUID Guard",
+        "calls->Redis Cache & Repo Invalidation",
+        "calls->Knowledge Graph Hybrid Directed Edges",
+        "writes_to->Table: nodes & node_aliases",
+        "writes_to->Table: node_sections",
+        "writes_to->Table: categories & node_categories",
+        "writes_to->Table: repositories"
+      ],
+      "files": [
+        "backend/src/knn/modules/knowledge_graph/service.py"
+      ],
+      "symbols": [
+        "create_node",
+        "update_node",
+        "delete_node",
+        "patch_node_section",
+        "get_node",
+        "get_snapshot"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F22",
+      "statement": "Knowledge Graph Node Resolution & Auto-Link: Implements `resolve_node_ref`, `auto_link_node`, and `lookup_nodes_by_code_anchor` in `backend/src/knn/modules/knowledge_graph/service.py`. `resolve_node_ref` raises 409 conflict on ambiguous aliases and 404 when missing. Called directly by `interfaces/mcp/server.py`, `modules/ai/service.py`, and internal graph operations (`create_edge`, `find_shortest_path`, `analyze_change_impact`, `sync_project_delta`).",
+      "entity": "Knowledge Graph Node Resolution & Auto-Link",
+      "category": "Module",
+      "relations": [
+        "calls->Text Normalization & UUID Guard",
+        "reads_from->Table: nodes & node_aliases",
+        "calls->Knowledge Graph Hybrid Directed Edges"
+      ],
+      "files": [
+        "backend/src/knn/modules/knowledge_graph/service.py"
+      ],
+      "symbols": [
+        "resolve_node_ref",
+        "auto_link_node",
+        "lookup_nodes_by_code_anchor"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F23",
+      "statement": "Knowledge Graph Hybrid Directed Edges: Implements `upsert_edge`, `create_edge`, `update_edge`, `delete_edge`, `unlink_edges`, and `normalize_relation_type` in `backend/src/knn/modules/knowledge_graph/service.py`. Canonicalizes undirected pairs (`least`/`greatest`) and preserves direction (`node_a_id -> node_b_id`) for directed edges with 1..64 char `relation_type`. Directly called by `modules/import_export/service.py` and `interfaces/mcp/server.py` (`_tool_manage_edges`, `_tool_sync_project_delta`).",
+      "entity": "Knowledge Graph Hybrid Directed Edges",
+      "category": "Module",
+      "relations": [
+        "calls->Repository Lifecycle & Quota Service",
+        "calls->Knowledge Graph Node Resolution & Auto-Link",
+        "calls->Redis Cache & Repo Invalidation",
+        "writes_to->Table: edges (Hybrid Directed & Labeled)",
+        "enforces->Rule: Migration 006 Directed vs Undirected Edge Uniqueness"
+      ],
+      "files": [
+        "backend/src/knn/modules/knowledge_graph/service.py"
+      ],
+      "symbols": [
+        "upsert_edge",
+        "create_edge",
+        "update_edge",
+        "delete_edge",
+        "unlink_edges",
+        "normalize_relation_type"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F24",
+      "statement": "Knowledge Graph Weighted Search Engine: Implements `search_nodes`, `_search_nodes_like_fallback`, and `_build_snippet` in `backend/src/knn/modules/knowledge_graph/service.py`. Ranks matches using PostgreSQL `ts_rank_cd` + `similarity()` + exact/prefix bonuses across names, aliases, briefs, descriptions, `node_sections`, and JSONB `metadata` code anchors (`files`, `symbols`, `endpoints`) — requiring zero vector DBs. Designed to stay fast and low-RAM on a 2 vCPU / 4 GB RAM VPS at <= 500 nodes per repository.",
+      "entity": "Knowledge Graph Weighted Search Engine",
+      "category": "Module",
+      "relations": [
+        "calls->Repository Lifecycle & Quota Service",
+        "calls->Text Normalization & UUID Guard",
+        "reads_from->Table: nodes & node_aliases",
+        "reads_from->Table: node_sections",
+        "reads_from->Table: categories & node_categories"
+      ],
+      "files": [
+        "backend/src/knn/modules/knowledge_graph/service.py"
+      ],
+      "symbols": [
+        "search_nodes",
+        "_search_nodes_like_fallback",
+        "_build_snippet"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F25",
+      "statement": "Knowledge Graph Traversal & Impact Engine: Implements `get_neighbors`, `find_shortest_path`, `traverse_impact_graph`, and `analyze_change_impact` in `backend/src/knn/modules/knowledge_graph/service.py`. Resolves seed nodes from target names, file paths, or symbol names and walks directed edges strictly without zig-zagging (`upstream` vs `downstream`). Powers one-shot 2-hop blast-radius discovery in MCP `analyze_change_impact` and REST impact endpoints.",
+      "entity": "Knowledge Graph Traversal & Impact Engine",
+      "category": "Module",
+      "relations": [
+        "calls->Repository Lifecycle & Quota Service",
+        "calls->Knowledge Graph Node Resolution & Auto-Link",
+        "reads_from->Table: nodes & node_aliases",
+        "reads_from->Table: edges (Hybrid Directed & Labeled)"
+      ],
+      "files": [
+        "backend/src/knn/modules/knowledge_graph/service.py"
+      ],
+      "symbols": [
+        "get_neighbors",
+        "find_shortest_path",
+        "traverse_impact_graph",
+        "analyze_change_impact"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F26",
+      "statement": "Knowledge Graph Project Digest & Delta Sync: Implements `get_project_digest`, `sync_project_delta`, `record_revision`, `list_revisions`, and `normalize_node_metadata` in `backend/src/knn/modules/knowledge_graph/service.py`. Validates code-anchor metadata keys (`node_type`, `files`, `symbols`, `endpoints`, `commit_sha`, `file_hashes`, `last_synced_at`) and records before/after snapshots for rollback. Calls `cache.invalidate_repo` after applying delta nodes, sections, and edges.",
+      "entity": "Knowledge Graph Project Digest & Delta Sync",
+      "category": "Module",
+      "relations": [
+        "calls->Knowledge Graph Node CRUD",
+        "calls->Knowledge Graph Node Resolution & Auto-Link",
+        "calls->Knowledge Graph Hybrid Directed Edges",
+        "calls->Redis Cache & Repo Invalidation",
+        "writes_to->Table: node_revisions",
+        "writes_to->Table: repositories"
+      ],
+      "files": [
+        "backend/src/knn/modules/knowledge_graph/service.py"
+      ],
+      "symbols": [
+        "get_project_digest",
+        "sync_project_delta",
+        "record_revision",
+        "list_revisions",
+        "normalize_node_metadata"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F27",
+      "statement": "Graph Import & Blueprint Merge Service: Implements `export_repository_json`, `import_repository_json`, `merge_graph_batch`, and `ingest_project_blueprint` in `backend/src/knn/modules/import_export/service.py`. Supports `dry_run` preview, directed edge normalization, auto-binding unbound Key X authorizations, and `cache.invalidate_repo`. Respects `KNN_MAX_IMPORT_BODY_BYTES` (10 MB) and node quotas (`<= 500` in Server Mode).",
+      "entity": "Graph Import & Blueprint Merge Service",
+      "category": "Module",
+      "relations": [
+        "calls->Repository Lifecycle & Quota Service",
+        "calls->Knowledge Graph Node CRUD",
+        "calls->Knowledge Graph Hybrid Directed Edges",
+        "calls->MCP Access & Key X Authorization Service",
+        "calls->Redis Cache & Repo Invalidation",
+        "calls->Audit Trail Sanitizer",
+        "writes_to->Table: nodes & node_aliases",
+        "writes_to->Table: edges (Hybrid Directed & Labeled)"
+      ],
+      "files": [
+        "backend/src/knn/modules/import_export/service.py"
+      ],
+      "symbols": [
+        "export_repository_json",
+        "import_repository_json",
+        "merge_graph_batch",
+        "ingest_project_blueprint"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F28",
+      "statement": "Tabular CSV & XLSX Importer: Implements `import_repository_csv`, `import_repository_xlsx`, `_detect_csv_delimiter`, `_validate_xlsx_zip_guard`, and `_parse_multisheet_xlsx` in `backend/src/knn/modules/import_export/service.py`. Guards against oversized/malicious ZIP entries before parsing workbook sheets into graph batches.",
+      "entity": "Tabular CSV & XLSX Importer",
+      "category": "Module",
+      "relations": [
+        "calls->Graph Import & Blueprint Merge Service",
+        "writes_to->Table: audit_logs, import_jobs & reports"
+      ],
+      "files": [
+        "backend/src/knn/modules/import_export/service.py"
+      ],
+      "symbols": [
+        "import_repository_csv",
+        "import_repository_xlsx",
+        "_detect_csv_delimiter",
+        "_validate_xlsx_zip_guard",
+        "_parse_multisheet_xlsx"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F29",
+      "statement": "AI Assistant & Proposal Workflow Service: Implements conversation persistence (`ai_conversations`, `ai_messages`), daily quota tracking (`ai_daily_usage`), bounded tool rounds (`MAX_TOOL_ROUNDS = 4`), and BR-17 change proposals (`SUPPORTED_PROPOSAL_OPS`, `PROPOSAL_TTL_MINUTES = 30`, `create_proposal`, `list_proposals`, approve/reject) in `backend/src/knn/modules/ai/service.py`. Calls `graph_service.resolve_node_ref` and `cache.invalidate_repo` when approving proposals into live graph state.",
+      "entity": "AI Assistant & Proposal Workflow Service",
+      "category": "Module",
+      "relations": [
+        "depends_on->Core Settings & Secret Loader",
+        "depends_on->Local TOML Configuration Engine",
+        "calls->Repository Lifecycle & Quota Service",
+        "calls->Knowledge Graph Node Resolution & Auto-Link",
+        "calls->Knowledge Graph Node CRUD",
+        "calls->Knowledge Graph Weighted Search Engine",
+        "calls->Redis Cache & Repo Invalidation",
+        "writes_to->Table: change_proposals",
+        "writes_to->Table: ai_conversations, ai_messages & ai_daily_usage"
+      ],
+      "files": [
+        "backend/src/knn/modules/ai/service.py"
+      ],
+      "symbols": [
+        "SUPPORTED_PROPOSAL_OPS",
+        "PROPOSAL_TTL_MINUTES",
+        "MAX_TOOL_ROUNDS",
+        "create_proposal",
+        "list_proposals"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F30",
+      "statement": "MCP Access & Key X Authorization Service: Implements `create_authorization`, `list_authorizations`, `bind_authorization_repository`, `update_authorization`, `revoke_authorization`, and `resolve_mcp_context` in `backend/src/knn/modules/mcp_access/service.py`. Stores hashed secrets in `mcp_authorizations` with nullable `repository_id` (Migration 005) for first-blueprint auto-binding. Called by `interfaces/http/api_v1.py` on every `/mcp` request and by `import_export/service.py` on auto-bind.",
+      "entity": "MCP Access & Key X Authorization Service",
+      "category": "Module",
+      "relations": [
+        "calls->Crypto, JWT & Secret Hashing",
+        "calls->Repository Lifecycle & Quota Service",
+        "writes_to->Table: mcp_authorizations",
+        "enforces->Rule: Key X Scope Enforcement & Credential Redirect Guard"
+      ],
+      "files": [
+        "backend/src/knn/modules/mcp_access/service.py"
+      ],
+      "symbols": [
+        "VALID_SCOPES",
+        "WRITE_SCOPES",
+        "VALID_APPROVAL_MODES",
+        "create_authorization",
+        "bind_authorization_repository",
+        "revoke_authorization",
+        "resolve_mcp_context"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F31",
+      "statement": "Community Voting, Reviews & Preferences: Implements `vote_repository`, `remove_vote`, `get_repo_votes`, `upsert_app_review`, `delete_app_review`, `list_app_reviews`, `create_report`, `get_view_preferences`, and `update_view_preferences` in `backend/src/knn/modules/community/service.py`. Writes audit records for reports and respects Migration 002 upvote-only semantics.",
+      "entity": "Community Voting, Reviews & Preferences",
+      "category": "Module",
+      "relations": [
+        "calls->Repository Lifecycle & Quota Service",
+        "calls->Audit Trail Sanitizer",
+        "calls->Redis Cache & Repo Invalidation",
+        "writes_to->Table: repository_votes, app_reviews & user_view_preferences",
+        "writes_to->Table: audit_logs, import_jobs & reports"
+      ],
+      "files": [
+        "backend/src/knn/modules/community/service.py"
+      ],
+      "symbols": [
+        "vote_repository",
+        "remove_vote",
+        "upsert_app_review",
+        "create_report",
+        "get_view_preferences",
+        "update_view_preferences"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F32",
+      "statement": "Admin Governance & Analytics Service: Implements `_require_admin`, `get_statistics`, `refresh_statistics`, `list_users`, `update_user`, `create_sample_repo`, `list_reports`, `update_report`, `list_audit_logs`, `get_live_overview`, `get_analytics`, `get_infrastructure_history`, and `get_prometheus_metrics` in `backend/src/knn/modules/administration/service.py`. Calls `cache.invalidate_repo` when modifying repositories/samples and delegates telemetry collection to `monitoring.py`.",
+      "entity": "Admin Governance & Analytics Service",
+      "category": "Module",
+      "relations": [
+        "calls->Repository Lifecycle & Quota Service",
+        "calls->Infrastructure & Container Monitoring",
+        "calls->Redis Cache & Repo Invalidation",
+        "writes_to->Table: users & user_profiles",
+        "reads_from->Table: audit_logs, import_jobs & reports",
+        "reads_from->Table: admin_statistics, analytics_hourly_rollups & infra_metrics_samples"
+      ],
+      "files": [
+        "backend/src/knn/modules/administration/service.py"
+      ],
+      "symbols": [
+        "_require_admin",
+        "get_statistics",
+        "list_users",
+        "update_user",
+        "list_audit_logs",
+        "get_live_overview",
+        "get_prometheus_metrics"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F33",
+      "statement": "Infrastructure & Container Monitoring: Implements `collect_docker_containers`, `collect_system_metrics`, `assess_capacity`, `evaluate_alerts`, `dispatch_alerts_if_needed`, and `persist_infra_sample` in `backend/src/knn/modules/administration/monitoring.py`. Persists periodic telemetry into `infra_metrics_samples` to monitor AWS VPS 2 vCPU / 4 GB RAM headroom.",
+      "entity": "Infrastructure & Container Monitoring",
+      "category": "Module",
+      "relations": [
+        "calls->PostgreSQL Connection Pool",
+        "calls->Redis Cache & Repo Invalidation",
+        "writes_to->Table: admin_statistics, analytics_hourly_rollups & infra_metrics_samples"
+      ],
+      "files": [
+        "backend/src/knn/modules/administration/monitoring.py"
+      ],
+      "symbols": [
+        "collect_docker_containers",
+        "collect_system_metrics",
+        "assess_capacity",
+        "evaluate_alerts",
+        "persist_infra_sample"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F34",
+      "statement": "Seed Data & Community Bootstrapper: Provides sample repository data in `backend/seeds/knowledge_orbit.py` and `backend/seeds/knowledge_orbit.sql`, plus `scripts/seed_community_repos.py` for seeding public demo graphs. Used during fresh local or staging setup to populate an example knowledge graph.",
+      "entity": "Seed Data & Community Bootstrapper",
+      "category": "Module",
+      "relations": [
+        "calls->Repository Lifecycle & Quota Service",
+        "calls->Graph Import & Blueprint Merge Service"
+      ],
+      "files": [
+        "backend/seeds/knowledge_orbit.py",
+        "backend/seeds/knowledge_orbit.sql",
+        "scripts/seed_community_repos.py"
+      ],
+      "symbols": [
+        "knowledge_orbit",
+        "seed_community_repos"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F35",
+      "statement": "Legacy Bridge Compatibility Shim: Preserves existing invocations of `scripts/knn_agent_bridge.py` and `scripts/knn_mcp_stdio.py` by delegating `run_mcp_stdio` and `scan_directory` to `cli/knn_cli/bridge.py` without duplicating scanner logic. Keeps legacy IDE MCP configs working while consolidating all logic in `cli/knn_cli/bridge.py`.",
+      "entity": "Legacy Bridge Compatibility Shim",
+      "category": "Module",
+      "relations": [
+        "calls->CLI Stdio Bridge & Zero-LLM Scanner"
+      ],
+      "files": [
+        "scripts/knn_agent_bridge.py",
+        "scripts/knn_mcp_stdio.py"
+      ],
+      "symbols": [
+        "run_mcp_stdio",
+        "scan_directory"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F36",
+      "statement": "Token Evaluation Benchmark Suite: Evaluates KNN MCP against Raw Repo (R), Static RepoMap (M), Progressive Skill (S), and Obsidian MCP (O) across T1-T6 tasks in `benchmarks/token_eval/` without modifying target repositories on disk. Supports both `--dry-run` ($0) and live OpenRouter + live `--knn-url` execution across `compact` and `full` MCP profiles.",
+      "entity": "Token Evaluation Benchmark Suite",
+      "category": "Module",
+      "relations": [
+        "calls->MCP JSON-RPC 2.0 Server & Profile Router",
+        "calls->CLI Stdio Bridge & Zero-LLM Scanner"
+      ],
+      "files": [
+        "benchmarks/token_eval/runner/harness.py",
+        "benchmarks/token_eval/runner/arm_adapters.py",
+        "benchmarks/token_eval/runner/openrouter_client.py",
+        "benchmarks/token_eval/runner/setup_cost.py",
+        "benchmarks/token_eval/grader/scoring.py",
+        "benchmarks/token_eval/grader/report.py"
+      ],
+      "symbols": [
+        "run_benchmark",
+        "build_arm_adapter",
+        "grade_trace",
+        "cluster_paired_bootstrap_savings",
+        "measure_setup_costs"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F37",
+      "statement": "Table: users & user_profiles: Defined in `backend/migrations/001_baseline.sql`. `users` stores account state, password hash, and admin role; `user_profiles` stores display name and username indexed by `users_email_key` and `user_profiles_username_key`. Referenced by `auth_sessions`, `repositories`, `mcp_authorizations`, `change_proposals`, and `audit_logs`.",
+      "entity": "Table: users & user_profiles",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql"
+      ],
+      "symbols": [
+        "users",
+        "user_profiles",
+        "users_email_key",
+        "user_profiles_username_key"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F38",
+      "statement": "Table: auth_sessions & email_otps: Defined in `backend/migrations/001_baseline.sql`. Supports revocable refresh sessions and hashed one-time verification codes. Managed exclusively by `modules/identity/service.py`.",
+      "entity": "Table: auth_sessions & email_otps",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql"
+      ],
+      "symbols": [
+        "auth_sessions",
+        "email_otps"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F39",
+      "statement": "Table: repositories: Defined in `001_baseline.sql` and extended in `005_project_graph_code_anchors.sql` with JSONB `metadata` for Project P sync state (`project_root_name`, `tech_stack`, `last_synced_commit`, `last_synced_at`). Parent foreign-key scope for `nodes`, `categories`, `edges`, `node_revisions`, `change_proposals`, and `mcp_authorizations`.",
+      "entity": "Table: repositories",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql",
+        "backend/migrations/005_project_graph_code_anchors.sql"
+      ],
+      "symbols": [
+        "repositories"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F40",
+      "statement": "Table: nodes & node_aliases: Defined in `001_baseline.sql` and extended in `005_project_graph_code_anchors.sql` with GIN-indexed JSONB `metadata` holding verified code anchors (`node_type`, `files`, `symbols`, `endpoints`, `commit_sha`, `file_hashes`, `last_synced_at`). Indexed for PostgreSQL weighted FTS + `pg_trgm` similarity search without external vector stores.",
+      "entity": "Table: nodes & node_aliases",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql",
+        "backend/migrations/005_project_graph_code_anchors.sql"
+      ],
+      "symbols": [
+        "nodes",
+        "node_aliases"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F41",
+      "statement": "Table: node_sections: Defined in `backend/migrations/001_baseline.sql`. Stores `(node_id, position, title, content)` so MCP `get_node(section_title=...)` and `patch_node_section` avoid loading or rewriting entire node descriptions. Indexed and searched by `knowledge_graph/service.py:search_nodes`.",
+      "entity": "Table: node_sections",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql"
+      ],
+      "symbols": [
+        "node_sections"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F42",
+      "statement": "Table: categories & node_categories: Defined in `backend/migrations/001_baseline.sql`. Enforces at most one `is_primary=true` category per node via `node_categories_primary_key`. Drives L0 knowledge map grouping and Project Digest category counts.",
+      "entity": "Table: categories & node_categories",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql"
+      ],
+      "symbols": [
+        "categories",
+        "node_categories",
+        "node_categories_primary_key"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F43",
+      "statement": "Table: edges (Hybrid Directed & Labeled): Defined in `001_baseline.sql` and upgraded in `006_directed_labeled_edges.sql` with `is_directed BOOLEAN` and `relation_type VARCHAR(64)`. Partial unique index `edges_undirected_uniq` deduplicates `(repository_id, least(node_a_id,node_b_id), greatest(node_a_id,node_b_id), lower(btrim(relation_type))) WHERE NOT is_directed`, while `edges_directed_uniq` deduplicates `(repository_id, node_a_id, node_b_id, lower(btrim(relation_type))) WHERE is_directed`. Allows distinct directed relation types (`calls`, `depends_on`, `reads_from`, `writes_to`) between the same pair of nodes while forbidding duplicates and self-loops.",
+      "entity": "Table: edges (Hybrid Directed & Labeled)",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql",
+        "backend/migrations/006_directed_labeled_edges.sql"
+      ],
+      "symbols": [
+        "edges",
+        "edges_undirected_uniq",
+        "edges_directed_uniq"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F44",
+      "statement": "Table: node_revisions: Defined in `backend/migrations/004_merge_revisions_search_telemetry.sql`. Stores `repository_id`, `node_id`, `actor_id`, `authorization_id`, `source`, `operation`, `before_snapshot`, `after_snapshot`, and `reverted_at`. Written automatically by `_dispatch_mutation` and `sync_project_delta` when `approval_mode='auto'`.",
+      "entity": "Table: node_revisions",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/004_merge_revisions_search_telemetry.sql"
+      ],
+      "symbols": [
+        "node_revisions"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F45",
+      "statement": "Table: mcp_authorizations: Defined in `001_baseline.sql` and updated in `005_project_graph_code_anchors.sql` to make `repository_id` nullable so an account-level Key X binds automatically on first `ingest_project_blueprint` or `create_or_update_repository`. Queried on every authenticated `/mcp` request by `mcp_access/service.py:resolve_mcp_context`.",
+      "entity": "Table: mcp_authorizations",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql",
+        "backend/migrations/005_project_graph_code_anchors.sql"
+      ],
+      "symbols": [
+        "mcp_authorizations"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F46",
+      "statement": "Table: change_proposals: Defined in `backend/migrations/001_baseline.sql`. Stores structured mutation `payload` (`create_node`, `update_node`, `delete_node`, `create_edge`, `remove_edge`, `batch_merge_graph`), `status`, `source`, and `expires_at` (`PROPOSAL_TTL_MINUTES=30`). Reviewed and approved/rejected by repository owners in the web UI or REST API.",
+      "entity": "Table: change_proposals",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql"
+      ],
+      "symbols": [
+        "change_proposals"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F47",
+      "statement": "Table: ai_conversations, ai_messages & ai_daily_usage: Defined in `001_baseline.sql` and `003_ai_agent_sessions_usage.sql`. Tracks conversation threads, messages with tool citations, and daily quota usage. Managed by `modules/ai/service.py`.",
+      "entity": "Table: ai_conversations, ai_messages & ai_daily_usage",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql",
+        "backend/migrations/003_ai_agent_sessions_usage.sql"
+      ],
+      "symbols": [
+        "ai_conversations",
+        "ai_messages",
+        "ai_daily_usage"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F48",
+      "statement": "Table: repository_votes, app_reviews & user_view_preferences: Defined in `001_baseline.sql` and refined in `002_upvote_only.sql` to enforce upvote-only repository voting. Managed by `modules/community/service.py`.",
+      "entity": "Table: repository_votes, app_reviews & user_view_preferences",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql",
+        "backend/migrations/002_upvote_only.sql"
+      ],
+      "symbols": [
+        "repository_votes",
+        "app_reviews",
+        "user_view_preferences"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F49",
+      "statement": "Table: audit_logs, import_jobs & reports: Defined in `backend/migrations/001_baseline.sql`. `audit_logs` records actor, action, source (`rest`/`mcp`), result, request_id, and redacted metadata. Written via `core/audit.py:write_audit` and queried by `modules/administration/service.py`.",
+      "entity": "Table: audit_logs, import_jobs & reports",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql"
+      ],
+      "symbols": [
+        "audit_logs",
+        "import_jobs",
+        "reports"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F50",
+      "statement": "Table: admin_statistics, analytics_hourly_rollups & infra_metrics_samples: Defined in `001_baseline.sql` and `004_merge_revisions_search_telemetry.sql` to support admin dashboards and VPS capacity alerts without heavy APM infrastructure. Populated by `modules/administration/monitoring.py` and queried by `modules/administration/service.py`.",
+      "entity": "Table: admin_statistics, analytics_hourly_rollups & infra_metrics_samples",
+      "category": "Data Model",
+      "relations": [],
+      "files": [
+        "backend/migrations/001_baseline.sql",
+        "backend/migrations/004_merge_revisions_search_telemetry.sql"
+      ],
+      "symbols": [
+        "admin_statistics",
+        "analytics_hourly_rollups",
+        "infra_metrics_samples"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F51",
+      "statement": "HTTP API v1 Router & Body Guardrails: Primary HTTP interface in `backend/src/knn/interfaces/http/api_v1.py`. Enforces per-route request body caps (`KNN_MAX_JSON_BODY_BYTES=512KB` for standard JSON, `KNN_MAX_MCP_BODY_BYTES=2MiB` for `/mcp`, `KNN_MAX_IMPORT_BODY_BYTES=10MB` for imports), resolves MCP profile (`?profile` > `X-KNN-MCP-Profile` > local/server default `compact`), resolves `include_structured_content`, authenticates JWT or Key X tokens, and exposes stale-anchor drift checks. Delegates business logic cleanly to domain modules and `interfaces/mcp/server.py:handle_mcp_rpc`.",
+      "entity": "HTTP API v1 Router & Body Guardrails",
+      "category": "API & Contract",
+      "relations": [
+        "depends_on->Core Settings & Secret Loader",
+        "depends_on->Local TOML Configuration Engine",
+        "calls->PostgreSQL Connection Pool",
+        "calls->Identity & Auth Service",
+        "calls->Repository Lifecycle & Quota Service",
+        "calls->Knowledge Graph Node CRUD",
+        "calls->Knowledge Graph Hybrid Directed Edges",
+        "calls->Knowledge Graph Weighted Search Engine",
+        "calls->Knowledge Graph Traversal & Impact Engine",
+        "calls->Knowledge Graph Project Digest & Delta Sync"
+      ],
+      "files": [
+        "backend/src/knn/interfaces/http/api_v1.py"
+      ],
+      "symbols": [
+        "app",
+        "POST /mcp",
+        "POST /api/v1/repositories/{repo_id}/drift"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F52",
+      "statement": "MCP JSON-RPC 2.0 Server & Profile Router: Implements `handle_mcp_rpc`, `TOOL_DEFINITIONS`, `PROMPT_DEFINITIONS`, `_enforce_repo_scope`, `_check_tool_scope`, and `_dispatch_mutation` in `backend/src/knn/interfaces/mcp/server.py`. Defaults to `compact` profile (6 core tools, ~600 schema tokens, omitting `structuredContent`) while keeping all 24 handlers callable via `tools/call` and stripping internal `requiredScope` keys from `tools/list`. Audits every tool invocation via `core/audit.py:write_audit`.",
+      "entity": "MCP JSON-RPC 2.0 Server & Profile Router",
+      "category": "API & Contract",
+      "relations": [
+        "orchestrates->MCP Discovery & Retrieval Tools",
+        "orchestrates->MCP Impact & Path Tools",
+        "orchestrates->MCP Mutation & Project Sync Tools",
+        "calls->Audit Trail Sanitizer",
+        "depends_on->Local TOML Configuration Engine",
+        "implements->3-Tier L0/L1/L2 MCP Wire Format",
+        "implements->Dual-Mode Mutation Router",
+        "enforces->Rule: BR-17 Dual-Mode Mutation & Auto-Overwrite Guardrail",
+        "enforces->Rule: MCP Compact Profile Default & No structuredContent Bloat",
+        "enforces->Rule: Key X Scope Enforcement & Credential Redirect Guard"
+      ],
+      "files": [
+        "backend/src/knn/interfaces/mcp/server.py"
+      ],
+      "symbols": [
+        "handle_mcp_rpc",
+        "TOOL_DEFINITIONS",
+        "PROMPT_DEFINITIONS",
+        "AUTO_OVERWRITE_MAX_NODES",
+        "_effective_auto_overwrite_max_nodes",
+        "_enforce_repo_scope",
+        "_check_tool_scope"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F53",
+      "statement": "MCP Discovery & Retrieval Tools: Implements `_tool_get_project_digest`, `_tool_search_nodes`, `_tool_get_node`, `_tool_query_context`, `_tool_get_knowledge_map`, and `_tool_list_repositories` in `backend/src/knn/interfaces/mcp/server.py`. `get_project_digest`, `search_nodes`, and `get_node` form the 3 read tools of the `compact` profile. Calls `knowledge_graph/service.py` search, snapshot, digest, and node resolution routines.",
+      "entity": "MCP Discovery & Retrieval Tools",
+      "category": "API & Contract",
+      "relations": [
+        "calls->Knowledge Graph Weighted Search Engine",
+        "calls->Knowledge Graph Node CRUD",
+        "calls->Knowledge Graph Node Resolution & Auto-Link",
+        "calls->Knowledge Graph Project Digest & Delta Sync"
+      ],
+      "files": [
+        "backend/src/knn/interfaces/mcp/server.py"
+      ],
+      "symbols": [
+        "_tool_get_project_digest",
+        "_tool_search_nodes",
+        "_tool_get_node",
+        "_tool_query_context",
+        "_tool_get_knowledge_map"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F54",
+      "statement": "MCP Impact & Path Tools: Implements `_tool_analyze_change_impact`, `_tool_get_neighbors`, and `_tool_find_path` in `backend/src/knn/interfaces/mcp/server.py`. `analyze_change_impact` is included in the 6-tool `compact` profile with a neutral, scientific tool description. Renders upstream callers, downstream dependencies, code-anchor files/symbols, and directed edge arrows in one bounded call.",
+      "entity": "MCP Impact & Path Tools",
+      "category": "API & Contract",
+      "relations": [
+        "calls->Knowledge Graph Traversal & Impact Engine",
+        "calls->Knowledge Graph Node Resolution & Auto-Link"
+      ],
+      "files": [
+        "backend/src/knn/interfaces/mcp/server.py"
+      ],
+      "symbols": [
+        "_tool_analyze_change_impact",
+        "_tool_get_neighbors",
+        "_tool_find_path"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F55",
+      "statement": "MCP Mutation & Project Sync Tools: Implements `_tool_sync_project_delta`, `_tool_ingest_project_blueprint`, `_tool_upsert_node`, `_tool_patch_node_section`, `_tool_manage_edges`, `_tool_batch_merge_graph`, and `_tool_delete_node` in `backend/src/knn/interfaces/mcp/server.py`. `sync_project_delta` and `ingest_project_blueprint` are the 2 write tools in the `compact` profile (omitted automatically for read-only Key X tokens). Invalidates Redis cache (`cache.invalidate_repo`) and records `node_revisions` when auto-applied.",
+      "entity": "MCP Mutation & Project Sync Tools",
+      "category": "API & Contract",
+      "relations": [
+        "calls->Knowledge Graph Node CRUD",
+        "calls->Knowledge Graph Node Resolution & Auto-Link",
+        "calls->Knowledge Graph Hybrid Directed Edges",
+        "calls->Knowledge Graph Project Digest & Delta Sync",
+        "calls->Graph Import & Blueprint Merge Service",
+        "calls->AI Assistant & Proposal Workflow Service",
+        "calls->Redis Cache & Repo Invalidation"
+      ],
+      "files": [
+        "backend/src/knn/interfaces/mcp/server.py"
+      ],
+      "symbols": [
+        "_tool_sync_project_delta",
+        "_tool_ingest_project_blueprint",
+        "_tool_upsert_node",
+        "_tool_patch_node_section",
+        "_tool_manage_edges",
+        "_tool_batch_merge_graph"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F56",
+      "statement": "Frontend HTTP API Client: Implements `API_BASE`, `api`, `getAccessToken`, `getRefreshToken`, `setTokens`, `clearTokens`, and `consumeOAuthFragment` in `frontend/app/api.js` for the Vercel-hosted static frontend. Connects the Vercel static UI to the AWS VPS FastAPI `/api/v1/*` endpoints.",
+      "entity": "Frontend HTTP API Client",
+      "category": "API & Contract",
+      "relations": [
+        "calls->HTTP API v1 Router & Body Guardrails"
+      ],
+      "files": [
+        "frontend/app/api.js"
+      ],
+      "symbols": [
+        "API_BASE",
+        "api",
+        "getAccessToken",
+        "getRefreshToken",
+        "setTokens",
+        "clearTokens",
+        "consumeOAuthFragment"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F57",
+      "statement": "Frontend Application Shell: Coordinates workspace state, navigation, search, node editing, and modal controllers in `frontend/app/app.js` without any bundler or framework runtime. Imports `api.js`, `graph.js`, `ai_panel.js`, `account_io.js`, and `markdown_renderer.js`.",
+      "entity": "Frontend Application Shell",
+      "category": "API & Contract",
+      "relations": [
+        "calls->Frontend HTTP API Client",
+        "orchestrates->Frontend Interactive Graph Engine",
+        "orchestrates->Frontend AI Chat & Proposal Panel",
+        "orchestrates->Frontend Account, IO & MCP Quick-Connect"
+      ],
+      "files": [
+        "frontend/app/app.js"
+      ],
+      "symbols": [
+        "app"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F58",
+      "statement": "Frontend Interactive Graph Engine: Implements `KnowledgeGraphEngine` and `NODE_SIZE_PERCENT` in `frontend/app/graph.js` to visualize undirected and Migration-006 directed labeled edges. Consumes graph snapshots and edge directionality metadata from `api.js`.",
+      "entity": "Frontend Interactive Graph Engine",
+      "category": "API & Contract",
+      "relations": [
+        "calls->Frontend HTTP API Client",
+        "reads_from->Table: edges (Hybrid Directed & Labeled)"
+      ],
+      "files": [
+        "frontend/app/graph.js"
+      ],
+      "symbols": [
+        "KnowledgeGraphEngine",
+        "NODE_SIZE_PERCENT"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F59",
+      "statement": "Frontend AI Chat & Proposal Panel: Implements `createAiPanel` in `frontend/app/ai_panel.js`, rendering grounded responses via `markdown_renderer.js` and managing pending `change_proposals`. Communicates with `/api/v1/repositories/{id}/ai/*` and proposal endpoints via `api.js`.",
+      "entity": "Frontend AI Chat & Proposal Panel",
+      "category": "API & Contract",
+      "relations": [
+        "calls->Frontend HTTP API Client",
+        "calls->Frontend Account, IO & MCP Quick-Connect"
+      ],
+      "files": [
+        "frontend/app/ai_panel.js"
+      ],
+      "symbols": [
+        "createAiPanel"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F60",
+      "statement": "Frontend Account, IO & MCP Quick-Connect: Combines `createImportExportController`, `createAccountModalController`, and `createLocalSettingsModalController` in `frontend/app/account_io.js` with `renderRichMarkdown`, `sanitizeExternalUrl`, and `buildLexiconMatcher` in `frontend/app/markdown_renderer.js`. Strict zero-`innerHTML` DOM construction prevents XSS on Vercel under strict CSP; MCP Quick-Connect defaults to compact profile.",
+      "entity": "Frontend Account, IO & MCP Quick-Connect",
+      "category": "API & Contract",
+      "relations": [
+        "calls->Frontend HTTP API Client",
+        "enforces->Rule: Zero-innerHTML Frontend & Audit Secret Redaction"
+      ],
+      "files": [
+        "frontend/app/account_io.js",
+        "frontend/app/markdown_renderer.js"
+      ],
+      "symbols": [
+        "createImportExportController",
+        "createAccountModalController",
+        "createLocalSettingsModalController",
+        "renderRichMarkdown",
+        "sanitizeExternalUrl"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F61",
+      "statement": "Workflow: Project P Ingest & Blueprint Bootstrap: Bootstraps a repository into KNN across `cli/knn_cli/bridge.py:scan_directory` -> MCP `ingest_project_blueprint` -> `import_export/service.py:ingest_project_blueprint`, creating the 7 canonical categories and auto-binding unbound Key X authorizations. Eliminates cold-start LLM crawling cost for structural dependencies while allowing optional targeted LLM enrichment of architectural rules.",
+      "entity": "Workflow: Project P Ingest & Blueprint Bootstrap",
+      "category": "Workflow",
+      "relations": [
+        "calls->CLI Stdio Bridge & Zero-LLM Scanner",
+        "calls->MCP Mutation & Project Sync Tools",
+        "calls->Graph Import & Blueprint Merge Service"
+      ],
+      "files": [
+        "cli/knn_cli/bridge.py",
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/modules/import_export/service.py"
+      ],
+      "symbols": [
+        "scan_directory",
+        "_tool_ingest_project_blueprint",
+        "ingest_project_blueprint"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F62",
+      "statement": "Workflow: Pre-Edit Impact Analysis: Executes MCP `analyze_change_impact` -> `knowledge_graph/service.py:analyze_change_impact` -> `traverse_impact_graph` so coding agents inspect impacted rules, APIs, and callers in a single bounded call before editing. Avoids multi-turn recursive grep loops across large codebases.",
+      "entity": "Workflow: Pre-Edit Impact Analysis",
+      "category": "Workflow",
+      "relations": [
+        "calls->MCP Impact & Path Tools",
+        "calls->Knowledge Graph Traversal & Impact Engine"
+      ],
+      "files": [
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/modules/knowledge_graph/service.py"
+      ],
+      "symbols": [
+        "_tool_analyze_change_impact",
+        "analyze_change_impact",
+        "traverse_impact_graph"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F63",
+      "statement": "Workflow: Post-Task Delta Sync & Drift Detection: After a coding task lands, agents call MCP `sync_project_delta` to persist changed anchors and record `node_revisions`. Subsequent sessions or CI can call `POST /api/v1/repositories/{repo_id}/drift` with current file hashes from `knn scan` to pinpoint stale nodes. Keeps knowledge graph synchronized across fresh chat sessions at low incremental token cost.",
+      "entity": "Workflow: Post-Task Delta Sync & Drift Detection",
+      "category": "Workflow",
+      "relations": [
+        "calls->MCP Mutation & Project Sync Tools",
+        "calls->Knowledge Graph Project Digest & Delta Sync",
+        "calls->HTTP API v1 Router & Body Guardrails"
+      ],
+      "files": [
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/interfaces/http/api_v1.py",
+        "backend/src/knn/modules/knowledge_graph/service.py"
+      ],
+      "symbols": [
+        "_tool_sync_project_delta",
+        "sync_project_delta",
+        "record_revision"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F64",
+      "statement": "Workflow: External Key X Authorization & Auto-Binding: End-to-end external MCP auth flow across `frontend/app/account_io.js` -> `api_v1.py` -> `mcp_access/service.py` -> `mcp/server.py`. Read-only Key X tokens automatically see a 4-tool read-only compact schema on `tools/list`.",
+      "entity": "Workflow: External Key X Authorization & Auto-Binding",
+      "category": "Workflow",
+      "relations": [
+        "calls->MCP Access & Key X Authorization Service",
+        "calls->MCP JSON-RPC 2.0 Server & Profile Router",
+        "calls->Frontend Account, IO & MCP Quick-Connect"
+      ],
+      "files": [
+        "backend/src/knn/modules/mcp_access/service.py",
+        "backend/src/knn/interfaces/mcp/server.py",
+        "frontend/app/account_io.js"
+      ],
+      "symbols": [
+        "create_authorization",
+        "resolve_mcp_context",
+        "bind_authorization_repository",
+        "_enforce_repo_scope"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F65",
+      "statement": "Rule: Scale Cap <= 500 Nodes & AWS VPS Resource Budget: Architectural decision capping Server Mode repositories at 500 nodes (`KNN_NODE_QUOTA=500`, `KNN_USER_REPO_QUOTA=2`, `KNN_MAX_MCP_BODY_BYTES=2097152`, `KNN_MAX_IMPORT_BODY_BYTES=10485760`) while keeping Local Mode unlimited (`0`). Deliberately avoids heavy ML/embedding or vector-DB sidecars so the entire backend fits in 2 vCPU / 4 GB RAM. PostgreSQL weighted FTS + `pg_trgm` + directed BFS provides deterministic sub-50ms retrieval at <= 500 nodes.",
+      "entity": "Rule: Scale Cap <= 500 Nodes & AWS VPS Resource Budget",
+      "category": "Decision & Rule",
+      "relations": [],
+      "files": [
+        "backend/src/knn/core/config.py",
+        "infra/compose.yaml",
+        "infra/compose.app.yaml",
+        "infra/api/Dockerfile"
+      ],
+      "symbols": [
+        "Settings",
+        "KNN_NODE_QUOTA",
+        "KNN_MAX_MCP_BODY_BYTES"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F66",
+      "statement": "Rule: BR-17 Dual-Mode Mutation & Auto-Overwrite Guardrail: Prevents runaway automated agents from silently overwriting an entire knowledge graph. Even when `approval_mode='auto'` and `graph:write` is granted, `batch_merge_graph` with `conflict_strategy='overwrite'` forces `review` mode if `to_merge > _effective_auto_overwrite_max_nodes()` (`AUTO_OVERWRITE_MAX_NODES = 5` in Server Mode, `limits.auto_overwrite_max_nodes` in Local Mode). Proposals expire after `PROPOSAL_TTL_MINUTES = 30`. All direct auto-mode writes record reversible `node_revisions` snapshots.",
+      "entity": "Rule: BR-17 Dual-Mode Mutation & Auto-Overwrite Guardrail",
+      "category": "Decision & Rule",
+      "relations": [],
+      "files": [
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/core/local_config.py",
+        "backend/src/knn/modules/ai/service.py"
+      ],
+      "symbols": [
+        "AUTO_OVERWRITE_MAX_NODES",
+        "_effective_auto_overwrite_max_nodes",
+        "PROPOSAL_TTL_MINUTES",
+        "_dispatch_mutation"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F67",
+      "statement": "Rule: Migration 006 Directed vs Undirected Edge Uniqueness: Enforced at both database level (`edges_undirected_uniq` and `edges_directed_uniq` in `006_directed_labeled_edges.sql`) and service level (`upsert_edge`, `create_edge`, `update_edge`, `normalize_relation_type` in `knowledge_graph/service.py`). Self-loops are always rejected; `relation_type` is trimmed and capped at 64 chars. Enables accurate directional upstream/downstream impact traversal without breaking legacy undirected personal notes.",
+      "entity": "Rule: Migration 006 Directed vs Undirected Edge Uniqueness",
+      "category": "Decision & Rule",
+      "relations": [],
+      "files": [
+        "backend/migrations/006_directed_labeled_edges.sql",
+        "backend/src/knn/modules/knowledge_graph/service.py"
+      ],
+      "symbols": [
+        "edges_undirected_uniq",
+        "edges_directed_uniq",
+        "upsert_edge",
+        "normalize_relation_type"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F68",
+      "statement": "Rule: Key X Scope Enforcement & Credential Redirect Guard: Combines server-side Key X verification (`mcp_access/service.py:resolve_mcp_context`, `server.py:_enforce_repo_scope`, `_check_tool_scope` against `VALID_SCOPES`/`WRITE_SCOPES`) with client-side `_NoRedirects` (`HTTPRedirectHandler` returning `None`) in `cli/knn_cli/bridge.py:_send_rpc`. Guarantees a repo-bound Key X receives 403 Forbidden if attempting to access another repository UUID.",
+      "entity": "Rule: Key X Scope Enforcement & Credential Redirect Guard",
+      "category": "Decision & Rule",
+      "relations": [],
+      "files": [
+        "backend/src/knn/modules/mcp_access/service.py",
+        "backend/src/knn/interfaces/mcp/server.py",
+        "cli/knn_cli/bridge.py"
+      ],
+      "symbols": [
+        "VALID_SCOPES",
+        "WRITE_SCOPES",
+        "_enforce_repo_scope",
+        "_check_tool_scope",
+        "_NoRedirects",
+        "_send_rpc"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F69",
+      "statement": "Rule: Zero-innerHTML Frontend & Audit Secret Redaction: Enforces XSS defense-in-depth in `frontend/app/markdown_renderer.js` (`renderRichMarkdown`, `sanitizeExternalUrl`) and secret hygiene in `backend/src/knn/core/audit.py` (`_is_sensitive_key`, `_sanitize_value`) and `local_config.py` (`MASKED_SECRET`). Prevents token exfiltration via Markdown injection, audit log dumps, or local settings endpoints.",
+      "entity": "Rule: Zero-innerHTML Frontend & Audit Secret Redaction",
+      "category": "Decision & Rule",
+      "relations": [],
+      "files": [
+        "frontend/app/markdown_renderer.js",
+        "backend/src/knn/core/audit.py",
+        "backend/src/knn/core/local_config.py"
+      ],
+      "symbols": [
+        "renderRichMarkdown",
+        "sanitizeExternalUrl",
+        "_is_sensitive_key",
+        "_sanitize_value",
+        "MASKED_SECRET"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    },
+    {
+      "fact_id": "F70",
+      "statement": "Rule: MCP Compact Profile Default & No structuredContent Bloat: Reduces per-turn MCP tool schema tax by ~80% compared to exposing all 24 tools (~3,800+ tokens) and eliminates ~50% wire duplication from `structuredContent`. Resolved via `?profile` > `X-KNN-MCP-Profile` > `KNN_MCP_DEFAULT_PROFILE` (`compact` in both Server and Local Mode), while `tools/call` remains 100% backward-compatible for all 24 handlers. Raw `file_hashes` drift maps are never leaked into `format_node_l2` Markdown output.",
+      "entity": "Rule: MCP Compact Profile Default & No structuredContent Bloat",
+      "category": "Decision & Rule",
+      "relations": [],
+      "files": [
+        "backend/src/knn/interfaces/mcp/server.py",
+        "backend/src/knn/core/config.py",
+        "backend/src/knn/interfaces/http/api_v1.py"
+      ],
+      "symbols": [
+        "TOOL_DEFINITIONS",
+        "handle_mcp_rpc",
+        "KNN_MCP_DEFAULT_PROFILE"
+      ],
+      "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+    }
+  ]
+}

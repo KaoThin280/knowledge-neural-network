@@ -107,8 +107,18 @@ class ApiV1Test(unittest.TestCase):
             status=(201,),
         )
         rid = repo["id"]
+        repo2 = self.call(
+            "POST",
+            "/api/v1/repositories",
+            {"name": f"Repo 2 {suffix}", "description": "Second personal repo", "visibility": "private"},
+            token=token,
+            status=(201,),
+        )
+        rid2 = repo2["id"]
         try:
-            self.call("POST", "/api/v1/repositories", {"name": "Repo 2"}, token=token, status=(409,))
+            self.call("POST", "/api/v1/repositories", {"name": "Repo 3 Blocked"}, token=token, status=(409,))
+            self.call("DELETE", f"/api/v1/repositories/{rid2}", {"version": repo2["version"]}, token=token, status=(200,))
+            rid2 = None
             # Guest cannot read private repo.
             self.call("GET", f"/api/v1/repositories/{rid}/snapshot", status=(404,))
 
@@ -249,15 +259,29 @@ class ApiV1Test(unittest.TestCase):
             self.assertEqual(snap["home_node_id"], cloned["home_node_id"])
             self.assertTrue(any(n["id"] == cloned["home_node_id"] for n in snap["nodes"]))
 
-            # BR-01 quota blocks regular user from cloning or creating a second repository.
+            # BR-01 quota allows a 2nd personal repository, then blocks a 3rd.
+            second_repo = self.call(
+                "POST",
+                "/api/v1/repositories",
+                {"name": "Second Personal Repo"},
+                token=token,
+                status=(201,),
+            )
             self.call(
                 "POST",
                 f"/api/v1/repositories/{sample['id']}/clone",
-                {"name": "Second Clone"},
+                {"name": "Third Clone Blocked"},
                 token=token,
                 status=(409,),
             )
-            self.call("POST", "/api/v1/repositories", {"name": "Blocked Repo"}, token=token, status=(409,))
+            self.call("POST", "/api/v1/repositories", {"name": "Blocked Third Repo"}, token=token, status=(409,))
+            self.call(
+                "DELETE",
+                f"/api/v1/repositories/{second_repo['id']}",
+                {"version": second_repo["version"]},
+                token=token,
+                status=(200,),
+            )
         finally:
             cur = self.call("GET", f"/api/v1/repositories/{cloned_id}/snapshot", token=token, status=(200,))
             self.call(

@@ -48,6 +48,8 @@ class Settings:
     rl_general_per_min: int
     max_json_body_bytes: int
     max_import_body_bytes: int
+    max_mcp_body_bytes: int
+    mcp_default_profile: str
 
     # Optional local admin bootstrap credentials.
     admin_email: str
@@ -84,11 +86,29 @@ class Settings:
     openrouter_anthropic_haiku_5_5: str
     llm_timeout: float
 
+    # Configurable telemetry, alerting, VPS capacity budget, and public presence settings.
+    alert_webhook_url: str
+    alert_email_to: str
+    alert_cooldown_seconds: int
+    alert_cpu_pct: float
+    alert_ram_pct: float
+    alert_disk_pct: float
+    vps_cpu_cores: int
+    vps_ram_gb: float
+    db_max_disk_gb: float
+    show_public_online: bool
+
     allowed_origins: tuple[str, ...]
+    mode: str = "server"
+    local_config_path: str = "/app/config/knn.local.toml"
 
     @property
     def is_production(self) -> bool:
         return self.env == "production"
+
+    @property
+    def is_local_mode(self) -> bool:
+        return self.mode == "local"
 
     @property
     def google_oauth_enabled(self) -> bool:
@@ -145,8 +165,24 @@ def load_llm_runtime_config() -> dict[str, str | float | bool]:
     }
 
 
+def validate_production_settings(cfg: Settings) -> None:
+    """Fail fast in production when insecure default secrets or weak JWT secrets are configured."""
+    if not cfg.is_production:
+        return
+    issues: list[str] = []
+    if cfg.jwt_secret == "dev-insecure-change-me" or len(cfg.jwt_secret) < 32:
+        issues.append("KNN_JWT_SECRET must be changed from the default and be at least 32 characters long.")
+    if cfg.admin_password == "Admin12345!":
+        issues.append("KNN_ADMIN_PASSWORD must not use the default password 'Admin12345!' in production.")
+    if issues:
+        raise RuntimeError("Insecure production configuration detected: " + " ".join(issues))
+
+
 def load_settings() -> Settings:
     env = os.environ.get("KNN_ENV", "development").strip().lower() or "development"
+    raw_mode = os.environ.get("KNN_MODE", "server").strip().lower() or "server"
+    mode = "local" if raw_mode == "local" else "server"
+    local_config_path = os.environ.get("KNN_LOCAL_CONFIG_PATH", "/app/config/knn.local.toml").strip() or "/app/config/knn.local.toml"
     is_prod = env == "production"
     # Fail-safe: never allow dev_otp in production regardless of KNN_DEV_OTP.
     dev_otp = False if is_prod else _bool_env("KNN_DEV_OTP", default=True)
@@ -168,8 +204,8 @@ def load_settings() -> Settings:
         jwt_algorithm=os.environ.get("KNN_JWT_ALGORITHM", "HS256"),
         access_token_minutes=int(os.environ.get("KNN_ACCESS_TOKEN_MINUTES", "30")),
         refresh_token_days=int(os.environ.get("KNN_REFRESH_TOKEN_DAYS", "14")),
-        user_repo_quota=int(os.environ.get("KNN_USER_REPO_QUOTA", "1")),
-        node_quota=int(os.environ.get("KNN_NODE_QUOTA", "100")),
+        user_repo_quota=int(os.environ.get("KNN_USER_REPO_QUOTA", "2")),
+        node_quota=int(os.environ.get("KNN_NODE_QUOTA", "500")),
         otp_ttl_minutes=int(os.environ.get("KNN_OTP_TTL_MINUTES", "10")),
         otp_max_attempts=int(os.environ.get("KNN_OTP_MAX_ATTEMPTS", "5")),
         dev_otp=dev_otp,
@@ -179,7 +215,13 @@ def load_settings() -> Settings:
         rl_import_per_min=int(os.environ.get("KNN_RL_IMPORT_PER_MIN", "15")),
         rl_general_per_min=int(os.environ.get("KNN_RL_GENERAL_PER_MIN", "300")),
         max_json_body_bytes=int(os.environ.get("KNN_MAX_JSON_BODY_BYTES", "524288")),
-        max_import_body_bytes=int(os.environ.get("KNN_MAX_IMPORT_BODY_BYTES", "5242880")),
+        max_import_body_bytes=int(os.environ.get("KNN_MAX_IMPORT_BODY_BYTES", "10485760")),
+        max_mcp_body_bytes=int(os.environ.get("KNN_MAX_MCP_BODY_BYTES", "2097152")),
+        mcp_default_profile=(
+            "full"
+            if os.environ.get("KNN_MCP_DEFAULT_PROFILE", "compact").strip().lower() == "full"
+            else "compact"
+        ),
         admin_email=os.environ.get("KNN_ADMIN_EMAIL", "").strip(),
         admin_username=os.environ.get("KNN_ADMIN_USERNAME", "admin").strip(),
         admin_password=os.environ.get("KNN_ADMIN_PASSWORD", ""),
@@ -208,7 +250,19 @@ def load_settings() -> Settings:
         openrouter_gpt6_luna=str(llm_cfg["gpt6_luna"]),
         openrouter_anthropic_haiku_5_5=str(llm_cfg["haiku_5_5"]),
         llm_timeout=float(llm_cfg["llm_timeout"]),
+        alert_webhook_url=os.environ.get("KNN_ALERT_WEBHOOK_URL", "").strip(),
+        alert_email_to=os.environ.get("KNN_ALERT_EMAIL_TO", "").strip(),
+        alert_cooldown_seconds=int(os.environ.get("KNN_ALERT_COOLDOWN_SECONDS", "900")),
+        alert_cpu_pct=float(os.environ.get("KNN_ALERT_CPU_PCT", "85.0")),
+        alert_ram_pct=float(os.environ.get("KNN_ALERT_RAM_PCT", "90.0")),
+        alert_disk_pct=float(os.environ.get("KNN_ALERT_DISK_PCT", "85.0")),
+        vps_cpu_cores=max(1, int(os.environ.get("KNN_VPS_CPU_CORES", "2"))),
+        vps_ram_gb=max(0.5, float(os.environ.get("KNN_VPS_RAM_GB", "4.0"))),
+        db_max_disk_gb=max(0.5, float(os.environ.get("KNN_DB_MAX_DISK_GB", "15.0"))),
+        show_public_online=_bool_env("KNN_SHOW_PUBLIC_ONLINE", default=False),
         allowed_origins=origins,
+        mode=mode,
+        local_config_path=local_config_path,
     )
 
 

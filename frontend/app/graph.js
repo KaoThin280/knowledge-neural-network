@@ -162,7 +162,14 @@ export class KnowledgeGraphEngine {
       this.repoId = newRepoId;
     }
     this.nodes = snapshot?.nodes || [];
-    this.edges = (snapshot?.edges || []).map((e) => [e.node_a_id, e.node_b_id]);
+    this.edges = (snapshot?.edges || []).map((e) => ({
+      id: e.id || "",
+      a: e.node_a_id,
+      b: e.node_b_id,
+      directed: Boolean(e.is_directed),
+      relation: String(e.relation_type || "related"),
+      source: e.source || "manual",
+    }));
     this.adjMap = this._buildAdjacency();
     this.colors = {};
     this.colorsNorm = {};
@@ -268,7 +275,8 @@ export class KnowledgeGraphEngine {
 
   _buildAdjacency() {
     const map = new Map(this.nodes.map((n) => [n.id, new Set()]));
-    for (const [a, b] of this.edges) {
+    for (const edge of this.edges) {
+      const { a, b } = edge;
       if (map.has(a) && map.has(b)) { map.get(a).add(b); map.get(b).add(a); }
     }
     return map;
@@ -455,7 +463,8 @@ export class KnowledgeGraphEngine {
           }
         }
       }
-      for (const [u, v] of this.edges) {
+      for (const edge of this.edges) {
+        const { a: u, b: v } = edge;
         const a = this.pts2.get(u), b = this.pts2.get(v);
         if (!a || !b) continue;
         const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, amp = (d - 105) * 0.0008;
@@ -580,6 +589,119 @@ export class KnowledgeGraphEngine {
     ];
   }
 
+  _nodeRadius3D(pt, isObsidian) {
+    const isRoot = pt.kind === "root";
+    const baseR = isObsidian
+      ? (isRoot ? 13 : pt.kind === "external" ? 4.5 : Math.max(3.2, 6.8 - pt.lvl * 0.7))
+      : (isRoot ? 28 : pt.kind === "external" ? 8 : Math.max(4.5, 13 - pt.lvl * 1.6));
+    return baseR * this.nodeScale * Math.max(0.62, pt.s.k);
+  }
+
+  _nodeRadius2D(id, adj, isObsidian) {
+    const selected = id === this.centerId;
+    const linked = adj.get(this.centerId)?.has(id);
+    const baseR = isObsidian
+      ? (selected ? 9.5 : linked ? 6.0 : 4.6)
+      : (selected ? 20 : linked ? 12 : 9);
+    const zoomFactor = isObsidian
+      ? Math.max(0.65, Math.min(1.35, this.zoom2))
+      : Math.max(0.6, Math.min(1.3, this.zoom2));
+    return baseR * this.nodeScale * zoomFactor;
+  }
+
+  _drawArrowhead(ctx, x1, y1, x2, y2, targetRadius, size, color, alpha) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dist = Math.hypot(dx, dy);
+    const offset = targetRadius + 2;
+    if (dist <= offset + size * 0.5) return;
+    const ux = dx / dist;
+    const uy = dy / dist;
+    const tipX = x2 - ux * offset;
+    const tipY = y2 - uy * offset;
+    const angle = Math.atan2(dy, dx);
+    const spread = Math.PI / 7;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.lineTo(tipX - size * Math.cos(angle - spread), tipY - size * Math.sin(angle - spread));
+    ctx.lineTo(tipX - size * Math.cos(angle + spread), tipY - size * Math.sin(angle + spread));
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawEdgeLabelPill(ctx, x, y, text, isObsidian, alpha = 0.94) {
+    if (!text) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = "600 10px system-ui, -apple-system, sans-serif";
+    const metrics = ctx.measureText(text);
+    const padX = 5.5;
+    const w = Math.ceil(metrics.width + padX * 2);
+    const h = 16;
+    const rx = x - w / 2;
+    const ry = y - h / 2;
+    const rad = h / 2;
+
+    ctx.beginPath();
+    ctx.moveTo(rx + rad, ry);
+    ctx.lineTo(rx + w - rad, ry);
+    ctx.arcTo(rx + w, ry, rx + w, ry + rad, rad);
+    ctx.lineTo(rx + w, ry + h - rad);
+    ctx.arcTo(rx + w, ry + h, rx + w - rad, ry + h, rad);
+    ctx.lineTo(rx + rad, ry + h);
+    ctx.arcTo(rx, ry + h, rx, ry + h - rad, rad);
+    ctx.lineTo(rx, ry + rad);
+    ctx.arcTo(rx, ry, rx + rad, ry, rad);
+    ctx.closePath();
+
+    ctx.fillStyle = isObsidian ? "rgba(22, 24, 32, 0.92)" : "rgba(11, 22, 40, 0.9)";
+    ctx.fill();
+    ctx.strokeStyle = isObsidian ? "rgba(167, 139, 250, 0.65)" : "rgba(143, 176, 255, 0.6)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = isObsidian ? "#ede9fe" : "#dceaff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  _drawEdgeLabels(ctx, labelEdges, isObsidian) {
+    if (!labelEdges.length) return;
+    const pairCounts = new Map();
+    for (const item of labelEdges) {
+      const { a, b } = item.edge;
+      const key = a < b ? `${a}::${b}` : `${b}::${a}`;
+      pairCounts.set(key, (pairCounts.get(key) || 0) + 1);
+    }
+    const pairSeen = new Map();
+    for (const item of labelEdges) {
+      const { edge, sa, sb } = item;
+      const dx = sb.x - sa.x;
+      const dy = sb.y - sa.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 44) continue;
+      let mx = (sa.x + sb.x) / 2;
+      let my = (sa.y + sb.y) / 2;
+      const key = edge.a < edge.b ? `${edge.a}::${edge.b}` : `${edge.b}::${edge.a}`;
+      const total = pairCounts.get(key) || 1;
+      if (total > 1) {
+        const idx = pairSeen.get(key) || 0;
+        pairSeen.set(key, idx + 1);
+        const shift = (idx - (total - 1) / 2) * 18;
+        mx += (-dy / dist) * shift;
+        my += (dx / dist) * shift;
+      }
+      this._drawEdgeLabelPill(ctx, mx, my, edge.relation, isObsidian, 0.94);
+    }
+  }
+
   _draw3D() {
     this._resizeIfNeeded();
     const ctx = this.ctx3;
@@ -627,65 +749,83 @@ export class KnowledgeGraphEngine {
       ctx.globalAlpha = 1;
     }
 
-    const projected = this.renderData3.points.map((pt) => ({
-      ...pt,
-      s: this._project3(this._floatingPos3(pt, t)),
-    }));
+    const projected = this.renderData3.points.map((pt) => {
+      const s = this._project3(this._floatingPos3(pt, t));
+      const item = { ...pt, s };
+      item.r = this._nodeRadius3D(item, isObsidian);
+      return item;
+    });
     const lookup = new Map(projected.map((x) => [x.id, x]));
 
-    // Tree edges & cross edges (draw non-incident first, then 1st-degree highlighted edges on top)
+    // Draw all edges (tree-priority & cross edges, non-incident first, then highlighted edges on top)
     const highlightEdges = [];
-    for (const pt of projected) {
-      if ((pt.kind === "node" || pt.kind === "root") && pt.parent) {
-        const par = lookup.get(pt.parent);
-        if (par) {
-          const isIncident = Boolean(hoverId && (pt.id === hoverId || par.id === hoverId));
-          if (isIncident) {
-            highlightEdges.push([par.s, pt.s]);
-            continue;
-          }
-          ctx.beginPath(); ctx.moveTo(par.s.x, par.s.y); ctx.lineTo(pt.s.x, pt.s.y);
-          if (isObsidian) {
-            ctx.strokeStyle = "#6d7a90";
-            ctx.globalAlpha = hoverId ? 0.12 : (pt.lvl === 1 ? 0.46 : 0.3);
-            ctx.lineWidth = pt.lvl === 1 ? 1.15 : 0.85;
-          } else {
-            ctx.strokeStyle = pt.lvl === 1 ? "#8fb0ff" : "#6f89b4";
-            ctx.globalAlpha = hoverId ? (pt.lvl === 1 ? 0.2 : 0.08) : (pt.lvl === 1 ? 0.7 : 0.24);
-            ctx.lineWidth = pt.lvl === 1 ? 1.8 : 1;
-          }
-          ctx.stroke(); ctx.globalAlpha = 1;
-        }
-      }
-    }
-    for (const [a, b] of this.edges) {
+    const labelEdges = [];
+    for (const edge of this.edges) {
+      const { a, b } = edge;
       const na = lookup.get(a), nb = lookup.get(b);
       if (!na || !nb) continue;
-      if (na.parent === b || nb.parent === a) continue;
-      const isIncident = Boolean(hoverId && (a === hoverId || b === hoverId));
-      if (isIncident) {
-        highlightEdges.push([na.s, nb.s]);
+      const isHoverIncident = Boolean(hoverId && (a === hoverId || b === hoverId));
+      if (isHoverIncident) {
+        highlightEdges.push({ edge, na, nb });
         continue;
       }
-      ctx.beginPath(); ctx.moveTo(na.s.x, na.s.y); ctx.lineTo(nb.s.x, nb.s.y);
-      if (isObsidian) {
-        ctx.strokeStyle = "#6d7a90";
-        ctx.globalAlpha = hoverId ? 0.08 : 0.24;
-        ctx.lineWidth = 0.75;
+      const isTree = na.parent === b || nb.parent === a;
+      const childLvl = na.parent === b ? na.lvl : nb.parent === a ? nb.lvl : 99;
+      let strokeStyle;
+      let alpha;
+      let lineWidth;
+      if (isTree) {
+        if (isObsidian) {
+          strokeStyle = "#6d7a90";
+          alpha = hoverId ? 0.12 : (childLvl === 1 ? 0.46 : 0.3);
+          lineWidth = childLvl === 1 ? 1.15 : 0.85;
+        } else {
+          strokeStyle = childLvl === 1 ? "#8fb0ff" : "#6f89b4";
+          alpha = hoverId ? (childLvl === 1 ? 0.2 : 0.08) : (childLvl === 1 ? 0.7 : 0.24);
+          lineWidth = childLvl === 1 ? 1.8 : 1;
+        }
+      } else if (isObsidian) {
+        strokeStyle = "#6d7a90";
+        alpha = hoverId ? 0.08 : 0.24;
+        lineWidth = 0.75;
       } else {
-        ctx.strokeStyle = "#6983ad";
-        ctx.globalAlpha = hoverId ? 0.04 : 0.1;
-        ctx.lineWidth = 0.7;
+        strokeStyle = "#6983ad";
+        alpha = hoverId ? 0.04 : 0.1;
+        lineWidth = 0.7;
       }
-      ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.moveTo(na.s.x, na.s.y); ctx.lineTo(nb.s.x, nb.s.y);
+      ctx.strokeStyle = strokeStyle;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      if (edge.directed) {
+        const arrowSize = Math.max(5.5, Math.min(9.5, 6.8 * Math.max(0.7, nb.s.k)));
+        const arrowAlpha = hoverId ? Math.min(0.4, alpha + 0.1) : Math.min(0.9, alpha + 0.22);
+        this._drawArrowhead(ctx, na.s.x, na.s.y, nb.s.x, nb.s.y, nb.r, arrowSize, strokeStyle, arrowAlpha);
+      }
+
+      const isCenterIncident = Boolean(!hoverId && this.centerId && (a === this.centerId || b === this.centerId));
+      if (isCenterIncident && edge.relation && edge.relation !== "related") {
+        labelEdges.push({ edge, sa: na.s, sb: nb.s });
+      }
     }
 
     if (highlightEdges.length) {
-      ctx.strokeStyle = isObsidian ? "#a78bfa" : "#b5d0ff";
+      const hiColor = isObsidian ? "#a78bfa" : "#b5d0ff";
+      ctx.strokeStyle = hiColor;
       ctx.globalAlpha = 0.95;
       ctx.lineWidth = isObsidian ? 2.0 : 2.5;
-      for (const [sa, sb] of highlightEdges) {
-        ctx.beginPath(); ctx.moveTo(sa.x, sa.y); ctx.lineTo(sb.x, sb.y); ctx.stroke();
+      for (const { edge, na, nb } of highlightEdges) {
+        ctx.beginPath(); ctx.moveTo(na.s.x, na.s.y); ctx.lineTo(nb.s.x, nb.s.y); ctx.stroke();
+        if (edge.directed) {
+          const arrowSize = Math.max(7.5, Math.min(12, 8.8 * Math.max(0.75, nb.s.k)));
+          this._drawArrowhead(ctx, na.s.x, na.s.y, nb.s.x, nb.s.y, nb.r, arrowSize, hiColor, 0.98);
+        }
+        if (edge.relation && edge.relation !== "related") {
+          labelEdges.push({ edge, sa: na.s, sb: nb.s });
+        }
       }
       ctx.globalAlpha = 1;
     }
@@ -703,10 +843,7 @@ export class KnowledgeGraphEngine {
       const isSharedCat = Boolean(sharedCat);
       const isDimmed = Boolean(hoverId && !isHovered && !isHoverNeighbor && !isSharedCat);
 
-      const baseR = isObsidian
-        ? (isRoot ? 13 : pt.kind === "external" ? 4.5 : Math.max(3.2, 6.8 - pt.lvl * 0.7))
-        : (isRoot ? 28 : pt.kind === "external" ? 8 : Math.max(4.5, 13 - pt.lvl * 1.6));
-      const radius = baseR * this.nodeScale * Math.max(0.62, pt.s.k);
+      const radius = pt.r;
       const color = isRoot ? (isObsidian ? "#a78bfa" : "#f0c66f") : this.getNodeColor(node);
       const sharedRingColor = isSharedCat ? this._getCategoryColor(sharedCat, color) : color;
       const depthAlpha = Math.max(0.42, Math.min(1, 1 - pt.s.z / 1200));
@@ -786,6 +923,8 @@ export class KnowledgeGraphEngine {
       }
       this.hit3.push({ id: pt.id, x: pt.s.x, y: pt.s.y, r: Math.max(15, radius + 6) });
     }
+
+    this._drawEdgeLabels(ctx, labelEdges, isObsidian);
   }
 
   _draw2D() {
@@ -852,37 +991,71 @@ export class KnowledgeGraphEngine {
     }
 
     const highlightEdges2 = [];
-    for (const [a, b] of this.edges) {
+    const labelEdges2 = [];
+    for (const edge of this.edges) {
+      const { a, b } = edge;
       const pa = screenPos(a), pb = screenPos(b);
       if (!pa || !pb) continue;
-      const isIncident = Boolean(hoverId && (a === hoverId || b === hoverId));
-      if (isIncident) {
-        highlightEdges2.push([pa, pb]);
+      const rb = this._nodeRadius2D(b, adj, isObsidian);
+      const isHoverIncident = Boolean(hoverId && (a === hoverId || b === hoverId));
+      if (isHoverIncident) {
+        highlightEdges2.push({ edge, pa, pb, rb });
         continue;
       }
       const hi = a === this.centerId || b === this.centerId;
-      g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y);
+      let strokeStyle;
+      let alpha = 1;
+      let lineWidth;
       if (hoverId) {
-        g.globalAlpha = 0.22;
-        g.strokeStyle = isObsidian ? "#6d7a9055" : "#52719770";
-        g.lineWidth = Math.max(0.6, 0.85 * this.zoom2);
+        alpha = 0.22;
+        strokeStyle = isObsidian ? "#6d7a9055" : "#52719770";
+        lineWidth = Math.max(0.6, 0.85 * this.zoom2);
       } else if (isObsidian) {
-        g.strokeStyle = hi ? "#9aa7bd99" : "#6d7a9055";
-        g.lineWidth = hi ? Math.max(1.0, 1.3 * this.zoom2) : Math.max(0.7, 0.9 * this.zoom2);
+        strokeStyle = hi ? "#9aa7bd99" : "#6d7a9055";
+        lineWidth = hi ? Math.max(1.0, 1.3 * this.zoom2) : Math.max(0.7, 0.9 * this.zoom2);
       } else {
-        g.strokeStyle = hi ? "#98baff" : "#52719770";
-        g.lineWidth = hi ? Math.max(1.3, 2 * this.zoom2) : Math.max(0.6, this.zoom2);
+        strokeStyle = hi ? "#98baff" : "#52719770";
+        lineWidth = hi ? Math.max(1.3, 2 * this.zoom2) : Math.max(0.6, this.zoom2);
       }
+      g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y);
+      g.globalAlpha = alpha;
+      g.strokeStyle = strokeStyle;
+      g.lineWidth = lineWidth;
       g.stroke();
       g.globalAlpha = 1;
+
+      if (edge.directed) {
+        const arrowScale = Math.max(0.7, Math.min(1.25, this.zoom2));
+        const arrowSize = Math.max(5.5, Math.min(10, 6.8 * arrowScale));
+        const arrowColor = hoverId
+          ? (isObsidian ? "#6d7a90" : "#527197")
+          : isObsidian
+            ? (hi ? "#9aa7bd" : "#6d7a90")
+            : (hi ? "#98baff" : "#698bb8");
+        const arrowAlpha = hoverId ? 0.25 : (hi ? 0.9 : 0.65);
+        this._drawArrowhead(g, pa.x, pa.y, pb.x, pb.y, rb, arrowSize, arrowColor, arrowAlpha);
+      }
+
+      if (!hoverId && hi && edge.relation && edge.relation !== "related") {
+        labelEdges2.push({ edge, sa: pa, sb: pb });
+      }
     }
 
     if (highlightEdges2.length) {
-      g.strokeStyle = isObsidian ? "#a78bfa" : "#b5d0ff";
+      const hiColor = isObsidian ? "#a78bfa" : "#b5d0ff";
+      g.strokeStyle = hiColor;
       g.globalAlpha = 0.95;
       g.lineWidth = isObsidian ? Math.max(1.6, 2.0 * this.zoom2) : Math.max(1.8, 2.4 * this.zoom2);
-      for (const [pa, pb] of highlightEdges2) {
+      const arrowScale = Math.max(0.75, Math.min(1.3, this.zoom2));
+      const arrowSize = Math.max(7.5, Math.min(12.5, 8.8 * arrowScale));
+      for (const { edge, pa, pb, rb } of highlightEdges2) {
         g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke();
+        if (edge.directed) {
+          this._drawArrowhead(g, pa.x, pa.y, pb.x, pb.y, rb, arrowSize, hiColor, 0.98);
+        }
+        if (edge.relation && edge.relation !== "related") {
+          labelEdges2.push({ edge, sa: pa, sb: pb });
+        }
       }
       g.globalAlpha = 1;
     }
@@ -907,13 +1080,7 @@ export class KnowledgeGraphEngine {
       const isSharedCat = Boolean(sharedCat);
       const isDimmed = Boolean(hoverId && !isHovered && !isHoverNeighbor && !isSharedCat);
 
-      const baseR = isObsidian
-        ? (selected ? 9.5 : linked ? 6.0 : 4.6)
-        : (selected ? 20 : linked ? 12 : 9);
-      const zoomFactor = isObsidian
-        ? Math.max(0.65, Math.min(1.35, this.zoom2))
-        : Math.max(0.6, Math.min(1.3, this.zoom2));
-      const r = baseR * this.nodeScale * zoomFactor;
+      const r = this._nodeRadius2D(n.id, adj, isObsidian);
       const color = selected ? (isObsidian ? "#a78bfa" : "#ffcc75") : this.getNodeColor(n);
       const sharedRingColor = isSharedCat ? this._getCategoryColor(sharedCat, color) : color;
       const alpha = isDimmed ? 0.28 : (isSharedCat && !isHoverNeighbor ? 0.96 : 1);
@@ -993,6 +1160,8 @@ export class KnowledgeGraphEngine {
       g.globalAlpha = 1;
       this.drawPoints2.push({ id: n.id, x: p.x, y: p.y, r });
     }
+
+    this._drawEdgeLabels(g, labelEdges2, isObsidian);
   }
 
   _loop() {

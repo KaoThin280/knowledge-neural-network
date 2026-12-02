@@ -1,0 +1,45 @@
+name: Security & OSS Hygiene
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  git-hygiene:
+    name: Verify No Secrets or Internal Harness Tracked
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check tracked files against forbidden patterns
+        shell: bash
+        run: |
+          set -euo pipefail
+          FORBIDDEN=$(git ls-files \
+            | grep -Ev '(^|/)\.env\.example$|(^|/)knn\.local\.toml\.example$' \
+            | grep -E '(^|/)\.env($|\.)|password|(^|/)\.knn/|(^|/)knn\.local\.toml$|(^|/)\.agents/|(^|/)\.claude/|(^|/)AGENTS\.md$|(^|/)CLAUDE\.md$|(^|/)GEMINI\.md$|^docs/development/handoffs/|^docs/development/decisions/|^docs/development/CURRENT_STATE\.md$|\.docx$' || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "::error::Forbidden secret or internal harness files are tracked in Git:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+          echo "OK: No forbidden secrets, password files, or internal harness files are tracked."

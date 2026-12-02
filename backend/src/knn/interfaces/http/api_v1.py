@@ -3,21 +3,27 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+import hashlib
+import hmac
 import logging
+import time
 from urllib.parse import urlencode
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 import psycopg
 
-from knn.core.config import settings
+from knn.core import local_config
+from knn.core.config import settings, validate_production_settings
 from knn.core.errors import AppError
 from knn.infrastructure.cache.redis_cache import cache
 from knn.infrastructure.database.pool import check_db_health, close_pool, db_transaction, init_pool
 from knn.interfaces.mcp import server as mcp_server
+from knn.modules.administration import monitoring as admin_monitoring
 from knn.modules.administration import service as admin_service
 from knn.modules.ai import service as ai_service
 from knn.modules.community import service as community_service
@@ -32,14 +38,131 @@ logger = logging.getLogger("knn.api")
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token", auto_error=False)
 
+_LOCAL_USER_EMAIL = "local@knn.local"
+_LOCAL_USER_USERNAME = "local"
+_LOCAL_MCP_FULL_SCOPES = frozenset(
+    {
+        "repository:read",
+        "repository:write",
+        "node:read",
+        "graph:read",
+        "graph:write",
+        "proposal:create",
+    }
+)
+_LOCAL_USER_CACHE: dict | None = None
+
+
+def _bootstrap_local_user(conn) -> dict:
+    """Ensure deterministic local solo user (`local@knn.local`) exists and is active/verified."""
+    global _LOCAL_USER_CACHE
+    row = conn.execute(
+        """
+        SELECT u.id::text, u.email, u.role, u.status,
+               p.username, p.gender, p.bio, p.gender_public
+        FROM users u
+        LEFT JOIN user_profiles p ON p.user_id = u.id
+        WHERE lower(btrim(u.email)) = %s
+        """,
+        (_LOCAL_USER_EMAIL,),
+    ).fetchone()
+    if row is None:
+        created = conn.execute(
+            """
+            INSERT INTO users (email, password_hash, role, status, email_verified_at)
+            VALUES (%s, '!', 'user', 'active', now())
+            RETURNING id::text
+            """,
+            (_LOCAL_USER_EMAIL,),
+        ).fetchone()
+        uid = created["id"]
+        username = _LOCAL_USER_USERNAME
+        if conn.execute(
+            "SELECT 1 FROM user_profiles WHERE lower(btrim(username)) = %s",
+            (username,),
+        ).fetchone():
+            username = f"{_LOCAL_USER_USERNAME}_{uid[:6]}"
+        conn.execute(
+            "INSERT INTO user_profiles (user_id, username) VALUES (%s, %s)",
+            (uid, username),
+        )
+        row = conn.execute(
+            """
+            SELECT u.id::text, u.email, u.role, u.status,
+                   p.username, p.gender, p.bio, p.gender_public
+            FROM users u
+            LEFT JOIN user_profiles p ON p.user_id = u.id
+            WHERE u.id = %s
+            """,
+            (uid,),
+        ).fetchone()
+    elif row["status"] != "active":
+        conn.execute(
+            "UPDATE users SET status = 'active', email_verified_at = COALESCE(email_verified_at, now()) WHERE id = %s",
+            (row["id"],),
+        )
+        row = {**dict(row), "status": "active"}
+
+    actor = {
+        "id": str(row["id"]),
+        "email": row["email"],
+        "role": row["role"],
+        "status": row["status"],
+        "username": row.get("username") or _LOCAL_USER_USERNAME,
+        "gender": row.get("gender"),
+        "bio": row.get("bio") or "",
+        "gender_public": bool(row.get("gender_public", False)),
+    }
+    _LOCAL_USER_CACHE = actor
+    return dict(actor)
+
+
+def _get_local_user(conn=None) -> dict:
+    if _LOCAL_USER_CACHE is not None:
+        return dict(_LOCAL_USER_CACHE)
+    if conn is not None:
+        return _bootstrap_local_user(conn)
+    with db_transaction() as tx_conn:
+        return _bootstrap_local_user(tx_conn)
+
+
+def _build_local_mcp_context(conn, approval_mode: str) -> dict:
+    actor = _get_local_user(conn)
+    latest_repo = conn.execute(
+        """
+        SELECT id::text
+        FROM repositories
+        WHERE owner_id = %s
+        ORDER BY updated_at DESC, created_at DESC, id DESC
+        LIMIT 1
+        """,
+        (actor["id"],),
+    ).fetchone()
+    return {
+        "actor": actor,
+        "authorization_id": None,
+        "repository_id": latest_repo["id"] if latest_repo else None,
+        "bound_repository_id": None,
+        "scopes": set(_LOCAL_MCP_FULL_SCOPES),
+        "approval_mode": approval_mode,
+        "client_id": "local-solo",
+    }
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    validate_production_settings(settings)
     init_pool()
     with db_transaction() as conn:
         identity_service.bootstrap_admin(conn)
-    yield
-    close_pool()
+        if settings.is_local_mode:
+            _bootstrap_local_user(conn)
+    await admin_monitoring.start_monitoring_loop()
+    try:
+        yield
+    finally:
+        await admin_monitoring.stop_monitoring_loop()
+        close_pool()
 
 
 app = FastAPI(
@@ -53,7 +176,7 @@ app = FastAPI(
 
 
 def _is_import_path(path: str) -> bool:
-    return "/import/" in path or path.endswith("/import")
+    return "/import/" in path or path.endswith("/import") or path.endswith("/merge") or path.endswith("/ingest-blueprint")
 
 
 def _extract_client_ip(request: Request) -> str:
@@ -75,6 +198,29 @@ def _classify_rate_limit(path: str) -> tuple[str, int]:
     if _is_import_path(path):
         return "import", settings.rl_import_per_min
     return "general", settings.rl_general_per_min
+
+
+def _classify_route_group(path: str, method: str) -> str:
+    if path == "/mcp" or path.startswith("/api/v1/mcp/"):
+        return "mcp_rpc"
+    if path.startswith("/api/v1/admin/"):
+        return "admin"
+    if path.startswith("/api/v1/auth/"):
+        return "auth"
+    if "/ai/" in path:
+        return "ai_chat"
+    if _is_import_path(path) or path.endswith("/export"):
+        return "import_export"
+    if path.startswith("/api/v1/repositories/"):
+        return "read_graph" if method.upper() == "GET" else "write_graph"
+    return "general"
+
+
+def _guest_fingerprint(request: Request) -> str:
+    day_salt = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    ip = _extract_client_ip(request)
+    ua = (request.headers.get("user-agent") or "")[:160]
+    return hashlib.sha256(f"{day_salt}:{ip}:{ua}".encode("utf-8")).hexdigest()[:16]
 
 
 def _apply_security_headers(response, path: str, request_id: str) -> None:
@@ -104,7 +250,19 @@ class PayloadSizeLimitMiddleware:
             return
 
         path = scope.get("path", "")
-        max_bytes = settings.max_import_body_bytes if _is_import_path(path) else settings.max_json_body_bytes
+        if settings.is_local_mode:
+            limits_cfg = local_config.get_local_config()["limits"]
+            if _is_import_path(path):
+                max_bytes = max(1, int(limits_cfg["max_import_body_mb"])) * 1024 * 1024
+            else:
+                max_bytes = max(1, int(limits_cfg["max_json_body_mb"])) * 1024 * 1024
+        else:
+            if _is_import_path(path):
+                max_bytes = settings.max_import_body_bytes
+            elif path == "/mcp":
+                max_bytes = settings.max_mcp_body_bytes
+            else:
+                max_bytes = settings.max_json_body_bytes
 
         headers = {k.lower(): v for k, v in scope.get("headers", [])}
         cl_raw = headers.get(b"content-length")
@@ -166,6 +324,7 @@ app.add_middleware(PayloadSizeLimitMiddleware)
 
 @app.middleware("http")
 async def security_and_rate_limit_middleware(request: Request, call_next):
+    t0 = time.perf_counter()
     request_id = str(uuid4())
     request.state.request_id = request_id
     path = request.url.path
@@ -198,6 +357,8 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
                 },
             )
             _apply_security_headers(response, path, request_id)
+            latency_ms = (time.perf_counter() - t0) * 1000.0
+            cache.record_request_metric(_classify_route_group(path, request.method), 429, latency_ms)
             return response
 
     response = await call_next(request)
@@ -205,6 +366,12 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
     if rl_limit is not None and rl_remaining is not None:
         response.headers["X-RateLimit-Limit"] = str(rl_limit)
         response.headers["X-RateLimit-Remaining"] = str(rl_remaining)
+
+    if request.method != "OPTIONS" and path != "/api/v1/health":
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        cache.record_request_metric(_classify_route_group(path, request.method), response.status_code, latency_ms)
+        if not request.headers.get("authorization"):
+            cache.record_presence(_guest_fingerprint(request), is_authenticated=False)
     return response
 
 
@@ -259,16 +426,30 @@ async def _optional_json_body(request: Request) -> dict:
 
 def _optional_actor(token: str | None = Depends(oauth2_scheme)) -> dict | None:
     if not token:
+        if settings.is_local_mode:
+            actor = _get_local_user()
+            cache.record_presence(actor["id"], is_authenticated=True)
+            return actor
         return None
     with db_transaction() as conn:
-        return identity_service.resolve_actor(conn, token)
+        actor = identity_service.resolve_actor(conn, token)
+    if actor and actor.get("id"):
+        cache.record_presence(actor["id"], is_authenticated=True)
+    return actor
 
 
 def _required_actor(token: str | None = Depends(oauth2_scheme)) -> dict:
     if not token:
+        if settings.is_local_mode:
+            actor = _get_local_user()
+            cache.record_presence(actor["id"], is_authenticated=True)
+            return actor
         raise AppError(401, "unauthorized", "Vui lòng đăng nhập để thực hiện thao tác này.")
     with db_transaction() as conn:
-        return identity_service.resolve_actor(conn, token)
+        actor = identity_service.resolve_actor(conn, token)
+    if actor and actor.get("id"):
+        cache.record_presence(actor["id"], is_authenticated=True)
+    return actor
 
 
 # --- Health ---
@@ -278,6 +459,7 @@ def health():
     redis_ok = cache.ping()
     payload = {
         "status": "ok" if db_ok else "degraded",
+        "mode": settings.mode,
         "postgres": db_ok,
         "redis": redis_ok,
         "google_oauth_enabled": settings.google_oauth_enabled,
@@ -286,6 +468,38 @@ def health():
     if not settings.is_production:
         payload["dev_otp"] = settings.dev_otp
     return payload
+
+
+# --- Local Solo Mode Configuration ---
+def _require_local_mode() -> None:
+    if not settings.is_local_mode:
+        raise AppError(404, "not_found", "Không tìm thấy tài nguyên.")
+
+
+def _local_config_response(request: Request) -> dict:
+    return {
+        **local_config.get_public_local_config(),
+        "config_path": str(local_config.get_local_config_path()),
+        "mcp_endpoint": f"{str(request.base_url).rstrip('/')}/mcp",
+    }
+
+
+@app.get("/api/v1/local/config", dependencies=[Depends(_require_local_mode)])
+def get_local_mode_config(request: Request, _actor: dict = Depends(_required_actor)):
+    return _local_config_response(request)
+
+
+@app.patch("/api/v1/local/config", dependencies=[Depends(_require_local_mode)])
+async def patch_local_mode_config(request: Request, _actor: dict = Depends(_required_actor)):
+    data = await _json_body(request)
+    local_config.update_local_config(data)
+    return _local_config_response(request)
+
+
+@app.post("/api/v1/local/llm/test", dependencies=[Depends(_require_local_mode)])
+async def test_local_llm(request: Request, _actor: dict = Depends(_required_actor)):
+    data = await _optional_json_body(request)
+    return ai_service.test_llm_connection(data)
 
 
 # --- Auth (JWT + OAuth2 + OTP) ---
@@ -413,9 +627,32 @@ async def clone_repo(repo_id: str, request: Request, actor: dict = Depends(_requ
 
 
 @app.get("/api/v1/repositories/{repo_id}/snapshot")
-def repo_snapshot(repo_id: str, actor: dict | None = Depends(_optional_actor)):
+def repo_snapshot(repo_id: str, request: Request, actor: dict | None = Depends(_optional_actor)):
     with db_transaction() as conn:
-        return graph_service.get_snapshot(conn, actor, repo_id)
+        snapshot = graph_service.get_snapshot(conn, actor, repo_id)
+        repo_meta = snapshot.get("repository") or {}
+        if repo_meta.get("visibility") == "public" and not repo_meta.get("editable"):
+            viewer_key = actor["id"] if actor and actor.get("id") else _guest_fingerprint(request)
+            if cache.record_repo_view(repo_meta["id"], viewer_key):
+                repo_service.increment_repo_view(conn, repo_meta["id"])
+        return snapshot
+
+
+@app.post("/api/v1/repositories/{repo_id}/annotate-mentions")
+async def annotate_mentions(
+    repo_id: str,
+    request: Request,
+    actor: dict | None = Depends(_optional_actor),
+):
+    data = await _json_body(request)
+    with db_transaction() as conn:
+        return graph_service.annotate_text_mentions(
+            conn,
+            actor,
+            repo_id,
+            data.get("text", ""),
+            exclude_node_id=data.get("exclude_node_id"),
+        )
 
 
 @app.put("/api/v1/repositories/{repo_id}")
@@ -443,11 +680,141 @@ async def create_node(repo_id: str, request: Request, actor: dict = Depends(_req
 def search_nodes(
     repo_id: str,
     q: str = "",
+    category: str | None = None,
     limit: int = Query(50, ge=1, le=200),
     actor: dict | None = Depends(_optional_actor),
 ):
     with db_transaction() as conn:
-        return graph_service.search_nodes(conn, actor, repo_id, q, limit=limit)
+        return graph_service.search_nodes(conn, actor, repo_id, q, limit=limit, category=category)
+
+
+@app.get("/api/v1/repositories/{repo_id}/path")
+def shortest_path(
+    repo_id: str,
+    source: str = Query(..., min_length=1),
+    target: str = Query(..., min_length=1),
+    max_hops: int = Query(5, ge=1, le=5),
+    direction: str = Query("both"),
+    actor: dict | None = Depends(_optional_actor),
+):
+    with db_transaction() as conn:
+        return graph_service.find_shortest_path(
+            conn, actor, repo_id, source, target, max_hops=max_hops, direction=direction
+        )
+
+
+@app.get("/api/v1/repositories/{repo_id}/digest")
+def repo_project_digest(
+    repo_id: str,
+    since_version: int | None = Query(None, ge=0),
+    token_budget: int = Query(900, ge=200, le=4000),
+    actor: dict | None = Depends(_optional_actor),
+):
+    with db_transaction() as conn:
+        return graph_service.get_project_digest(
+            conn,
+            actor,
+            repo_id,
+            since_version=since_version,
+            token_budget=token_budget,
+        )
+
+
+@app.post("/api/v1/repositories/ingest-blueprint")
+async def ingest_blueprint_http(
+    request: Request,
+    actor: dict = Depends(_required_actor),
+):
+    data = await _json_body(request)
+    raw_rid = data.get("repository_id")
+    repo_id = raw_rid.strip() if isinstance(raw_rid, str) and raw_rid.strip().lower() not in {"", "auto"} else None
+    req_id = getattr(request.state, "request_id", "")
+    with db_transaction() as conn:
+        return graph_service.ingest_project_blueprint(
+            conn,
+            actor,
+            repo_id,
+            data,
+            request_id=req_id,
+        )
+
+
+@app.post("/api/v1/repositories/{repo_id}/impact")
+async def repo_change_impact(
+    repo_id: str,
+    request: Request,
+    actor: dict | None = Depends(_optional_actor),
+):
+    data = await _json_body(request)
+    targets = data.get("targets")
+    files = data.get("files")
+    symbols = data.get("symbols")
+    if targets is not None and not isinstance(targets, list):
+        raise AppError(400, "validation_error", "Tham số targets phải là danh sách chuỗi.")
+    if files is not None and not isinstance(files, list):
+        raise AppError(400, "validation_error", "Tham số files phải là danh sách chuỗi.")
+    if symbols is not None and not isinstance(symbols, list):
+        raise AppError(400, "validation_error", "Tham số symbols phải là danh sách chuỗi.")
+    raw_depth = data.get("depth", 2)
+    if type(raw_depth) is not int or raw_depth < 1 or raw_depth > 2:
+        raise AppError(400, "validation_error", "Tham số depth phải là 1 hoặc 2.")
+    direction = data.get("direction", "both")
+    with db_transaction() as conn:
+        return graph_service.analyze_change_impact(
+            conn,
+            actor,
+            repo_id,
+            targets=targets,
+            files=files,
+            symbols=symbols,
+            depth=raw_depth,
+            direction=direction,
+        )
+
+
+@app.post("/api/v1/repositories/{repo_id}/drift")
+async def repo_check_drift(
+    repo_id: str,
+    request: Request,
+    actor: dict | None = Depends(_optional_actor),
+):
+    data = await _json_body(request)
+    commit_sha = data.get("commit_sha") or ""
+    if not isinstance(commit_sha, str):
+        raise AppError(400, "validation_error", "Tham số commit_sha phải là chuỗi.")
+    file_hashes = data.get("file_hashes")
+    if file_hashes is not None and not isinstance(file_hashes, dict):
+        raise AppError(400, "validation_error", "Tham số file_hashes phải là đối tượng JSON {path: hash}.")
+    with db_transaction() as conn:
+        return graph_service.check_repository_drift(
+            conn,
+            actor,
+            repo_id,
+            commit_sha=commit_sha,
+            file_hashes=file_hashes,
+        )
+
+
+@app.get("/api/v1/repositories/{repo_id}/revisions")
+def list_repo_revisions(
+    repo_id: str,
+    limit: int = Query(30, ge=1, le=100),
+    actor: dict = Depends(_required_actor),
+):
+    with db_transaction() as conn:
+        return graph_service.list_revisions(conn, actor, repo_id, limit=limit)
+
+
+@app.post("/api/v1/repositories/{repo_id}/revisions/{revision_id}/revert")
+def revert_repo_revision(
+    repo_id: str,
+    revision_id: str,
+    request: Request,
+    actor: dict = Depends(_required_actor),
+):
+    req_id = getattr(request.state, "request_id", "")
+    with db_transaction() as conn:
+        return graph_service.revert_revision(conn, actor, repo_id, revision_id, request_id=req_id)
 
 
 @app.post("/api/v1/repositories/{repo_id}/nodes/delete-by-category")
@@ -475,10 +842,11 @@ def get_node_neighbors(
     repo_id: str,
     node_id: str,
     depth: int = Query(1, ge=1, le=2),
+    direction: str = Query("both"),
     actor: dict | None = Depends(_optional_actor),
 ):
     with db_transaction() as conn:
-        return graph_service.get_neighbors(conn, actor, repo_id, node_id, depth=depth)
+        return graph_service.get_neighbors(conn, actor, repo_id, node_id, depth=depth, direction=direction)
 
 
 @app.put("/api/v1/repositories/{repo_id}/nodes/{node_id}")
@@ -486,6 +854,13 @@ async def update_node(repo_id: str, node_id: str, request: Request, actor: dict 
     data = await _json_body(request)
     with db_transaction() as conn:
         return graph_service.update_node(conn, actor, repo_id, node_id, data)
+
+
+@app.patch("/api/v1/repositories/{repo_id}/nodes/{node_id}/sections")
+async def patch_node_sections(repo_id: str, node_id: str, request: Request, actor: dict = Depends(_required_actor)):
+    data = await _json_body(request)
+    with db_transaction() as conn:
+        return graph_service.patch_node_section(conn, actor, repo_id, node_id, data)
 
 
 @app.delete("/api/v1/repositories/{repo_id}/nodes/{node_id}")
@@ -506,6 +881,27 @@ async def unlink(repo_id: str, request: Request, actor: dict = Depends(_required
     data = await _json_body(request)
     with db_transaction() as conn:
         return graph_service.unlink_edges(conn, actor, repo_id, data)
+
+
+# --- Edges CRUD ---
+@app.post("/api/v1/repositories/{repo_id}/edges", status_code=201)
+async def create_edge(repo_id: str, request: Request, actor: dict = Depends(_required_actor)):
+    data = await _json_body(request)
+    with db_transaction() as conn:
+        return graph_service.create_edge(conn, actor, repo_id, data)
+
+
+@app.patch("/api/v1/repositories/{repo_id}/edges/{edge_id}")
+async def update_edge(repo_id: str, edge_id: str, request: Request, actor: dict = Depends(_required_actor)):
+    data = await _json_body(request)
+    with db_transaction() as conn:
+        return graph_service.update_edge(conn, actor, repo_id, edge_id, data)
+
+
+@app.delete("/api/v1/repositories/{repo_id}/edges/{edge_id}")
+def delete_edge(repo_id: str, edge_id: str, actor: dict = Depends(_required_actor)):
+    with db_transaction() as conn:
+        return graph_service.delete_edge(conn, actor, repo_id, edge_id)
 
 
 # --- Categories CRUD ---
@@ -596,10 +992,48 @@ async def update_preferences(repo_id: str, request: Request, actor: dict = Depen
 
 
 # --- Import / Export ---
+@app.get("/api/v1/import/template")
+def download_import_template(format: str = Query("csv")):
+    content_bytes, media_type, filename = io_service.generate_import_template(format)
+    return Response(
+        content=content_bytes,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @app.get("/api/v1/repositories/{repo_id}/export")
 def export_repo(repo_id: str, actor: dict | None = Depends(_optional_actor)):
     with db_transaction() as conn:
         return io_service.export_repository_json(conn, actor, repo_id)
+
+
+@app.post("/api/v1/repositories/{repo_id}/merge")
+async def merge_repo_batch(
+    repo_id: str,
+    request: Request,
+    dry_run: bool = False,
+    conflict_strategy: str = "merge_append",
+    auto_link: bool = False,
+    actor: dict = Depends(_required_actor),
+):
+    data = await _json_body(request)
+    is_dry_run = dry_run or bool(data.get("dry_run", False))
+    strategy = data.get("conflict_strategy") if isinstance(data.get("conflict_strategy"), str) else conflict_strategy
+    is_auto_link = auto_link or bool(data.get("auto_link", False))
+    payload = data["payload"] if isinstance(data.get("payload"), dict) and "schema_version" not in data else data
+    req_id = getattr(request.state, "request_id", "")
+    with db_transaction() as conn:
+        return io_service.merge_graph_batch(
+            conn,
+            actor,
+            repo_id,
+            payload,
+            conflict_strategy=strategy,
+            auto_link=is_auto_link,
+            dry_run=is_dry_run,
+            request_id=req_id,
+        )
 
 
 @app.post("/api/v1/repositories/{repo_id}/import")
@@ -607,14 +1041,31 @@ async def import_repo_json(
     repo_id: str,
     request: Request,
     dry_run: bool = False,
+    conflict_strategy: str | None = None,
+    auto_link: bool = False,
     actor: dict = Depends(_required_actor),
 ):
     data = await _json_body(request)
     is_dry_run = dry_run or bool(data.get("dry_run", False))
+    strategy = (
+        conflict_strategy
+        if conflict_strategy is not None
+        else (data.get("conflict_strategy") if isinstance(data.get("conflict_strategy"), str) else "fail")
+    )
+    is_auto_link = auto_link or bool(data.get("auto_link", False))
     payload = data["payload"] if isinstance(data.get("payload"), dict) and "schema_version" not in data else data
     req_id = getattr(request.state, "request_id", "")
     with db_transaction() as conn:
-        return io_service.import_repository_json(conn, actor, repo_id, payload, dry_run=is_dry_run, request_id=req_id)
+        return io_service.import_repository_json(
+            conn,
+            actor,
+            repo_id,
+            payload,
+            conflict_strategy=strategy,
+            auto_link=is_auto_link,
+            dry_run=is_dry_run,
+            request_id=req_id,
+        )
 
 
 @app.post("/api/v1/repositories/{repo_id}/import/csv")
@@ -622,6 +1073,8 @@ async def import_repo_csv(
     repo_id: str,
     request: Request,
     dry_run: bool = False,
+    conflict_strategy: str | None = None,
+    auto_link: bool = False,
     actor: dict = Depends(_required_actor),
 ):
     content_type = (request.headers.get("content-type") or "").lower()
@@ -629,6 +1082,12 @@ async def import_repo_csv(
         data = await _json_body(request)
         csv_text = data.get("csv") if "csv" in data else data.get("csv_text", data.get("content"))
         is_dry_run = dry_run or bool(data.get("dry_run", False))
+        strategy = (
+            conflict_strategy
+            if conflict_strategy is not None
+            else (data.get("conflict_strategy") if isinstance(data.get("conflict_strategy"), str) else "fail")
+        )
+        is_auto_link = auto_link or bool(data.get("auto_link", False))
     else:
         raw = await request.body()
         try:
@@ -636,9 +1095,59 @@ async def import_repo_csv(
         except UnicodeDecodeError:
             raise AppError(400, "validation_error", "Nội dung CSV phải được mã hóa UTF-8.") from None
         is_dry_run = dry_run
+        strategy = conflict_strategy if conflict_strategy is not None else "fail"
+        is_auto_link = auto_link
     req_id = getattr(request.state, "request_id", "")
     with db_transaction() as conn:
-        return io_service.import_repository_csv(conn, actor, repo_id, csv_text, dry_run=is_dry_run, request_id=req_id)
+        return io_service.import_repository_csv(
+            conn,
+            actor,
+            repo_id,
+            csv_text,
+            conflict_strategy=strategy,
+            auto_link=is_auto_link,
+            dry_run=is_dry_run,
+            request_id=req_id,
+        )
+
+
+@app.post("/api/v1/repositories/{repo_id}/import/xlsx")
+async def import_repo_xlsx(
+    repo_id: str,
+    request: Request,
+    dry_run: bool = False,
+    conflict_strategy: str = "merge_append",
+    auto_link: bool = False,
+    actor: dict = Depends(_required_actor),
+):
+    content_type = (request.headers.get("content-type") or "").lower()
+    file_bytes = b""
+    if content_type.startswith("multipart/form-data"):
+        form = await request.form()
+        upload = form.get("file")
+        if upload is None:
+            for value in form.values():
+                if hasattr(value, "read"):
+                    upload = value
+                    break
+        if upload is None or not hasattr(upload, "read"):
+            raise AppError(400, "validation_error", "Thiếu file Excel (.xlsx) trong yêu cầu multipart/form-data.")
+        file_bytes = await upload.read()
+    else:
+        file_bytes = await request.body()
+
+    req_id = getattr(request.state, "request_id", "")
+    with db_transaction() as conn:
+        return io_service.import_repository_xlsx(
+            conn,
+            actor,
+            repo_id,
+            file_bytes,
+            conflict_strategy=conflict_strategy,
+            auto_link=auto_link,
+            dry_run=dry_run,
+            request_id=req_id,
+        )
 
 
 # --- AI Assistant & Change Proposals ---
@@ -731,6 +1240,14 @@ async def create_mcp_authorization(request: Request, actor: dict = Depends(_requ
         return mcp_access_service.create_authorization(conn, actor, data, request_id=req_id)
 
 
+@app.patch("/api/v1/mcp/authorizations/{auth_id}")
+async def update_mcp_authorization(auth_id: str, request: Request, actor: dict = Depends(_required_actor)):
+    data = await _json_body(request)
+    req_id = getattr(request.state, "request_id", "")
+    with db_transaction() as conn:
+        return mcp_access_service.update_authorization(conn, actor, auth_id, data, request_id=req_id)
+
+
 @app.delete("/api/v1/mcp/authorizations/{auth_id}")
 def revoke_mcp_authorization(auth_id: str, request: Request, actor: dict = Depends(_required_actor)):
     req_id = getattr(request.state, "request_id", "")
@@ -738,13 +1255,83 @@ def revoke_mcp_authorization(auth_id: str, request: Request, actor: dict = Depen
         return mcp_access_service.revoke_authorization(conn, actor, auth_id, request_id=req_id)
 
 
+def _parse_optional_bool_flag(raw: str | None, *, field_name: str) -> bool | None:
+    if raw is None or not raw.strip():
+        return None
+    low = raw.strip().lower()
+    if low in {"1", "true", "yes", "on"}:
+        return True
+    if low in {"0", "false", "no", "off"}:
+        return False
+    raise AppError(400, "validation_error", f"Tham số {field_name} phải là true hoặc false.")
+
+
+def _resolve_mcp_wire_options(request: Request, local_mcp_cfg: dict | None) -> tuple[str, bool]:
+    raw_profile = request.query_params.get("profile")
+    if raw_profile is None or not raw_profile.strip():
+        raw_profile = request.headers.get("x-knn-mcp-profile")
+    if raw_profile is not None and raw_profile.strip():
+        cleaned = raw_profile.strip().lower()
+        if cleaned not in mcp_server.VALID_MCP_PROFILES:
+            raise AppError(400, "validation_error", "Tham số profile phải là 'compact' hoặc 'full'.")
+        profile = cleaned
+    elif local_mcp_cfg is not None:
+        profile = mcp_server.normalize_mcp_profile(local_mcp_cfg.get("default_profile"), default="compact")
+    else:
+        profile = mcp_server.normalize_mcp_profile(settings.mcp_default_profile, default="compact")
+
+    raw_struct = request.query_params.get("structured")
+    if raw_struct is None or not raw_struct.strip():
+        raw_struct = request.query_params.get("include_structured")
+    if raw_struct is None or not raw_struct.strip():
+        raw_struct = request.headers.get("x-knn-mcp-structured")
+    explicit_struct = _parse_optional_bool_flag(raw_struct, field_name="structured")
+
+    if explicit_struct is not None:
+        include_structured = explicit_struct
+    elif profile == "full":
+        include_structured = True
+    elif local_mcp_cfg is not None:
+        include_structured = bool(local_mcp_cfg.get("include_structured_content", False))
+    else:
+        include_structured = False
+
+    return profile, include_structured
+
+
 @app.post("/mcp")
 async def mcp_jsonrpc(request: Request):
     auth_header = request.headers.get("authorization") or ""
     rpc_body = await _json_body(request)
     req_id = getattr(request.state, "request_id", "")
+    local_mcp_cfg: dict | None = local_config.get_local_config()["mcp"] if settings.is_local_mode else None
+    resolved_profile, include_structured = _resolve_mcp_wire_options(request, local_mcp_cfg)
+
     with db_transaction() as conn:
-        mcp_ctx = mcp_access_service.resolve_mcp_context(conn, auth_header)
+        mcp_ctx: dict | None = None
+        if local_mcp_cfg is not None:
+            raw_token = auth_header.strip()
+            if raw_token.lower().startswith("bearer "):
+                raw_token = raw_token[7:].strip()
+            auth_mode = local_mcp_cfg["auth_mode"]
+            configured_token = str(local_mcp_cfg.get("token") or "")
+            approval_mode = local_mcp_cfg["default_approval_mode"]
+            if auth_mode == "none" and not raw_token:
+                mcp_ctx = _build_local_mcp_context(conn, approval_mode)
+            elif auth_mode == "token" and configured_token and raw_token and hmac.compare_digest(
+                raw_token, configured_token
+            ):
+                mcp_ctx = _build_local_mcp_context(conn, approval_mode)
+
+        if mcp_ctx is None:
+            mcp_ctx = mcp_access_service.resolve_mcp_context(conn, auth_header)
+
+        mcp_ctx["profile"] = resolved_profile
+        mcp_ctx["include_structured_content"] = include_structured
+
+        if "id" not in rpc_body and rpc_body.get("jsonrpc") == "2.0" and isinstance(rpc_body.get("method"), str):
+            # Streamable HTTP accepts notifications without emitting a JSON-RPC response.
+            return Response(status_code=202)
         return mcp_server.handle_mcp_rpc(conn, mcp_ctx, rpc_body, request_id=req_id)
 
 
@@ -804,6 +1391,31 @@ def admin_list_audit_logs(limit: int = Query(100, ge=1, le=500), actor: dict = D
 def admin_list_import_jobs(limit: int = Query(100, ge=1, le=500), actor: dict = Depends(_required_actor)):
     with db_transaction() as conn:
         return admin_service.list_import_jobs(conn, actor, limit=limit)
+
+
+@app.get("/api/v1/admin/live-overview")
+def admin_live_overview(actor: dict = Depends(_required_actor)):
+    with db_transaction() as conn:
+        return admin_service.get_live_overview(conn, actor)
+
+
+@app.get("/api/v1/admin/analytics")
+def admin_analytics(range: str = Query("7d"), actor: dict = Depends(_required_actor)):
+    with db_transaction() as conn:
+        return admin_service.get_analytics(conn, actor, range_key=range)
+
+
+@app.get("/api/v1/admin/infrastructure")
+def admin_infrastructure(hours: int = Query(24, ge=1, le=168), actor: dict = Depends(_required_actor)):
+    with db_transaction() as conn:
+        return admin_service.get_infrastructure_history(conn, actor, hours=hours)
+
+
+@app.get("/api/v1/admin/metrics/prometheus")
+def admin_prometheus_metrics(actor: dict = Depends(_required_actor)):
+    with db_transaction() as conn:
+        text = admin_service.get_prometheus_metrics(conn, actor)
+    return PlainTextResponse(content=text, media_type="text/plain; version=0.0.4; charset=utf-8")
 
 
 # --- Headless API Root ---

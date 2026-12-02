@@ -963,10 +963,36 @@ class FullBackendTest(unittest.TestCase):
             )
             self.assertEqual(init_res["result"]["serverInfo"]["name"], "knn-mcp")
 
-            # 2. tools/list
-            list_res = self.call(
+            # 2a. Default /mcp profile is compact (6 tools, no requiredScope, omits structuredContent)
+            compact_list = self.call(
                 "POST",
                 "/mcp",
+                {"jsonrpc": "2.0", "id": 20, "method": "tools/list", "params": {}},
+                token=mcp_token,
+                status=(200,),
+            )
+            compact_tools = compact_list["result"]["tools"]
+            self.assertEqual(len(compact_tools), 6)
+            self.assertTrue(all("requiredScope" not in t for t in compact_tools))
+            compact_search = self.call(
+                "POST",
+                "/mcp",
+                {
+                    "jsonrpc": "2.0",
+                    "id": 21,
+                    "method": "tools/call",
+                    "params": {"name": "search_nodes", "arguments": {"query": "Vector"}},
+                },
+                token=mcp_token,
+                status=(200,),
+            )
+            self.assertNotIn("structuredContent", compact_search["result"])
+            self.assertTrue(compact_search["result"]["content"][0]["text"])
+
+            # 2b. tools/list with ?profile=full exposes all 24 tools including legacy aliases
+            list_res = self.call(
+                "POST",
+                "/mcp?profile=full",
                 {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
                 token=mcp_token,
                 status=(200,),
@@ -974,10 +1000,10 @@ class FullBackendTest(unittest.TestCase):
             tool_names = {t["name"] for t in list_res["result"]["tools"]}
             self.assertTrue({"get_repository", "search_nodes", "get_graph_context", "propose_node"} <= tool_names)
 
-            # 3. tools/call get_repository
+            # 3. tools/call get_repository (?profile=full includes structuredContent)
             repo_res = self.call(
                 "POST",
-                "/mcp",
+                "/mcp?profile=full",
                 {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "get_repository", "arguments": {}}},
                 token=mcp_token,
                 status=(200,),
@@ -987,7 +1013,7 @@ class FullBackendTest(unittest.TestCase):
             # 4. tools/call search_nodes
             search_res = self.call(
                 "POST",
-                "/mcp",
+                "/mcp?profile=full",
                 {
                     "jsonrpc": "2.0",
                     "id": 4,
@@ -1002,7 +1028,7 @@ class FullBackendTest(unittest.TestCase):
             # 5. tools/call get_graph_context
             ctx_res = self.call(
                 "POST",
-                "/mcp",
+                "/mcp?profile=full",
                 {
                     "jsonrpc": "2.0",
                     "id": 5,
@@ -1018,7 +1044,7 @@ class FullBackendTest(unittest.TestCase):
             # 6. tools/call propose_node -> draft proposal -> owner approves
             prop_res = self.call(
                 "POST",
-                "/mcp",
+                "/mcp?profile=full",
                 {
                     "jsonrpc": "2.0",
                     "id": 6,
@@ -1111,6 +1137,7 @@ class FullBackendTest(unittest.TestCase):
             ],
             input=script,
             text=True,
+            encoding="utf-8",
             capture_output=True,
             timeout=30,
             check=False,
@@ -1205,7 +1232,7 @@ def _run_ai_service_unit_suite() -> None:
     ro_tools = [t["function"]["name"] for t in ai_service._build_agent_tools_schema(editable=False)]
     rw_tools = [t["function"]["name"] for t in ai_service._build_agent_tools_schema(editable=True)]
     tc.assertEqual(ro_tools, ["get_center_and_neighbors"])
-    tc.assertEqual(rw_tools, ["get_center_and_neighbors", "create_node"])
+    tc.assertEqual(rw_tools, ["get_center_and_neighbors", "create_node", "patch_node_section"])
 
     read_only_repo = {**repo_row, "editable": False}
     with tc.assertRaises(AppError) as ro_ctx:

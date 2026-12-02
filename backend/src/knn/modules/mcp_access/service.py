@@ -47,9 +47,21 @@ except ImportError:  # pragma: no cover - fallback when audit module is not yet 
 
 
 VALID_SCOPES = frozenset(
-    {"repository:read", "node:read", "graph:read", "proposal:create", "graph:write"}
+    {"repository:read", "node:read", "graph:read", "proposal:create", "graph:write", "repository:write"}
 )
-WRITE_SCOPES = frozenset({"proposal:create", "graph:write"})
+WRITE_SCOPES = frozenset({"proposal:create", "graph:write", "repository:write"})
+VALID_APPROVAL_MODES = frozenset({"review", "auto"})
+
+
+def _validate_approval_mode(raw: object, *, default: str = "review") -> str:
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return default
+    if not isinstance(raw, str):
+        raise AppError(400, "validation_error", "approval_mode phải là 'review' hoặc 'auto'.")
+    mode = raw.strip().lower()
+    if mode not in VALID_APPROVAL_MODES:
+        raise AppError(400, "validation_error", "approval_mode phải là 'review' hoặc 'auto'.")
+    return mode
 
 
 def _validate_scopes(raw: object) -> list[str]:
@@ -81,6 +93,7 @@ def _validate_expires_days(raw: object) -> int:
 def _auth_dto(row: dict) -> dict:
     item = dict(row)
     item["scopes"] = list(item.get("scopes") or [])
+    item["approval_mode"] = item.get("approval_mode") or "review"
     now = datetime.now(timezone.utc)
     item["active"] = item.get("revoked_at") is None and item["expires_at"] > now
     return item
@@ -89,27 +102,44 @@ def _auth_dto(row: dict) -> dict:
 def create_authorization(conn, actor: dict, data: dict, *, request_id: str = "") -> dict:
     if not isinstance(data, dict):
         raise AppError(400, "validation_error", "Dữ liệu ủy quyền MCP không hợp lệ.")
-    rid = parse_uuid(data.get("repository_id"), "Repository ID")
+    raw_rid = data.get("repository_id")
+    is_account_level = raw_rid is None or (
+        isinstance(raw_rid, str) and raw_rid.strip().lower() in {"", "auto"}
+    )
     client_id = validate_text(data.get("client_id"), field_name="Client ID", required=True, max_len=120)
     scopes = _validate_scopes(data.get("scopes"))
     expires_days = _validate_expires_days(data.get("expires_days"))
+    approval_mode = _validate_approval_mode(data.get("approval_mode"), default="review")
 
-    if any(scope in WRITE_SCOPES for scope in scopes):
-        repo = get_repo_for_write(conn, rid, actor)
+    if is_account_level:
+        if approval_mode == "auto" and "graph:write" not in scopes:
+            scopes.append("graph:write")
+        if "repository:write" not in scopes:
+            scopes.append("repository:write")
+        repo_id_val: str | None = None
     else:
-        repo = get_repo_for_read(conn, rid, actor)
+        rid = parse_uuid(raw_rid, "Repository ID")
+        if approval_mode == "auto":
+            if "graph:write" not in scopes:
+                scopes.append("graph:write")
+            repo = get_repo_for_write(conn, rid, actor)
+        elif any(scope in WRITE_SCOPES for scope in scopes):
+            repo = get_repo_for_write(conn, rid, actor)
+        else:
+            repo = get_repo_for_read(conn, rid, actor)
+        repo_id_val = repo["id"]
 
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(days=expires_days)
 
     row = conn.execute(
         """
-        INSERT INTO mcp_authorizations (user_id, repository_id, client_id, scopes, expires_at)
-        VALUES (%s, %s, %s, %s, %s)
-        RETURNING id::text, user_id::text, repository_id::text, client_id, scopes,
+        INSERT INTO mcp_authorizations (user_id, repository_id, client_id, scopes, approval_mode, expires_at)
+        VALUES (%s, %s, %s, %s, %s, %s)
+        RETURNING id::text, user_id::text, repository_id::text, client_id, scopes, approval_mode,
                   created_at, expires_at, revoked_at
         """,
-        (actor["id"], repo["id"], client_id, scopes, expires_at),
+        (actor["id"], repo_id_val, client_id, scopes, approval_mode, expires_at),
     ).fetchone()
     authorization = _auth_dto(row)
 
@@ -117,7 +147,7 @@ def create_authorization(conn, actor: dict, data: dict, *, request_id: str = "")
         "typ": "mcp",
         "aid": authorization["id"],
         "sub": actor["id"],
-        "rid": repo["id"],
+        "rid": repo_id_val,
         "scopes": scopes,
         "iat": int(now.timestamp()),
         "exp": int(expires_at.timestamp()),
@@ -134,9 +164,10 @@ def create_authorization(conn, actor: dict, data: dict, *, request_id: str = "")
         result="success",
         request_id=request_id,
         metadata={
-            "repository_id": repo["id"],
+            "repository_id": repo_id_val,
             "client_id": client_id,
             "scopes": scopes,
+            "approval_mode": approval_mode,
             "expires_days": expires_days,
         },
     )
@@ -151,10 +182,10 @@ def list_authorizations(conn, actor: dict) -> list[dict]:
     rows = conn.execute(
         """
         SELECT a.id::text, a.user_id::text, a.repository_id::text, a.client_id, a.scopes,
-               a.created_at, a.expires_at, a.revoked_at,
-               r.name AS repository_name
+               a.approval_mode, a.created_at, a.expires_at, a.revoked_at,
+               COALESCE(r.name, 'Tự động (Cho phép Agent tạo/chọn kho)') AS repository_name
         FROM mcp_authorizations a
-        JOIN repositories r ON r.id = a.repository_id
+        LEFT JOIN repositories r ON r.id = a.repository_id
         WHERE a.user_id = %s
         ORDER BY a.created_at DESC, a.id DESC
         """,
@@ -163,11 +194,94 @@ def list_authorizations(conn, actor: dict) -> list[dict]:
     return [_auth_dto(r) for r in rows]
 
 
+def bind_authorization_repository(conn, authorization_id: str | None, repo_id: str) -> None:
+    """Bind an account-level (NULL repository_id) authorization to a newly created repository."""
+    if not authorization_id or not repo_id:
+        return
+    aid = parse_uuid(authorization_id, "Authorization ID")
+    rid = parse_uuid(repo_id, "Repository ID")
+    conn.execute(
+        """
+        UPDATE mcp_authorizations
+        SET repository_id = %s
+        WHERE id = %s AND repository_id IS NULL
+        """,
+        (rid, aid),
+    )
+
+
+def update_authorization(conn, actor: dict, auth_id: str, data: dict, *, request_id: str = "") -> dict:
+    """Hot-toggle approval_mode ('review' <-> 'auto') on an active authorization without changing its JWT."""
+    aid = parse_uuid(auth_id, "Authorization ID")
+    if not isinstance(data, dict) or "approval_mode" not in data:
+        raise AppError(400, "validation_error", "Cần cung cấp approval_mode ('review' hoặc 'auto').")
+    next_mode = _validate_approval_mode(data.get("approval_mode"))
+
+    row = conn.execute(
+        """
+        SELECT id::text, user_id::text, repository_id::text, client_id, scopes, approval_mode,
+               created_at, expires_at, revoked_at
+        FROM mcp_authorizations
+        WHERE id = %s AND user_id = %s
+        FOR UPDATE
+        """,
+        (aid, actor["id"]),
+    ).fetchone()
+    if row is None:
+        raise AppError(404, "not_found", "Không tìm thấy ủy quyền MCP.")
+    if row["revoked_at"] is not None or row["expires_at"] <= datetime.now(timezone.utc):
+        raise AppError(409, "conflict", "Không thể cập nhật ủy quyền MCP đã hết hạn hoặc bị thu hồi.")
+
+    scopes = list(row["scopes"] or [])
+    if next_mode == "auto":
+        if row["repository_id"] is not None:
+            get_repo_for_write(conn, row["repository_id"], actor)
+        if "graph:write" not in scopes:
+            scopes.append("graph:write")
+        if row["repository_id"] is None and "repository:write" not in scopes:
+            scopes.append("repository:write")
+    else:
+        scopes = [s for s in scopes if s != "graph:write"]
+        if not scopes:
+            scopes = ["proposal:create"]
+
+    updated = conn.execute(
+        """
+        UPDATE mcp_authorizations
+        SET approval_mode = %s, scopes = %s
+        WHERE id = %s
+        RETURNING id::text, user_id::text, repository_id::text, client_id, scopes, approval_mode,
+                  created_at, expires_at, revoked_at
+        """,
+        (next_mode, scopes, aid),
+    ).fetchone()
+    authorization = _auth_dto(updated)
+
+    write_audit(
+        conn,
+        actor_id=actor["id"],
+        action="mcp.update_authorization",
+        resource_type="mcp_authorization",
+        resource_id=aid,
+        source="mcp",
+        result="success",
+        request_id=request_id,
+        metadata={
+            "repository_id": authorization["repository_id"],
+            "client_id": authorization["client_id"],
+            "previous_approval_mode": row["approval_mode"],
+            "approval_mode": next_mode,
+            "scopes": scopes,
+        },
+    )
+    return authorization
+
+
 def revoke_authorization(conn, actor: dict, auth_id: str, *, request_id: str = "") -> dict:
     aid = parse_uuid(auth_id, "Authorization ID")
     row = conn.execute(
         """
-        SELECT id::text, user_id::text, repository_id::text, client_id, scopes,
+        SELECT id::text, user_id::text, repository_id::text, client_id, scopes, approval_mode,
                created_at, expires_at, revoked_at
         FROM mcp_authorizations
         WHERE id = %s AND user_id = %s
@@ -183,7 +297,7 @@ def revoke_authorization(conn, actor: dict, auth_id: str, *, request_id: str = "
         UPDATE mcp_authorizations
         SET revoked_at = coalesce(revoked_at, now())
         WHERE id = %s
-        RETURNING id::text, user_id::text, repository_id::text, client_id, scopes,
+        RETURNING id::text, user_id::text, repository_id::text, client_id, scopes, approval_mode,
                   created_at, expires_at, revoked_at
         """,
         (aid,),
@@ -222,7 +336,6 @@ def resolve_mcp_context(conn, bearer_token: str) -> dict:
         payload.get("typ") != "mcp"
         or not payload.get("aid")
         or not payload.get("sub")
-        or not payload.get("rid")
     ):
         raise AppError(401, "unauthorized", "MCP token không hợp lệ.")
 
@@ -233,7 +346,7 @@ def resolve_mcp_context(conn, bearer_token: str) -> dict:
 
     auth_row = conn.execute(
         """
-        SELECT id::text, user_id::text, repository_id::text, client_id, scopes,
+        SELECT id::text, user_id::text, repository_id::text, client_id, scopes, approval_mode,
                expires_at, revoked_at
         FROM mcp_authorizations
         WHERE id = %s
@@ -246,7 +359,10 @@ def resolve_mcp_context(conn, bearer_token: str) -> dict:
         raise AppError(401, "unauthorized", "Ủy quyền MCP đã bị thu hồi.")
     if auth_row["expires_at"] <= datetime.now(timezone.utc):
         raise AppError(401, "unauthorized", "Ủy quyền MCP đã hết hạn.")
-    if auth_row["user_id"] != str(payload["sub"]) or auth_row["repository_id"] != str(payload["rid"]):
+    if auth_row["user_id"] != str(payload["sub"]):
+        raise AppError(401, "unauthorized", "MCP token không khớp với ủy quyền.")
+    token_rid = payload.get("rid")
+    if token_rid is not None and auth_row["repository_id"] is not None and auth_row["repository_id"] != str(token_rid):
         raise AppError(401, "unauthorized", "MCP token không khớp với ủy quyền.")
 
     user_row = conn.execute(
@@ -273,10 +389,27 @@ def resolve_mcp_context(conn, bearer_token: str) -> dict:
         "gender_public": bool(user_row.get("gender_public", False)),
     }
 
+    bound_repository_id = auth_row["repository_id"]
+    effective_repository_id = bound_repository_id
+    if effective_repository_id is None:
+        latest_repo = conn.execute(
+            """
+            SELECT id::text
+            FROM repositories
+            WHERE owner_id = %s
+            ORDER BY updated_at DESC, created_at DESC, id DESC
+            LIMIT 1
+            """,
+            (auth_row["user_id"],),
+        ).fetchone()
+        effective_repository_id = latest_repo["id"] if latest_repo else None
+
     return {
         "actor": actor,
         "authorization_id": auth_row["id"],
-        "repository_id": auth_row["repository_id"],
+        "repository_id": effective_repository_id,
+        "bound_repository_id": bound_repository_id,
         "scopes": set(auth_row["scopes"] or []),
+        "approval_mode": auth_row.get("approval_mode") or "review",
         "client_id": auth_row["client_id"],
     }

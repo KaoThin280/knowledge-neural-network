@@ -1,0 +1,3472 @@
+{
+  "schema_version": "1.0",
+  "repository": {
+    "name": "Knowledge Neural Network (knn_self_v1)",
+    "description": "Full-stack Knowledge Neural Network codebase grounded at commit 591422d37156bda0a42bf43009de31bbcb57dfa6",
+    "visibility": "public",
+    "home_node_ref": "n_home",
+    "commit": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+  },
+  "tech_stack": [
+    "Python",
+    "FastAPI",
+    "PostgreSQL 16",
+    "Redis",
+    "JavaScript (ES Modules)",
+    "Docker"
+  ],
+  "last_synced_commit": "591422d37156bda0a42bf43009de31bbcb57dfa6",
+  "categories": [
+    {
+      "ref": "cat_arch",
+      "name": "Architecture",
+      "color": "#818cf8"
+    },
+    {
+      "ref": "cat_mod",
+      "name": "Module",
+      "color": "#38bdf8"
+    },
+    {
+      "ref": "cat_data",
+      "name": "Data Model",
+      "color": "#34d399"
+    },
+    {
+      "ref": "cat_api",
+      "name": "API & Contract",
+      "color": "#f472b6"
+    },
+    {
+      "ref": "cat_wf",
+      "name": "Workflow",
+      "color": "#fbbf24"
+    },
+    {
+      "ref": "cat_rule",
+      "name": "Decision & Rule",
+      "color": "#fb7185"
+    },
+    {
+      "ref": "cat_handoff",
+      "name": "Task & Handoff",
+      "color": "#a78bfa"
+    }
+  ],
+  "nodes": [
+    {
+      "ref": "n_home",
+      "name": "KNN System Overview",
+      "other_names": [
+        "Home",
+        "Knowledge Neural Network",
+        "Project Root"
+      ],
+      "category_refs": [
+        "cat_arch"
+      ],
+      "brief": "Open-source Knowledge Neural Network (KNN) platform combining FastAPI REST/MCP backend, PostgreSQL 16 + Redis, CLI stdio bridge/scanner, and zero-build ES Module frontend.",
+      "description": "Root architectural hub for Knowledge Neural Network (KNN), supporting both split cloud deployment (Vercel static frontend + AWS VPS Docker backend) and zero-friction Local Personal Mode (`KNN_MODE=local`). Repositories are capped at <= 500 nodes in Server Mode for predictable low-RAM VPS operation.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Connects HTTP API v1, MCP JSON-RPC 2.0 server (compact 6-tool default profile), PostgreSQL 16 weighted FTS/trigram + directed graph store, Redis repository-scoped cache, stdlib CLI scanner (`knn scan`), and zero-build ES Module SPA."
+        }
+      ],
+      "metadata": {
+        "node_type": "architecture",
+        "files": [
+          "README.md",
+          "pyproject.toml"
+        ],
+        "symbols": [
+          "knn",
+          "KNN_MODE"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_split_deploy",
+      "name": "Split Deployment Topology (Vercel + AWS VPS)",
+      "other_names": [
+        "Deployment",
+        "VPS Docker Stack",
+        "compose.yaml"
+      ],
+      "category_refs": [
+        "cat_arch"
+      ],
+      "brief": "Static ES Module frontend on Vercel paired with single-host Docker Compose backend (API, PostgreSQL 16, Redis, docker-proxy) tuned for 2 vCPU / 4 GB RAM / 15 GB disk.",
+      "description": "Separates static frontend delivery (`frontend/app/` on Vercel with strict CSP) from the stateful Docker Compose backend on an AWS VPS (2 vCPU, 4 GB RAM, 15 GB disk). Container budgets allocate 1280m to PostgreSQL, 1024m to FastAPI (single uvicorn worker with `--limit-concurrency 64`), 128m to Redis, and 64m to pinned `tecnativa/docker-socket-proxy:0.3.2`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "PostgreSQL 16 runs with `effective_cache_size=768MB`, `max_wal_size=512MB`, `random_page_cost=1.1`, `idle_in_transaction_session_timeout=60s`, and `statement_timeout=30000` to stay safely within VPS limits."
+        }
+      ],
+      "metadata": {
+        "node_type": "architecture",
+        "files": [
+          "infra/compose.yaml",
+          "infra/compose.app.yaml",
+          "infra/api/Dockerfile"
+        ],
+        "symbols": [
+          "uvicorn",
+          "postgres",
+          "redis",
+          "docker-proxy"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_local_mode",
+      "name": "Local Personal Mode Runtime",
+      "other_names": [
+        "KNN_MODE=local",
+        "compose.local.yaml",
+        "knn-local"
+      ],
+      "category_refs": [
+        "cat_arch"
+      ],
+      "brief": "Single-user local Docker stack bound to 127.0.0.1 with auto-authenticated local@knn.local account, unlimited local quotas, Ollama support, and knn.local.toml overrides.",
+      "description": "Enables privacy-first local execution without third-party cloud dependencies (`KNN_MODE=local`). Binds HTTP and database ports strictly to 127.0.0.1, auto-authenticates `local@knn.local`, reads live configuration from `.knn/knn.local.toml`, and supports `auth_mode='none'` or `'token'` for local MCP clients.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Local quotas default to `max_repositories=0` and `max_nodes_per_repo=0` (unlimited), while MCP defaults to `default_profile='compact'` and `include_structured_content=false`."
+        }
+      ],
+      "metadata": {
+        "node_type": "architecture",
+        "files": [
+          "infra/compose.local.yaml",
+          "knn.local.toml.example",
+          "backend/src/knn/core/local_config.py"
+        ],
+        "symbols": [
+          "KNN_MODE",
+          "COMPOSE_PROJECT",
+          "DEFAULT_LOCAL_CONFIG_TOML"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_wire_format",
+      "name": "3-Tier L0/L1/L2 MCP Wire Format",
+      "other_names": [
+        "L0 L1 L2",
+        "Compact Markdown Wire",
+        "Token Budget Trimming"
+      ],
+      "category_refs": [
+        "cat_arch"
+      ],
+      "brief": "Progressive Markdown serialization (L0 knowledge map, L1 context/search, L2 node card) with [[Node Name]] links, token-budget trimming, and compact profile omitting structuredContent.",
+      "description": "Eliminates raw UUID and duplicate JSON bloat on MCP wire responses by formatting tool outputs into bounded Markdown tiers (`format_knowledge_map_l0`, `format_context_l1`, `format_node_l2`) trimmed via `_trim_to_token_budget`. In the default `compact` profile, `structuredContent` is omitted so LLM clients only pay for compact Markdown text.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Callers needing legacy JSON envelopes can opt in via `?profile=full` or `?structured=true` / `X-KNN-MCP-Structured: true`."
+        }
+      ],
+      "metadata": {
+        "node_type": "architecture",
+        "files": [
+          "backend/src/knn/interfaces/mcp/server.py"
+        ],
+        "symbols": [
+          "format_knowledge_map_l0",
+          "format_context_l1",
+          "format_node_l2",
+          "_trim_to_token_budget"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_dual_mutation",
+      "name": "Dual-Mode Mutation Router",
+      "other_names": [
+        "_dispatch_mutation",
+        "auto vs review",
+        "BR-17 Router"
+      ],
+      "category_refs": [
+        "cat_arch"
+      ],
+      "brief": "Routes MCP write tools either directly to PostgreSQL + node_revisions in approval_mode=auto or to BR-17 change_proposals in review mode, with an auto-overwrite safety cap.",
+      "description": "Centralizes mutation safety in `server.py:_dispatch_mutation`. When `approval_mode == 'auto'` and `graph:write` is granted (and `force_review` is False), mutations apply immediately and record a 1-click undo snapshot in `node_revisions`. Otherwise (or when a batch overwrite exceeds `_effective_auto_overwrite_max_nodes()`), the router emits a pending BR-17 `change_proposals` record.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Server Mode enforces `AUTO_OVERWRITE_MAX_NODES = 5`; Local Mode reads `limits.auto_overwrite_max_nodes` (default 20) from `knn.local.toml`."
+        }
+      ],
+      "metadata": {
+        "node_type": "architecture",
+        "files": [
+          "backend/src/knn/interfaces/mcp/server.py",
+          "backend/src/knn/modules/ai/service.py"
+        ],
+        "symbols": [
+          "_dispatch_mutation",
+          "AUTO_OVERWRITE_MAX_NODES",
+          "_effective_auto_overwrite_max_nodes",
+          "create_proposal"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_ci_gates",
+      "name": "CI/CD & Architecture Quality Gates",
+      "other_names": [
+        "GitHub Actions",
+        "check_architecture.py",
+        "check_docs.py"
+      ],
+      "category_refs": [
+        "cat_arch"
+      ],
+      "brief": "Automated GitHub Actions workflows plus repository-local architecture boundary and Markdown documentation link validators.",
+      "description": "Enforces module boundary rules, Markdown link integrity, unit/integration tests, frontend HTTP smoke checks, and security checks across `.github/workflows/` and `scripts/`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Runs `scripts/check_docs.py` across Markdown files and skill headers, and `scripts/check_architecture.py` to enforce clean hexagonal layering (`interfaces -> modules -> infrastructure/core`)."
+        }
+      ],
+      "metadata": {
+        "node_type": "architecture",
+        "files": [
+          ".github/workflows/backend-ci.yml",
+          ".github/workflows/frontend-ci.yml",
+          ".github/workflows/security.yml",
+          ".github/workflows/deploy.yml",
+          "scripts/check_architecture.py",
+          "scripts/check_docs.py"
+        ],
+        "symbols": [
+          "check_architecture",
+          "check_docs"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_core_config",
+      "name": "Core Settings & Secret Loader",
+      "other_names": [
+        "config.py",
+        "Settings",
+        "_read_db_password"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Centralized frozen Settings loaded from environment variables, reading DB password from KNN_DB_PASSWORD_FILE with PGPASSWORD fallback, plus quota and MCP profile defaults.",
+      "description": "Defines immutable `Settings` via `load_settings()` in `backend/src/knn/core/config.py`. Reads PostgreSQL secret from `KNN_DB_PASSWORD_FILE` (default `/run/secrets/app_db_password`) falling back to `PGPASSWORD` via `_read_db_password`, parses LLM runtime configs (`load_llm_runtime_config`), validates production invariants (`validate_production_settings`), and sets Server Mode defaults (`KNN_NODE_QUOTA=500`, `KNN_MAX_IMPORT_BODY_BYTES=10485760`, `KNN_MAX_MCP_BODY_BYTES=2097152`, `KNN_MCP_DEFAULT_PROFILE=compact`).",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Exported singleton `settings` is imported by database, cache, security, MCP server, HTTP API, and all domain services."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/core/config.py"
+        ],
+        "symbols": [
+          "Settings",
+          "_bool_env",
+          "_read_db_password",
+          "load_llm_runtime_config",
+          "validate_production_settings",
+          "load_settings",
+          "settings"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_core_local_config",
+      "name": "Local TOML Configuration Engine",
+      "other_names": [
+        "local_config.py",
+        "knn.local.toml"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Atomic TOML reader/writer and validator for Local Personal Mode settings, MCP profile/auth mode, LLM keys (masked on read), and local limits.",
+      "description": "Manages `.knn/knn.local.toml` in `backend/src/knn/core/local_config.py` with atomic file writes (`_write_toml_atomic`), secret masking (`MASKED_SECRET`), and strict validation against `VALID_MCP_AUTH_MODES`, `VALID_APPROVAL_MODES`, and `VALID_MCP_PROFILES` (`compact`, `full`).",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Provides `limits.auto_overwrite_max_nodes` (default 20), `mcp.default_profile` (`compact`), and `mcp.include_structured_content` (`false`) for Local Mode."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/core/local_config.py",
+          "knn.local.toml.example"
+        ],
+        "symbols": [
+          "MASKED_SECRET",
+          "VALID_MCP_AUTH_MODES",
+          "VALID_APPROVAL_MODES",
+          "VALID_MCP_PROFILES",
+          "get_local_config_path",
+          "_normalize_config",
+          "_write_toml_atomic"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_core_errors",
+      "name": "Domain Error Hierarchy",
+      "other_names": [
+        "errors.py",
+        "AppError"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Unified structured domain exception AppError(status, code, message) translated cleanly into HTTP JSON errors and MCP JSON-RPC errors.",
+      "description": "Provides `AppError` in `backend/src/knn/core/errors.py` carrying HTTP status code, machine-readable error code (`validation_error`, `forbidden`, `not_found`, `conflict`), and human-readable message across all modules.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Caught by `api_v1.py` middleware to emit structured REST error bodies and by MCP RPC error handling."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/core/errors.py"
+        ],
+        "symbols": [
+          "AppError"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_core_norm",
+      "name": "Text Normalization & UUID Guard",
+      "other_names": [
+        "normalization.py",
+        "normalize_text",
+        "parse_uuid"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Unicode NFC/casefold text normalization, strict UUID validation, length-bounded text validation, and boundary-safe term matching for auto-linking.",
+      "description": "Implements `normalize_text`, `parse_uuid`, `validate_text`, and `match_term_in_text` in `backend/src/knn/core/normalization.py` to keep node/alias/category matching consistent across Vietnamese and English text.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Used across graph CRUD, alias resolution, search, import/export, MCP access, and AI chat grounding."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/core/normalization.py"
+        ],
+        "symbols": [
+          "normalize_text",
+          "parse_uuid",
+          "validate_text",
+          "match_term_in_text"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_core_security",
+      "name": "Crypto, JWT & Secret Hashing",
+      "other_names": [
+        "security.py",
+        "JWT",
+        "hash_password",
+        "hash_secret"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Password hashing/verification, SHA-256 secret hashing for opaque tokens/Key X, OTP generation, and HS256 JWT access token signing/decoding.",
+      "description": "Implements `hash_password`, `verify_password`, `hash_secret`, `generate_otp_code`, `generate_opaque_token`, `create_access_token`, and `decode_access_token` in `backend/src/knn/core/security.py`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Ensures Key X MCP bearer tokens and refresh tokens are stored only as hashes in PostgreSQL."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/core/security.py"
+        ],
+        "symbols": [
+          "hash_password",
+          "verify_password",
+          "hash_secret",
+          "generate_otp_code",
+          "generate_opaque_token",
+          "create_access_token",
+          "decode_access_token"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_core_audit",
+      "name": "Audit Trail Sanitizer",
+      "other_names": [
+        "audit.py",
+        "write_audit"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Writes structured audit_logs entries while recursively redacting sensitive keys (tokens, secrets, passwords, authorization headers).",
+      "description": "Provides `write_audit` in `backend/src/knn/core/audit.py` with `_is_sensitive_key`, `_sanitize_value`, and `_optional_uuid` so REST, MCP tool calls, imports, and community actions are auditable without leaking credentials.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Every MCP `tools/call` writes an `audit_logs` record tagged with `source='mcp'`, `authorization_id`, `client_id`, and `approval_mode`."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/core/audit.py"
+        ],
+        "symbols": [
+          "write_audit",
+          "_is_sensitive_key",
+          "_sanitize_value",
+          "_optional_uuid"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_infra_db",
+      "name": "PostgreSQL Connection Pool",
+      "other_names": [
+        "pool.py",
+        "db_transaction",
+        "init_pool"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "psycopg3 connection pool lifecycle, transactional context manager db_transaction, health checks, and pool utilization metrics.",
+      "description": "Manages PostgreSQL 16 connections via `init_pool`, `close_pool`, `db_transaction`, `check_db_health`, and `get_pool_metrics` in `backend/src/knn/infrastructure/database/pool.py`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "All HTTP endpoints and MCP tool calls execute inside `db_transaction()` for atomic commit/rollback."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/infrastructure/database/pool.py"
+        ],
+        "symbols": [
+          "init_pool",
+          "close_pool",
+          "db_transaction",
+          "check_db_health",
+          "get_pool_metrics"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_infra_cache",
+      "name": "Redis Cache & Repo Invalidation",
+      "other_names": [
+        "redis_cache.py",
+        "RedisCache",
+        "invalidate_repo"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Redis-backed snapshot/search cache with repository-scoped invalidation (cache.invalidate_repo), rate-limiting helpers, and latency percentiles.",
+      "description": "Implements `RedisCache` singleton `cache` in `backend/src/knn/infrastructure/cache/redis_cache.py`. Exposes `invalidate_repo(repo_id)` to evict cached graph snapshots and digests after any node, edge, repo, import, or admin mutation.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Directly invoked by 6 modules: `knowledge_graph/service.py`, `repositories/service.py`, `import_export/service.py`, `ai/service.py`, `administration/service.py`, and `interfaces/mcp/server.py`."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/infrastructure/cache/redis_cache.py"
+        ],
+        "symbols": [
+          "RedisCache",
+          "cache",
+          "invalidate_repo",
+          "_percentile"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_infra_email",
+      "name": "SMTP OTP Mailer",
+      "other_names": [
+        "smtp_mailer.py",
+        "send_otp_email"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Transactional SMTP email sender for registration verification and password-reset OTP codes.",
+      "description": "Implements `send_otp_email` in `backend/src/knn/infrastructure/email/smtp_mailer.py` using SMTP configuration from `Settings`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Called exclusively by `modules/identity/service.py` when issuing email OTPs."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/infrastructure/email/smtp_mailer.py"
+        ],
+        "symbols": [
+          "send_otp_email"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_cli_main",
+      "name": "CLI Entrypoint & Subcommands",
+      "other_names": [
+        "knn CLI",
+        "cli/knn_cli/main.py",
+        "_build_parser"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Argparse CLI exposing init, start, stop, status, logs, config, mcp (--profile, --structured), and scan (--compact, --no-edges, --no-hashes).",
+      "description": "Defines `_build_parser` and `main` in `cli/knn_cli/main.py`, routing Docker workspace commands to `docker_ctl.py` and MCP stdio / project scanning commands to `bridge.py`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Entry point for local open-source developers managing the Docker stack or connecting IDE Coding Agents."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "cli/knn_cli/main.py"
+        ],
+        "symbols": [
+          "_build_parser",
+          "main"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_cli_bridge",
+      "name": "CLI Stdio Bridge & Zero-LLM Scanner",
+      "other_names": [
+        "bridge.py",
+        "knn scan",
+        "knn mcp",
+        "_NoRedirects"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Stdio-to-HTTP JSON-RPC 2.0 MCP bridge with _NoRedirects credential guard and Python-stdlib zero-LLM repository scanner generating symbols, directed dependency edges, and CRLF-normalized file hashes.",
+      "description": "Defines `DEFAULT_MCP_URL = 'http://127.0.0.1:8000/mcp'`, `_NoRedirects` (an `HTTPRedirectHandler` returning `None` so Bearer credentials never leak across HTTP redirects), `_send_rpc`, `build_mcp_headers` (`X-KNN-MCP-Profile`, `X-KNN-MCP-Structured`), and `run_mcp_stdio` in `cli/knn_cli/bridge.py`. Also implements `scan_directory(root, include_edges=True, include_hashes=True)` using Python stdlib only: Python AST imports (`analyze_python_file`), JS/TS imports + tsconfig paths, SQL FK/view/DML cross-language refs (`depends_on`, `reads_from`, `writes_to`), `detect_git_commit`, and 16-char CRLF-normalized SHA-256 `compute_file_hash`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Produces an `ingest_project_blueprint`-compatible JSON payload at 0 LLM tokens, warning on stderr if `len(nodes) > 500`."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "cli/knn_cli/bridge.py"
+        ],
+        "symbols": [
+          "DEFAULT_MCP_URL",
+          "_NoRedirects",
+          "_send_rpc",
+          "build_mcp_headers",
+          "run_mcp_stdio",
+          "scan_directory",
+          "analyze_python_file",
+          "compute_file_hash",
+          "detect_git_commit"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_cli_docker",
+      "name": "CLI Docker Stack & Local Config Controller",
+      "other_names": [
+        "docker_ctl.py",
+        "init_workspace",
+        "start_stack"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Manages the knn-local Docker Compose stack and bootstraps/edits .knn/knn.local.toml with unlimited local defaults and compact MCP profile.",
+      "description": "Defines `COMPOSE_PROJECT = 'knn-local'` and `DEFAULT_LOCAL_CONFIG_TOML` (`max_repositories = 0`, `max_nodes_per_repo = 0`, `auto_overwrite_max_nodes = 20`, `default_profile = 'compact'`, `include_structured_content = false`) in `cli/knn_cli/docker_ctl.py`, exposing `init_workspace`, `start_stack`, `load_local_config`, and `set_config_key`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Orchestrates `infra/compose.yaml` + `infra/compose.local.yaml` without requiring cloud accounts."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "cli/knn_cli/docker_ctl.py"
+        ],
+        "symbols": [
+          "COMPOSE_PROJECT",
+          "DEFAULT_LOCAL_CONFIG_TOML",
+          "init_workspace",
+          "start_stack",
+          "load_local_config",
+          "set_config_key"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_identity",
+      "name": "Identity & Auth Service",
+      "other_names": [
+        "identity/service.py",
+        "login_user",
+        "register_user"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "User registration, email OTP verification, password login, refresh token rotation, and admin bootstrap.",
+      "description": "Implements `register_user`, `verify_email`, `login_user`, `refresh_session`, and `bootstrap_admin` in `backend/src/knn/modules/identity/service.py`, storing sessions in `auth_sessions` and OTPs in `email_otps`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Uses `core/security.py` for JWT/hashing and `infrastructure/email/smtp_mailer.py` for OTP emails."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/identity/service.py"
+        ],
+        "symbols": [
+          "register_user",
+          "verify_email",
+          "login_user",
+          "refresh_session",
+          "bootstrap_admin",
+          "_issue_otp",
+          "_verify_otp"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_repos",
+      "name": "Repository Lifecycle & Quota Service",
+      "other_names": [
+        "repositories/service.py",
+        "create_repo",
+        "get_repo_for_read"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Repository CRUD, visibility access guards (get_repo_for_read/write), Server vs Local quota enforcement, and view/vote decoration.",
+      "description": "Implements `create_repo`, `update_repo`, `delete_repo`, `get_repo_for_read`, `get_repo_for_write`, `list_my_repos`, `list_public_repos`, and `_effective_repo_quota` in `backend/src/knn/modules/repositories/service.py`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Calls `cache.invalidate_repo` on repository mutations and enforces optimistic concurrency via `_check_version`."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/repositories/service.py"
+        ],
+        "symbols": [
+          "create_repo",
+          "get_repo_for_read",
+          "get_repo_for_write",
+          "_effective_repo_quota",
+          "list_my_repos",
+          "list_public_repos"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_kg_crud",
+      "name": "Knowledge Graph Node CRUD",
+      "other_names": [
+        "create_node",
+        "update_node",
+        "delete_node",
+        "patch_node_section"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Transactional node creation, optimistic-locked updates, section patching, deletion with neighbor reconnection, and full graph snapshot loading.",
+      "description": "Implements `create_node`, `update_node`, `delete_node`, `patch_node_section`, `get_node`, and `get_snapshot` in `backend/src/knn/modules/knowledge_graph/service.py`. Enforces node quotas (`<= 500` in Server Mode), bumps repository version, and invalidates Redis cache via `cache.invalidate_repo`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Processes inline `[[Node]]` references on create/update and caches snapshots in Redis."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/knowledge_graph/service.py"
+        ],
+        "symbols": [
+          "create_node",
+          "update_node",
+          "delete_node",
+          "patch_node_section",
+          "get_node",
+          "get_snapshot"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_kg_resolve",
+      "name": "Knowledge Graph Node Resolution & Auto-Link",
+      "other_names": [
+        "resolve_node_ref",
+        "auto_link_node",
+        "lookup_nodes_by_code_anchor"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Resolves UUIDs, exact normalized names, or unique aliases to nodes, matches code anchors (files/symbols), and scans descriptions for auto-linking.",
+      "description": "Implements `resolve_node_ref`, `auto_link_node`, and `lookup_nodes_by_code_anchor` in `backend/src/knn/modules/knowledge_graph/service.py`. `resolve_node_ref` raises 409 conflict on ambiguous aliases and 404 when missing.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Called directly by `interfaces/mcp/server.py`, `modules/ai/service.py`, and internal graph operations (`create_edge`, `find_shortest_path`, `analyze_change_impact`, `sync_project_delta`)."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/knowledge_graph/service.py"
+        ],
+        "symbols": [
+          "resolve_node_ref",
+          "auto_link_node",
+          "lookup_nodes_by_code_anchor"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_kg_edges",
+      "name": "Knowledge Graph Hybrid Directed Edges",
+      "other_names": [
+        "upsert_edge",
+        "create_edge",
+        "update_edge",
+        "normalize_relation_type"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Creates, updates, flips, and deletes undirected or directed labeled edges honoring Migration 006 partial unique indexes.",
+      "description": "Implements `upsert_edge`, `create_edge`, `update_edge`, `delete_edge`, `unlink_edges`, and `normalize_relation_type` in `backend/src/knn/modules/knowledge_graph/service.py`. Canonicalizes undirected pairs (`least`/`greatest`) and preserves direction (`node_a_id -> node_b_id`) for directed edges with 1..64 char `relation_type`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Directly called by `modules/import_export/service.py` and `interfaces/mcp/server.py` (`_tool_manage_edges`, `_tool_sync_project_delta`)."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/knowledge_graph/service.py"
+        ],
+        "symbols": [
+          "upsert_edge",
+          "create_edge",
+          "update_edge",
+          "delete_edge",
+          "unlink_edges",
+          "normalize_relation_type"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_kg_search",
+      "name": "Knowledge Graph Weighted Search Engine",
+      "other_names": [
+        "search_nodes",
+        "pg_trgm",
+        "FTS Search"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "PostgreSQL weighted full-text + pg_trgm trigram search across node names, aliases, briefs, descriptions, sections, and code anchors (files, symbols, endpoints) with LIKE fallback.",
+      "description": "Implements `search_nodes`, `_search_nodes_like_fallback`, and `_build_snippet` in `backend/src/knn/modules/knowledge_graph/service.py`. Ranks matches using PostgreSQL `ts_rank_cd` + `similarity()` + exact/prefix bonuses across names, aliases, briefs, descriptions, `node_sections`, and JSONB `metadata` code anchors (`files`, `symbols`, `endpoints`) — requiring zero vector DBs.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Designed to stay fast and low-RAM on a 2 vCPU / 4 GB RAM VPS at <= 500 nodes per repository."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/knowledge_graph/service.py"
+        ],
+        "symbols": [
+          "search_nodes",
+          "_search_nodes_like_fallback",
+          "_build_snippet"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_kg_impact",
+      "name": "Knowledge Graph Traversal & Impact Engine",
+      "other_names": [
+        "analyze_change_impact",
+        "traverse_impact_graph",
+        "find_shortest_path",
+        "get_neighbors"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Directional 1-2 hop recursive CTE impact analysis (upstream callers vs downstream dependencies) and bounded BFS shortest-path queries.",
+      "description": "Implements `get_neighbors`, `find_shortest_path`, `traverse_impact_graph`, and `analyze_change_impact` in `backend/src/knn/modules/knowledge_graph/service.py`. Resolves seed nodes from target names, file paths, or symbol names and walks directed edges strictly without zig-zagging (`upstream` vs `downstream`).",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Powers one-shot 2-hop blast-radius discovery in MCP `analyze_change_impact` and REST impact endpoints."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/knowledge_graph/service.py"
+        ],
+        "symbols": [
+          "get_neighbors",
+          "find_shortest_path",
+          "traverse_impact_graph",
+          "analyze_change_impact"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_kg_sync",
+      "name": "Knowledge Graph Project Digest & Delta Sync",
+      "other_names": [
+        "get_project_digest",
+        "sync_project_delta",
+        "record_revision",
+        "normalize_node_metadata"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Compact repository digest generation, incremental delta synchronization with file_hashes/commit_sha drift metadata, and node_revisions 1-click undo audit history.",
+      "description": "Implements `get_project_digest`, `sync_project_delta`, `record_revision`, `list_revisions`, and `normalize_node_metadata` in `backend/src/knn/modules/knowledge_graph/service.py`. Validates code-anchor metadata keys (`node_type`, `files`, `symbols`, `endpoints`, `commit_sha`, `file_hashes`, `last_synced_at`) and records before/after snapshots for rollback.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Calls `cache.invalidate_repo` after applying delta nodes, sections, and edges."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/knowledge_graph/service.py"
+        ],
+        "symbols": [
+          "get_project_digest",
+          "sync_project_delta",
+          "record_revision",
+          "list_revisions",
+          "normalize_node_metadata"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_io_graph",
+      "name": "Graph Import & Blueprint Merge Service",
+      "other_names": [
+        "import_export/service.py",
+        "merge_graph_batch",
+        "ingest_project_blueprint"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "JSON v1.0 export/import, bulk graph merging (fail/skip/merge_append/overwrite), and Project P blueprint ingestion with auto-repo creation.",
+      "description": "Implements `export_repository_json`, `import_repository_json`, `merge_graph_batch`, and `ingest_project_blueprint` in `backend/src/knn/modules/import_export/service.py`. Supports `dry_run` preview, directed edge normalization, auto-binding unbound Key X authorizations, and `cache.invalidate_repo`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Respects `KNN_MAX_IMPORT_BODY_BYTES` (10 MB) and node quotas (`<= 500` in Server Mode)."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/import_export/service.py"
+        ],
+        "symbols": [
+          "export_repository_json",
+          "import_repository_json",
+          "merge_graph_batch",
+          "ingest_project_blueprint"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_io_tabular",
+      "name": "Tabular CSV & XLSX Importer",
+      "other_names": [
+        "import_repository_csv",
+        "import_repository_xlsx",
+        "_validate_xlsx_zip_guard"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Delimiter-sniffed CSV and zip-bomb-guarded multi-sheet XLSX graph importers writing import_jobs records.",
+      "description": "Implements `import_repository_csv`, `import_repository_xlsx`, `_detect_csv_delimiter`, `_validate_xlsx_zip_guard`, and `_parse_multisheet_xlsx` in `backend/src/knn/modules/import_export/service.py`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Guards against oversized/malicious ZIP entries before parsing workbook sheets into graph batches."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/import_export/service.py"
+        ],
+        "symbols": [
+          "import_repository_csv",
+          "import_repository_xlsx",
+          "_detect_csv_delimiter",
+          "_validate_xlsx_zip_guard",
+          "_parse_multisheet_xlsx"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_ai",
+      "name": "AI Assistant & Proposal Workflow Service",
+      "other_names": [
+        "ai/service.py",
+        "create_proposal",
+        "PROPOSAL_TTL_MINUTES"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "In-app graph-grounded AI chat tool loop (MAX_TOOL_ROUNDS=4) and BR-17 change_proposals lifecycle (PROPOSAL_TTL_MINUTES=30).",
+      "description": "Implements conversation persistence (`ai_conversations`, `ai_messages`), daily quota tracking (`ai_daily_usage`), bounded tool rounds (`MAX_TOOL_ROUNDS = 4`), and BR-17 change proposals (`SUPPORTED_PROPOSAL_OPS`, `PROPOSAL_TTL_MINUTES = 30`, `create_proposal`, `list_proposals`, approve/reject) in `backend/src/knn/modules/ai/service.py`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Calls `graph_service.resolve_node_ref` and `cache.invalidate_repo` when approving proposals into live graph state."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/ai/service.py"
+        ],
+        "symbols": [
+          "SUPPORTED_PROPOSAL_OPS",
+          "PROPOSAL_TTL_MINUTES",
+          "MAX_TOOL_ROUNDS",
+          "create_proposal",
+          "list_proposals"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_mcp_access",
+      "name": "MCP Access & Key X Authorization Service",
+      "other_names": [
+        "mcp_access/service.py",
+        "Key X",
+        "resolve_mcp_context"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Manages account-scoped or repo-bound Key X tokens, validates scopes (VALID_SCOPES/WRITE_SCOPES) and approval_mode, and resolves MCP request context.",
+      "description": "Implements `create_authorization`, `list_authorizations`, `bind_authorization_repository`, `update_authorization`, `revoke_authorization`, and `resolve_mcp_context` in `backend/src/knn/modules/mcp_access/service.py`. Stores hashed secrets in `mcp_authorizations` with nullable `repository_id` (Migration 005) for first-blueprint auto-binding.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Called by `interfaces/http/api_v1.py` on every `/mcp` request and by `import_export/service.py` on auto-bind."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/mcp_access/service.py"
+        ],
+        "symbols": [
+          "VALID_SCOPES",
+          "WRITE_SCOPES",
+          "VALID_APPROVAL_MODES",
+          "create_authorization",
+          "bind_authorization_repository",
+          "revoke_authorization",
+          "resolve_mcp_context"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_community",
+      "name": "Community Voting, Reviews & Preferences",
+      "other_names": [
+        "community/service.py",
+        "vote_repository",
+        "upsert_app_review"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Public repository upvote-only voting, application reviews, moderation reports, and per-user graph view preferences.",
+      "description": "Implements `vote_repository`, `remove_vote`, `get_repo_votes`, `upsert_app_review`, `delete_app_review`, `list_app_reviews`, `create_report`, `get_view_preferences`, and `update_view_preferences` in `backend/src/knn/modules/community/service.py`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Writes audit records for reports and respects Migration 002 upvote-only semantics."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/community/service.py"
+        ],
+        "symbols": [
+          "vote_repository",
+          "remove_vote",
+          "upsert_app_review",
+          "create_report",
+          "get_view_preferences",
+          "update_view_preferences"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_admin",
+      "name": "Admin Governance & Analytics Service",
+      "other_names": [
+        "administration/service.py",
+        "_require_admin",
+        "get_live_overview"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Admin-gated user management, statistics rollups, moderation reports, audit log inspection, sample repo creation, and Prometheus metrics export.",
+      "description": "Implements `_require_admin`, `get_statistics`, `refresh_statistics`, `list_users`, `update_user`, `create_sample_repo`, `list_reports`, `update_report`, `list_audit_logs`, `get_live_overview`, `get_analytics`, `get_infrastructure_history`, and `get_prometheus_metrics` in `backend/src/knn/modules/administration/service.py`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Calls `cache.invalidate_repo` when modifying repositories/samples and delegates telemetry collection to `monitoring.py`."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/administration/service.py"
+        ],
+        "symbols": [
+          "_require_admin",
+          "get_statistics",
+          "list_users",
+          "update_user",
+          "list_audit_logs",
+          "get_live_overview",
+          "get_prometheus_metrics"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_monitoring",
+      "name": "Infrastructure & Container Monitoring",
+      "other_names": [
+        "monitoring.py",
+        "collect_system_metrics",
+        "assess_capacity"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Collects host cgroup v2 CPU/RAM, Docker container stats (via read-only docker-proxy), PostgreSQL metrics, capacity assessments, and webhook/email alerts.",
+      "description": "Implements `collect_docker_containers`, `collect_system_metrics`, `assess_capacity`, `evaluate_alerts`, `dispatch_alerts_if_needed`, and `persist_infra_sample` in `backend/src/knn/modules/administration/monitoring.py`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Persists periodic telemetry into `infra_metrics_samples` to monitor AWS VPS 2 vCPU / 4 GB RAM headroom."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/src/knn/modules/administration/monitoring.py"
+        ],
+        "symbols": [
+          "collect_docker_containers",
+          "collect_system_metrics",
+          "assess_capacity",
+          "evaluate_alerts",
+          "persist_infra_sample"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_seeds",
+      "name": "Seed Data & Community Bootstrapper",
+      "other_names": [
+        "knowledge_orbit",
+        "seed_community_repos.py"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Sample Knowledge Orbit graph seed and CLI script for bootstrapping public demo repositories.",
+      "description": "Provides sample repository data in `backend/seeds/knowledge_orbit.py` and `backend/seeds/knowledge_orbit.sql`, plus `scripts/seed_community_repos.py` for seeding public demo graphs.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Used during fresh local or staging setup to populate an example knowledge graph."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "backend/seeds/knowledge_orbit.py",
+          "backend/seeds/knowledge_orbit.sql",
+          "scripts/seed_community_repos.py"
+        ],
+        "symbols": [
+          "knowledge_orbit",
+          "seed_community_repos"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_shim",
+      "name": "Legacy Bridge Compatibility Shim",
+      "other_names": [
+        "knn_agent_bridge.py",
+        "knn_mcp_stdio.py"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "Thin backward-compatible script shims delegating stdio MCP bridging and scanning to cli/knn_cli/bridge.py.",
+      "description": "Preserves existing invocations of `scripts/knn_agent_bridge.py` and `scripts/knn_mcp_stdio.py` by delegating `run_mcp_stdio` and `scan_directory` to `cli/knn_cli/bridge.py` without duplicating scanner logic.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Keeps legacy IDE MCP configs working while consolidating all logic in `cli/knn_cli/bridge.py`."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "scripts/knn_agent_bridge.py",
+          "scripts/knn_mcp_stdio.py"
+        ],
+        "symbols": [
+          "run_mcp_stdio",
+          "scan_directory"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mod_benchmark",
+      "name": "Token Evaluation Benchmark Suite",
+      "other_names": [
+        "benchmarks/token_eval",
+        "harness.py",
+        "scoring.py",
+        "report.py"
+      ],
+      "category_refs": [
+        "cat_mod"
+      ],
+      "brief": "5-arm (R/M/S/O/K) multi-turn LLM evaluation harness with symmetric prompts, deterministic grader, task-clustered paired bootstrap, Effective USD accounting, and Phase B setup cost tracker.",
+      "description": "Evaluates KNN MCP against Raw Repo (R), Static RepoMap (M), Progressive Skill (S), and Obsidian MCP (O) across T1-T6 tasks in `benchmarks/token_eval/` without modifying target repositories on disk.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Supports both `--dry-run` ($0) and live OpenRouter + live `--knn-url` execution across `compact` and `full` MCP profiles."
+        }
+      ],
+      "metadata": {
+        "node_type": "module",
+        "files": [
+          "benchmarks/token_eval/runner/harness.py",
+          "benchmarks/token_eval/runner/arm_adapters.py",
+          "benchmarks/token_eval/runner/openrouter_client.py",
+          "benchmarks/token_eval/runner/setup_cost.py",
+          "benchmarks/token_eval/grader/scoring.py",
+          "benchmarks/token_eval/grader/report.py"
+        ],
+        "symbols": [
+          "run_benchmark",
+          "build_arm_adapter",
+          "grade_trace",
+          "cluster_paired_bootstrap_savings",
+          "measure_setup_costs"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_users",
+      "name": "Table: users & user_profiles",
+      "other_names": [
+        "users",
+        "user_profiles",
+        "users_email_key"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Core account credentials, role flags, and public profile metadata with case-insensitive unique email and username indexes.",
+      "description": "Defined in `backend/migrations/001_baseline.sql`. `users` stores account state, password hash, and admin role; `user_profiles` stores display name and username indexed by `users_email_key` and `user_profiles_username_key`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Referenced by `auth_sessions`, `repositories`, `mcp_authorizations`, `change_proposals`, and `audit_logs`."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql"
+        ],
+        "symbols": [
+          "users",
+          "user_profiles",
+          "users_email_key",
+          "user_profiles_username_key"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_sessions",
+      "name": "Table: auth_sessions & email_otps",
+      "other_names": [
+        "auth_sessions",
+        "email_otps"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Hashed refresh-token session records and time-limited email OTP verification challenges.",
+      "description": "Defined in `backend/migrations/001_baseline.sql`. Supports revocable refresh sessions and hashed one-time verification codes.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Managed exclusively by `modules/identity/service.py`."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql"
+        ],
+        "symbols": [
+          "auth_sessions",
+          "email_otps"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_repos",
+      "name": "Table: repositories",
+      "other_names": [
+        "repositories",
+        "home_node_id"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Knowledge repository container storing owner, visibility, optimistic version, home_node_id, and JSONB project metadata (tech_stack, last_synced_commit).",
+      "description": "Defined in `001_baseline.sql` and extended in `005_project_graph_code_anchors.sql` with JSONB `metadata` for Project P sync state (`project_root_name`, `tech_stack`, `last_synced_commit`, `last_synced_at`).",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Parent foreign-key scope for `nodes`, `categories`, `edges`, `node_revisions`, `change_proposals`, and `mcp_authorizations`."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql",
+          "backend/migrations/005_project_graph_code_anchors.sql"
+        ],
+        "symbols": [
+          "repositories"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_nodes",
+      "name": "Table: nodes & node_aliases",
+      "other_names": [
+        "nodes",
+        "node_aliases"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Core knowledge graph vertices with normalized_name, brief, description, optimistic version, JSONB code-anchor metadata (files/symbols/endpoints/file_hashes), and alias table.",
+      "description": "Defined in `001_baseline.sql` and extended in `005_project_graph_code_anchors.sql` with GIN-indexed JSONB `metadata` holding verified code anchors (`node_type`, `files`, `symbols`, `endpoints`, `commit_sha`, `file_hashes`, `last_synced_at`).",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Indexed for PostgreSQL weighted FTS + `pg_trgm` similarity search without external vector stores."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql",
+          "backend/migrations/005_project_graph_code_anchors.sql"
+        ],
+        "symbols": [
+          "nodes",
+          "node_aliases"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_sections",
+      "name": "Table: node_sections",
+      "other_names": [
+        "node_sections"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Ordered titled Markdown sub-sections attached to a node for surgical L2 section reads and incremental delta patches.",
+      "description": "Defined in `backend/migrations/001_baseline.sql`. Stores `(node_id, position, title, content)` so MCP `get_node(section_title=...)` and `patch_node_section` avoid loading or rewriting entire node descriptions.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Indexed and searched by `knowledge_graph/service.py:search_nodes`."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql"
+        ],
+        "symbols": [
+          "node_sections"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_categories",
+      "name": "Table: categories & node_categories",
+      "other_names": [
+        "categories",
+        "node_categories",
+        "node_categories_primary_key"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Repository-scoped categories (7 canonical Project P categories) and node-category junction with partial unique primary-category index.",
+      "description": "Defined in `backend/migrations/001_baseline.sql`. Enforces at most one `is_primary=true` category per node via `node_categories_primary_key`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Drives L0 knowledge map grouping and Project Digest category counts."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql"
+        ],
+        "symbols": [
+          "categories",
+          "node_categories",
+          "node_categories_primary_key"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_edges",
+      "name": "Table: edges (Hybrid Directed & Labeled)",
+      "other_names": [
+        "edges",
+        "edges_undirected_uniq",
+        "edges_directed_uniq",
+        "Migration 006"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Hybrid undirected and directed labeled graph edges with partial unique indexes edges_undirected_uniq and edges_directed_uniq and no self-loops.",
+      "description": "Defined in `001_baseline.sql` and upgraded in `006_directed_labeled_edges.sql` with `is_directed BOOLEAN` and `relation_type VARCHAR(64)`. Partial unique index `edges_undirected_uniq` deduplicates `(repository_id, least(node_a_id,node_b_id), greatest(node_a_id,node_b_id), lower(btrim(relation_type))) WHERE NOT is_directed`, while `edges_directed_uniq` deduplicates `(repository_id, node_a_id, node_b_id, lower(btrim(relation_type))) WHERE is_directed`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Allows distinct directed relation types (`calls`, `depends_on`, `reads_from`, `writes_to`) between the same pair of nodes while forbidding duplicates and self-loops."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql",
+          "backend/migrations/006_directed_labeled_edges.sql"
+        ],
+        "symbols": [
+          "edges",
+          "edges_undirected_uniq",
+          "edges_directed_uniq"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_revisions",
+      "name": "Table: node_revisions",
+      "other_names": [
+        "node_revisions",
+        "1-Click Undo"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Immutable before/after JSONB snapshots of every auto-applied MCP or REST node/delta mutation enabling 1-click undo auditability.",
+      "description": "Defined in `backend/migrations/004_merge_revisions_search_telemetry.sql`. Stores `repository_id`, `node_id`, `actor_id`, `authorization_id`, `source`, `operation`, `before_snapshot`, `after_snapshot`, and `reverted_at`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Written automatically by `_dispatch_mutation` and `sync_project_delta` when `approval_mode='auto'`."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/004_merge_revisions_search_telemetry.sql"
+        ],
+        "symbols": [
+          "node_revisions"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_mcp_auth",
+      "name": "Table: mcp_authorizations",
+      "other_names": [
+        "mcp_authorizations"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "External Key X MCP credentials with hashed token, nullable repository_id (account-level auto-bind), scopes array, approval_mode, and expiry/revocation.",
+      "description": "Defined in `001_baseline.sql` and updated in `005_project_graph_code_anchors.sql` to make `repository_id` nullable so an account-level Key X binds automatically on first `ingest_project_blueprint` or `create_or_update_repository`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Queried on every authenticated `/mcp` request by `mcp_access/service.py:resolve_mcp_context`."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql",
+          "backend/migrations/005_project_graph_code_anchors.sql"
+        ],
+        "symbols": [
+          "mcp_authorizations"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_proposals",
+      "name": "Table: change_proposals",
+      "other_names": [
+        "change_proposals",
+        "BR-17"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Pending/approved/rejected BR-17 graph change proposals created by AI chat or MCP review-mode mutations.",
+      "description": "Defined in `backend/migrations/001_baseline.sql`. Stores structured mutation `payload` (`create_node`, `update_node`, `delete_node`, `create_edge`, `remove_edge`, `batch_merge_graph`), `status`, `source`, and `expires_at` (`PROPOSAL_TTL_MINUTES=30`).",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Reviewed and approved/rejected by repository owners in the web UI or REST API."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql"
+        ],
+        "symbols": [
+          "change_proposals"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_ai",
+      "name": "Table: ai_conversations, ai_messages & ai_daily_usage",
+      "other_names": [
+        "ai_conversations",
+        "ai_messages",
+        "ai_daily_usage"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "In-app AI chat history and per-user daily token/request usage counters.",
+      "description": "Defined in `001_baseline.sql` and `003_ai_agent_sessions_usage.sql`. Tracks conversation threads, messages with tool citations, and daily quota usage.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Managed by `modules/ai/service.py`."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql",
+          "backend/migrations/003_ai_agent_sessions_usage.sql"
+        ],
+        "symbols": [
+          "ai_conversations",
+          "ai_messages",
+          "ai_daily_usage"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_community",
+      "name": "Table: repository_votes, app_reviews & user_view_preferences",
+      "other_names": [
+        "repository_votes",
+        "app_reviews",
+        "user_view_preferences"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Upvote-only public repository votes (Migration 002), user app reviews, and saved graph layout preferences.",
+      "description": "Defined in `001_baseline.sql` and refined in `002_upvote_only.sql` to enforce upvote-only repository voting.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Managed by `modules/community/service.py`."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql",
+          "backend/migrations/002_upvote_only.sql"
+        ],
+        "symbols": [
+          "repository_votes",
+          "app_reviews",
+          "user_view_preferences"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_audit",
+      "name": "Table: audit_logs, import_jobs & reports",
+      "other_names": [
+        "audit_logs",
+        "import_jobs",
+        "reports"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Sanitized security/MCP audit trail, bulk import job records, and community abuse reports.",
+      "description": "Defined in `backend/migrations/001_baseline.sql`. `audit_logs` records actor, action, source (`rest`/`mcp`), result, request_id, and redacted metadata.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Written via `core/audit.py:write_audit` and queried by `modules/administration/service.py`."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql"
+        ],
+        "symbols": [
+          "audit_logs",
+          "import_jobs",
+          "reports"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_db_analytics",
+      "name": "Table: admin_statistics, analytics_hourly_rollups & infra_metrics_samples",
+      "other_names": [
+        "admin_statistics",
+        "analytics_hourly_rollups",
+        "infra_metrics_samples"
+      ],
+      "category_refs": [
+        "cat_data"
+      ],
+      "brief": "Platform-wide counters, hourly search/usage rollups, and periodic VPS container/Postgres resource samples.",
+      "description": "Defined in `001_baseline.sql` and `004_merge_revisions_search_telemetry.sql` to support admin dashboards and VPS capacity alerts without heavy APM infrastructure.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Populated by `modules/administration/monitoring.py` and queried by `modules/administration/service.py`."
+        }
+      ],
+      "metadata": {
+        "node_type": "data_model",
+        "files": [
+          "backend/migrations/001_baseline.sql",
+          "backend/migrations/004_merge_revisions_search_telemetry.sql"
+        ],
+        "symbols": [
+          "admin_statistics",
+          "analytics_hourly_rollups",
+          "infra_metrics_samples"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_api_v1",
+      "name": "HTTP API v1 Router & Body Guardrails",
+      "other_names": [
+        "api_v1.py",
+        "FastAPI app",
+        "/api/v1",
+        "/mcp"
+      ],
+      "category_refs": [
+        "cat_api"
+      ],
+      "brief": "FastAPI application exposing /api/v1/* REST endpoints, POST /mcp JSON-RPC endpoint (with ?profile & ?structured resolution and 2 MiB body cap), and POST /api/v1/repositories/{id}/drift.",
+      "description": "Primary HTTP interface in `backend/src/knn/interfaces/http/api_v1.py`. Enforces per-route request body caps (`KNN_MAX_JSON_BODY_BYTES=512KB` for standard JSON, `KNN_MAX_MCP_BODY_BYTES=2MiB` for `/mcp`, `KNN_MAX_IMPORT_BODY_BYTES=10MB` for imports), resolves MCP profile (`?profile` > `X-KNN-MCP-Profile` > local/server default `compact`), resolves `include_structured_content`, authenticates JWT or Key X tokens, and exposes stale-anchor drift checks.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Delegates business logic cleanly to domain modules and `interfaces/mcp/server.py:handle_mcp_rpc`."
+        }
+      ],
+      "metadata": {
+        "node_type": "api_contract",
+        "files": [
+          "backend/src/knn/interfaces/http/api_v1.py"
+        ],
+        "symbols": [
+          "app",
+          "POST /mcp",
+          "POST /api/v1/repositories/{repo_id}/drift"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mcp_server",
+      "name": "MCP JSON-RPC 2.0 Server & Profile Router",
+      "other_names": [
+        "mcp/server.py",
+        "handle_mcp_rpc",
+        "TOOL_DEFINITIONS"
+      ],
+      "category_refs": [
+        "cat_api"
+      ],
+      "brief": "MCP JSON-RPC 2.0 dispatcher supporting 24 handlers, compact (6-tool default, 4 read-only) vs full profiles, scope/repo guards, and built-in Project P prompts.",
+      "description": "Implements `handle_mcp_rpc`, `TOOL_DEFINITIONS`, `PROMPT_DEFINITIONS`, `_enforce_repo_scope`, `_check_tool_scope`, and `_dispatch_mutation` in `backend/src/knn/interfaces/mcp/server.py`. Defaults to `compact` profile (6 core tools, ~600 schema tokens, omitting `structuredContent`) while keeping all 24 handlers callable via `tools/call` and stripping internal `requiredScope` keys from `tools/list`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Audits every tool invocation via `core/audit.py:write_audit`."
+        }
+      ],
+      "metadata": {
+        "node_type": "api_contract",
+        "files": [
+          "backend/src/knn/interfaces/mcp/server.py"
+        ],
+        "symbols": [
+          "handle_mcp_rpc",
+          "TOOL_DEFINITIONS",
+          "PROMPT_DEFINITIONS",
+          "AUTO_OVERWRITE_MAX_NODES",
+          "_effective_auto_overwrite_max_nodes",
+          "_enforce_repo_scope",
+          "_check_tool_scope"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mcp_retrieval",
+      "name": "MCP Discovery & Retrieval Tools",
+      "other_names": [
+        "get_project_digest",
+        "search_nodes",
+        "get_node",
+        "query_context"
+      ],
+      "category_refs": [
+        "cat_api"
+      ],
+      "brief": "Core read-side MCP tools returning bounded L0/L1/L2 Markdown with code anchors, symbols, and incident edges.",
+      "description": "Implements `_tool_get_project_digest`, `_tool_search_nodes`, `_tool_get_node`, `_tool_query_context`, `_tool_get_knowledge_map`, and `_tool_list_repositories` in `backend/src/knn/interfaces/mcp/server.py`. `get_project_digest`, `search_nodes`, and `get_node` form the 3 read tools of the `compact` profile.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Calls `knowledge_graph/service.py` search, snapshot, digest, and node resolution routines."
+        }
+      ],
+      "metadata": {
+        "node_type": "api_contract",
+        "files": [
+          "backend/src/knn/interfaces/mcp/server.py"
+        ],
+        "symbols": [
+          "_tool_get_project_digest",
+          "_tool_search_nodes",
+          "_tool_get_node",
+          "_tool_query_context",
+          "_tool_get_knowledge_map"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mcp_impact",
+      "name": "MCP Impact & Path Tools",
+      "other_names": [
+        "analyze_change_impact",
+        "get_neighbors",
+        "find_path"
+      ],
+      "category_refs": [
+        "cat_api"
+      ],
+      "brief": "Graph traversal MCP tools exposing 1-2 hop directional upstream/downstream blast-radius analysis with files, symbols, and labeled edges.",
+      "description": "Implements `_tool_analyze_change_impact`, `_tool_get_neighbors`, and `_tool_find_path` in `backend/src/knn/interfaces/mcp/server.py`. `analyze_change_impact` is included in the 6-tool `compact` profile with a neutral, scientific tool description.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Renders upstream callers, downstream dependencies, code-anchor files/symbols, and directed edge arrows in one bounded call."
+        }
+      ],
+      "metadata": {
+        "node_type": "api_contract",
+        "files": [
+          "backend/src/knn/interfaces/mcp/server.py"
+        ],
+        "symbols": [
+          "_tool_analyze_change_impact",
+          "_tool_get_neighbors",
+          "_tool_find_path"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_mcp_mutations",
+      "name": "MCP Mutation & Project Sync Tools",
+      "other_names": [
+        "sync_project_delta",
+        "ingest_project_blueprint",
+        "manage_edges",
+        "upsert_node"
+      ],
+      "category_refs": [
+        "cat_api"
+      ],
+      "brief": "Write-side MCP tools routed via Dual-Mode Mutation Router for incremental delta sync, blueprint ingestion, section patching, and directed edge updates.",
+      "description": "Implements `_tool_sync_project_delta`, `_tool_ingest_project_blueprint`, `_tool_upsert_node`, `_tool_patch_node_section`, `_tool_manage_edges`, `_tool_batch_merge_graph`, and `_tool_delete_node` in `backend/src/knn/interfaces/mcp/server.py`. `sync_project_delta` and `ingest_project_blueprint` are the 2 write tools in the `compact` profile (omitted automatically for read-only Key X tokens).",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Invalidates Redis cache (`cache.invalidate_repo`) and records `node_revisions` when auto-applied."
+        }
+      ],
+      "metadata": {
+        "node_type": "api_contract",
+        "files": [
+          "backend/src/knn/interfaces/mcp/server.py"
+        ],
+        "symbols": [
+          "_tool_sync_project_delta",
+          "_tool_ingest_project_blueprint",
+          "_tool_upsert_node",
+          "_tool_patch_node_section",
+          "_tool_manage_edges",
+          "_tool_batch_merge_graph"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_fe_api",
+      "name": "Frontend HTTP API Client",
+      "other_names": [
+        "frontend/app/api.js",
+        "API_BASE"
+      ],
+      "category_refs": [
+        "cat_api"
+      ],
+      "brief": "Zero-build ES Module REST client resolving API_BASE from meta/window config with JWT bearer headers and token refresh.",
+      "description": "Implements `API_BASE`, `api`, `getAccessToken`, `getRefreshToken`, `setTokens`, `clearTokens`, and `consumeOAuthFragment` in `frontend/app/api.js` for the Vercel-hosted static frontend.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Connects the Vercel static UI to the AWS VPS FastAPI `/api/v1/*` endpoints."
+        }
+      ],
+      "metadata": {
+        "node_type": "api_contract",
+        "files": [
+          "frontend/app/api.js"
+        ],
+        "symbols": [
+          "API_BASE",
+          "api",
+          "getAccessToken",
+          "getRefreshToken",
+          "setTokens",
+          "clearTokens",
+          "consumeOAuthFragment"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_fe_app",
+      "name": "Frontend Application Shell",
+      "other_names": [
+        "frontend/app/app.js",
+        "SPA Shell"
+      ],
+      "category_refs": [
+        "cat_api"
+      ],
+      "brief": "Main zero-build ES Module SPA coordinator wiring repository selection, node inspection, graph canvas, AI panel, and account modals.",
+      "description": "Coordinates workspace state, navigation, search, node editing, and modal controllers in `frontend/app/app.js` without any bundler or framework runtime.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Imports `api.js`, `graph.js`, `ai_panel.js`, `account_io.js`, and `markdown_renderer.js`."
+        }
+      ],
+      "metadata": {
+        "node_type": "api_contract",
+        "files": [
+          "frontend/app/app.js"
+        ],
+        "symbols": [
+          "app"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_fe_graph",
+      "name": "Frontend Interactive Graph Engine",
+      "other_names": [
+        "frontend/app/graph.js",
+        "KnowledgeGraphEngine"
+      ],
+      "category_refs": [
+        "cat_api"
+      ],
+      "brief": "Interactive canvas/force graph renderer supporting directed edge arrows, relation labels, category colors, and impact highlighting.",
+      "description": "Implements `KnowledgeGraphEngine` and `NODE_SIZE_PERCENT` in `frontend/app/graph.js` to visualize undirected and Migration-006 directed labeled edges.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Consumes graph snapshots and edge directionality metadata from `api.js`."
+        }
+      ],
+      "metadata": {
+        "node_type": "api_contract",
+        "files": [
+          "frontend/app/graph.js"
+        ],
+        "symbols": [
+          "KnowledgeGraphEngine",
+          "NODE_SIZE_PERCENT"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_fe_ai",
+      "name": "Frontend AI Chat & Proposal Panel",
+      "other_names": [
+        "frontend/app/ai_panel.js",
+        "createAiPanel"
+      ],
+      "category_refs": [
+        "cat_api"
+      ],
+      "brief": "In-app AI chat interface with graph-grounded citations and 1-click BR-17 change proposal approval/rejection.",
+      "description": "Implements `createAiPanel` in `frontend/app/ai_panel.js`, rendering grounded responses via `markdown_renderer.js` and managing pending `change_proposals`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Communicates with `/api/v1/repositories/{id}/ai/*` and proposal endpoints via `api.js`."
+        }
+      ],
+      "metadata": {
+        "node_type": "api_contract",
+        "files": [
+          "frontend/app/ai_panel.js"
+        ],
+        "symbols": [
+          "createAiPanel"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_fe_account_md",
+      "name": "Frontend Account, IO & MCP Quick-Connect",
+      "other_names": [
+        "frontend/app/account_io.js",
+        "frontend/app/markdown_renderer.js",
+        "renderRichMarkdown"
+      ],
+      "category_refs": [
+        "cat_api"
+      ],
+      "brief": "Import/export modals, Key X MCP Quick-Connect snippets (/mcp?profile=compact), Local Settings modal, and zero-innerHTML safe Markdown renderer.",
+      "description": "Combines `createImportExportController`, `createAccountModalController`, and `createLocalSettingsModalController` in `frontend/app/account_io.js` with `renderRichMarkdown`, `sanitizeExternalUrl`, and `buildLexiconMatcher` in `frontend/app/markdown_renderer.js`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Strict zero-`innerHTML` DOM construction prevents XSS on Vercel under strict CSP; MCP Quick-Connect defaults to compact profile."
+        }
+      ],
+      "metadata": {
+        "node_type": "api_contract",
+        "files": [
+          "frontend/app/account_io.js",
+          "frontend/app/markdown_renderer.js"
+        ],
+        "symbols": [
+          "createImportExportController",
+          "createAccountModalController",
+          "createLocalSettingsModalController",
+          "renderRichMarkdown",
+          "sanitizeExternalUrl"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_wf_ingest",
+      "name": "Workflow: Project P Ingest & Blueprint Bootstrap",
+      "other_names": [
+        "ingest-project",
+        "Project P Ingest"
+      ],
+      "category_refs": [
+        "cat_wf"
+      ],
+      "brief": "Two-stage project onboarding: deterministic `knn scan` (0 LLM tokens) extracts modules, symbols, directed edges, and file hashes, followed by `ingest_project_blueprint`.",
+      "description": "Bootstraps a repository into KNN across `cli/knn_cli/bridge.py:scan_directory` -> MCP `ingest_project_blueprint` -> `import_export/service.py:ingest_project_blueprint`, creating the 7 canonical categories and auto-binding unbound Key X authorizations.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Eliminates cold-start LLM crawling cost for structural dependencies while allowing optional targeted LLM enrichment of architectural rules."
+        }
+      ],
+      "metadata": {
+        "node_type": "workflow",
+        "files": [
+          "cli/knn_cli/bridge.py",
+          "backend/src/knn/interfaces/mcp/server.py",
+          "backend/src/knn/modules/import_export/service.py"
+        ],
+        "symbols": [
+          "scan_directory",
+          "_tool_ingest_project_blueprint",
+          "ingest_project_blueprint"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_wf_impact",
+      "name": "Workflow: Pre-Edit Impact Analysis",
+      "other_names": [
+        "impact-analysis",
+        "Pre-Edit Blast Radius"
+      ],
+      "category_refs": [
+        "cat_wf"
+      ],
+      "brief": "Resolves target files/symbols/nodes and returns 1-2 hop directional upstream callers and downstream dependencies before modifying code.",
+      "description": "Executes MCP `analyze_change_impact` -> `knowledge_graph/service.py:analyze_change_impact` -> `traverse_impact_graph` so coding agents inspect impacted rules, APIs, and callers in a single bounded call before editing.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Avoids multi-turn recursive grep loops across large codebases."
+        }
+      ],
+      "metadata": {
+        "node_type": "workflow",
+        "files": [
+          "backend/src/knn/interfaces/mcp/server.py",
+          "backend/src/knn/modules/knowledge_graph/service.py"
+        ],
+        "symbols": [
+          "_tool_analyze_change_impact",
+          "analyze_change_impact",
+          "traverse_impact_graph"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_wf_sync",
+      "name": "Workflow: Post-Task Delta Sync & Drift Detection",
+      "other_names": [
+        "sync-delta",
+        "Drift Detection"
+      ],
+      "category_refs": [
+        "cat_wf"
+      ],
+      "brief": "Incrementally updates touched nodes, sections, edges, commit_sha, and file_hashes via sync_project_delta and detects stale anchors via POST /drift.",
+      "description": "After a coding task lands, agents call MCP `sync_project_delta` to persist changed anchors and record `node_revisions`. Subsequent sessions or CI can call `POST /api/v1/repositories/{repo_id}/drift` with current file hashes from `knn scan` to pinpoint stale nodes.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Keeps knowledge graph synchronized across fresh chat sessions at low incremental token cost."
+        }
+      ],
+      "metadata": {
+        "node_type": "workflow",
+        "files": [
+          "backend/src/knn/interfaces/mcp/server.py",
+          "backend/src/knn/interfaces/http/api_v1.py",
+          "backend/src/knn/modules/knowledge_graph/service.py"
+        ],
+        "symbols": [
+          "_tool_sync_project_delta",
+          "sync_project_delta",
+          "record_revision"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_wf_keyx",
+      "name": "Workflow: External Key X Authorization & Auto-Binding",
+      "other_names": [
+        "Key X Workflow",
+        "MCP Onboarding"
+      ],
+      "category_refs": [
+        "cat_wf"
+      ],
+      "brief": "Issues hashed account-level or repo-bound Key X tokens via UI/REST, validates scopes on /mcp, and auto-binds unbound tokens on first blueprint ingest.",
+      "description": "End-to-end external MCP auth flow across `frontend/app/account_io.js` -> `api_v1.py` -> `mcp_access/service.py` -> `mcp/server.py`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Read-only Key X tokens automatically see a 4-tool read-only compact schema on `tools/list`."
+        }
+      ],
+      "metadata": {
+        "node_type": "workflow",
+        "files": [
+          "backend/src/knn/modules/mcp_access/service.py",
+          "backend/src/knn/interfaces/mcp/server.py",
+          "frontend/app/account_io.js"
+        ],
+        "symbols": [
+          "create_authorization",
+          "resolve_mcp_context",
+          "bind_authorization_repository",
+          "_enforce_repo_scope"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_rule_scale",
+      "name": "Rule: Scale Cap <= 500 Nodes & AWS VPS Resource Budget",
+      "other_names": [
+        "500 Node Cap",
+        "VPS Budget Rule"
+      ],
+      "category_refs": [
+        "cat_rule"
+      ],
+      "brief": "Repositories are capped at <= 500 nodes in Server Mode (KNN_NODE_QUOTA=500) so PostgreSQL + Redis run comfortably on 2 vCPU / 4 GB RAM / 15 GB disk without vector DBs.",
+      "description": "Architectural decision capping Server Mode repositories at 500 nodes (`KNN_NODE_QUOTA=500`, `KNN_USER_REPO_QUOTA=2`, `KNN_MAX_MCP_BODY_BYTES=2097152`, `KNN_MAX_IMPORT_BODY_BYTES=10485760`) while keeping Local Mode unlimited (`0`). Deliberately avoids heavy ML/embedding or vector-DB sidecars so the entire backend fits in 2 vCPU / 4 GB RAM.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "PostgreSQL weighted FTS + `pg_trgm` + directed BFS provides deterministic sub-50ms retrieval at <= 500 nodes."
+        }
+      ],
+      "metadata": {
+        "node_type": "decision_rule",
+        "files": [
+          "backend/src/knn/core/config.py",
+          "infra/compose.yaml",
+          "infra/compose.app.yaml",
+          "infra/api/Dockerfile"
+        ],
+        "symbols": [
+          "Settings",
+          "KNN_NODE_QUOTA",
+          "KNN_MAX_MCP_BODY_BYTES"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_rule_br17",
+      "name": "Rule: BR-17 Dual-Mode Mutation & Auto-Overwrite Guardrail",
+      "other_names": [
+        "BR-17",
+        "Auto-Overwrite Guardrail"
+      ],
+      "category_refs": [
+        "cat_rule"
+      ],
+      "brief": "Forces human-reviewed BR-17 change_proposals whenever approval_mode=review OR a bulk overwrite exceeds AUTO_OVERWRITE_MAX_NODES (5 in Server Mode, configurable 20 in Local Mode).",
+      "description": "Prevents runaway automated agents from silently overwriting an entire knowledge graph. Even when `approval_mode='auto'` and `graph:write` is granted, `batch_merge_graph` with `conflict_strategy='overwrite'` forces `review` mode if `to_merge > _effective_auto_overwrite_max_nodes()` (`AUTO_OVERWRITE_MAX_NODES = 5` in Server Mode, `limits.auto_overwrite_max_nodes` in Local Mode). Proposals expire after `PROPOSAL_TTL_MINUTES = 30`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "All direct auto-mode writes record reversible `node_revisions` snapshots."
+        }
+      ],
+      "metadata": {
+        "node_type": "decision_rule",
+        "files": [
+          "backend/src/knn/interfaces/mcp/server.py",
+          "backend/src/knn/core/local_config.py",
+          "backend/src/knn/modules/ai/service.py"
+        ],
+        "symbols": [
+          "AUTO_OVERWRITE_MAX_NODES",
+          "_effective_auto_overwrite_max_nodes",
+          "PROPOSAL_TTL_MINUTES",
+          "_dispatch_mutation"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_rule_edges",
+      "name": "Rule: Migration 006 Directed vs Undirected Edge Uniqueness",
+      "other_names": [
+        "Edge Uniqueness Rule",
+        "Migration 006 Rule"
+      ],
+      "category_refs": [
+        "cat_rule"
+      ],
+      "brief": "Undirected edges default to relation_type='related' with symmetric deduplication; directed edges preserve from->to direction and support multiple labeled relations per pair.",
+      "description": "Enforced at both database level (`edges_undirected_uniq` and `edges_directed_uniq` in `006_directed_labeled_edges.sql`) and service level (`upsert_edge`, `create_edge`, `update_edge`, `normalize_relation_type` in `knowledge_graph/service.py`). Self-loops are always rejected; `relation_type` is trimmed and capped at 64 chars.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Enables accurate directional upstream/downstream impact traversal without breaking legacy undirected personal notes."
+        }
+      ],
+      "metadata": {
+        "node_type": "decision_rule",
+        "files": [
+          "backend/migrations/006_directed_labeled_edges.sql",
+          "backend/src/knn/modules/knowledge_graph/service.py"
+        ],
+        "symbols": [
+          "edges_undirected_uniq",
+          "edges_directed_uniq",
+          "upsert_edge",
+          "normalize_relation_type"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_rule_keyx",
+      "name": "Rule: Key X Scope Enforcement & Credential Redirect Guard",
+      "other_names": [
+        "Key X Security Rule",
+        "_NoRedirects Rule"
+      ],
+      "category_refs": [
+        "cat_rule"
+      ],
+      "brief": "Enforces repository binding + granular scopes on /mcp and blocks HTTP redirects in CLI stdio bridge via _NoRedirects so Bearer tokens never leak.",
+      "description": "Combines server-side Key X verification (`mcp_access/service.py:resolve_mcp_context`, `server.py:_enforce_repo_scope`, `_check_tool_scope` against `VALID_SCOPES`/`WRITE_SCOPES`) with client-side `_NoRedirects` (`HTTPRedirectHandler` returning `None`) in `cli/knn_cli/bridge.py:_send_rpc`.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Guarantees a repo-bound Key X receives 403 Forbidden if attempting to access another repository UUID."
+        }
+      ],
+      "metadata": {
+        "node_type": "decision_rule",
+        "files": [
+          "backend/src/knn/modules/mcp_access/service.py",
+          "backend/src/knn/interfaces/mcp/server.py",
+          "cli/knn_cli/bridge.py"
+        ],
+        "symbols": [
+          "VALID_SCOPES",
+          "WRITE_SCOPES",
+          "_enforce_repo_scope",
+          "_check_tool_scope",
+          "_NoRedirects",
+          "_send_rpc"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_rule_xss_audit",
+      "name": "Rule: Zero-innerHTML Frontend & Audit Secret Redaction",
+      "other_names": [
+        "Zero-innerHTML Rule",
+        "Secret Redaction Rule"
+      ],
+      "category_refs": [
+        "cat_rule"
+      ],
+      "brief": "Frontend renders all Markdown/UI strictly via DOM APIs (zero innerHTML, sanitized external URLs); backend redacts sensitive keys in audit_logs and local TOML API responses.",
+      "description": "Enforces XSS defense-in-depth in `frontend/app/markdown_renderer.js` (`renderRichMarkdown`, `sanitizeExternalUrl`) and secret hygiene in `backend/src/knn/core/audit.py` (`_is_sensitive_key`, `_sanitize_value`) and `local_config.py` (`MASKED_SECRET`).",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Prevents token exfiltration via Markdown injection, audit log dumps, or local settings endpoints."
+        }
+      ],
+      "metadata": {
+        "node_type": "decision_rule",
+        "files": [
+          "frontend/app/markdown_renderer.js",
+          "backend/src/knn/core/audit.py",
+          "backend/src/knn/core/local_config.py"
+        ],
+        "symbols": [
+          "renderRichMarkdown",
+          "sanitizeExternalUrl",
+          "_is_sensitive_key",
+          "_sanitize_value",
+          "MASKED_SECRET"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    },
+    {
+      "ref": "n_rule_mcp_compact",
+      "name": "Rule: MCP Compact Profile Default & No structuredContent Bloat",
+      "other_names": [
+        "Compact Profile Rule",
+        "MCP Schema Tax Rule"
+      ],
+      "category_refs": [
+        "cat_rule"
+      ],
+      "brief": "Defaults /mcp to profile=compact (6 core tools, ~600 schema tokens) and omits duplicate structuredContent JSON unless full/structured is explicitly requested.",
+      "description": "Reduces per-turn MCP tool schema tax by ~80% compared to exposing all 24 tools (~3,800+ tokens) and eliminates ~50% wire duplication from `structuredContent`. Resolved via `?profile` > `X-KNN-MCP-Profile` > `KNN_MCP_DEFAULT_PROFILE` (`compact` in both Server and Local Mode), while `tools/call` remains 100% backward-compatible for all 24 handlers.",
+      "sections": [
+        {
+          "title": "Implementation & Invariants",
+          "content": "Raw `file_hashes` drift maps are never leaked into `format_node_l2` Markdown output."
+        }
+      ],
+      "metadata": {
+        "node_type": "decision_rule",
+        "files": [
+          "backend/src/knn/interfaces/mcp/server.py",
+          "backend/src/knn/core/config.py",
+          "backend/src/knn/interfaces/http/api_v1.py"
+        ],
+        "symbols": [
+          "TOOL_DEFINITIONS",
+          "handle_mcp_rpc",
+          "KNN_MCP_DEFAULT_PROFILE"
+        ],
+        "commit_sha": "591422d37156bda0a42bf43009de31bbcb57dfa6"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source_ref": "n_home",
+      "target_ref": "n_split_deploy",
+      "is_directed": true,
+      "relation_type": "orchestrates"
+    },
+    {
+      "source_ref": "n_home",
+      "target_ref": "n_local_mode",
+      "is_directed": true,
+      "relation_type": "orchestrates"
+    },
+    {
+      "source_ref": "n_home",
+      "target_ref": "n_wire_format",
+      "is_directed": true,
+      "relation_type": "enforces"
+    },
+    {
+      "source_ref": "n_home",
+      "target_ref": "n_dual_mutation",
+      "is_directed": true,
+      "relation_type": "enforces"
+    },
+    {
+      "source_ref": "n_home",
+      "target_ref": "n_ci_gates",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_home",
+      "target_ref": "n_api_v1",
+      "is_directed": true,
+      "relation_type": "serves"
+    },
+    {
+      "source_ref": "n_home",
+      "target_ref": "n_mcp_server",
+      "is_directed": true,
+      "relation_type": "serves"
+    },
+    {
+      "source_ref": "n_home",
+      "target_ref": "n_fe_app",
+      "is_directed": true,
+      "relation_type": "serves"
+    },
+    {
+      "source_ref": "n_home",
+      "target_ref": "n_cli_main",
+      "is_directed": true,
+      "relation_type": "serves"
+    },
+    {
+      "source_ref": "n_split_deploy",
+      "target_ref": "n_api_v1",
+      "is_directed": true,
+      "relation_type": "orchestrates"
+    },
+    {
+      "source_ref": "n_split_deploy",
+      "target_ref": "n_infra_db",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_split_deploy",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_split_deploy",
+      "target_ref": "n_rule_scale",
+      "is_directed": true,
+      "relation_type": "enforces"
+    },
+    {
+      "source_ref": "n_local_mode",
+      "target_ref": "n_core_local_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_local_mode",
+      "target_ref": "n_cli_docker",
+      "is_directed": true,
+      "relation_type": "orchestrates"
+    },
+    {
+      "source_ref": "n_local_mode",
+      "target_ref": "n_api_v1",
+      "is_directed": true,
+      "relation_type": "orchestrates"
+    },
+    {
+      "source_ref": "n_core_local_config",
+      "target_ref": "n_core_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_core_local_config",
+      "target_ref": "n_core_errors",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_core_norm",
+      "target_ref": "n_core_errors",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_core_security",
+      "target_ref": "n_core_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_core_security",
+      "target_ref": "n_core_errors",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_core_audit",
+      "target_ref": "n_db_audit",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_infra_db",
+      "target_ref": "n_core_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_infra_cache",
+      "target_ref": "n_core_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_infra_email",
+      "target_ref": "n_core_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_cli_main",
+      "target_ref": "n_cli_bridge",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_cli_main",
+      "target_ref": "n_cli_docker",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_cli_bridge",
+      "target_ref": "n_api_v1",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_cli_bridge",
+      "target_ref": "n_mcp_server",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_cli_bridge",
+      "target_ref": "n_rule_keyx",
+      "is_directed": true,
+      "relation_type": "enforces"
+    },
+    {
+      "source_ref": "n_cli_docker",
+      "target_ref": "n_local_mode",
+      "is_directed": true,
+      "relation_type": "implements"
+    },
+    {
+      "source_ref": "n_cli_docker",
+      "target_ref": "n_core_local_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_mod_shim",
+      "target_ref": "n_cli_bridge",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_identity",
+      "target_ref": "n_core_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_mod_identity",
+      "target_ref": "n_core_security",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_identity",
+      "target_ref": "n_core_norm",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_identity",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_identity",
+      "target_ref": "n_infra_email",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_identity",
+      "target_ref": "n_db_users",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_identity",
+      "target_ref": "n_db_sessions",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_repos",
+      "target_ref": "n_core_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_mod_repos",
+      "target_ref": "n_core_norm",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_repos",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_repos",
+      "target_ref": "n_db_repos",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_repos",
+      "target_ref": "n_db_community",
+      "is_directed": true,
+      "relation_type": "reads_from"
+    },
+    {
+      "source_ref": "n_mod_kg_crud",
+      "target_ref": "n_mod_repos",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_crud",
+      "target_ref": "n_core_norm",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_crud",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_crud",
+      "target_ref": "n_mod_kg_edges",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_crud",
+      "target_ref": "n_db_nodes",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_kg_crud",
+      "target_ref": "n_db_sections",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_kg_crud",
+      "target_ref": "n_db_categories",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_kg_crud",
+      "target_ref": "n_db_repos",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_kg_resolve",
+      "target_ref": "n_core_norm",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_resolve",
+      "target_ref": "n_db_nodes",
+      "is_directed": true,
+      "relation_type": "reads_from"
+    },
+    {
+      "source_ref": "n_mod_kg_resolve",
+      "target_ref": "n_mod_kg_edges",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_edges",
+      "target_ref": "n_mod_repos",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_edges",
+      "target_ref": "n_mod_kg_resolve",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_edges",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_edges",
+      "target_ref": "n_db_edges",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_kg_edges",
+      "target_ref": "n_rule_edges",
+      "is_directed": true,
+      "relation_type": "enforces"
+    },
+    {
+      "source_ref": "n_mod_kg_search",
+      "target_ref": "n_mod_repos",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_search",
+      "target_ref": "n_core_norm",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_search",
+      "target_ref": "n_db_nodes",
+      "is_directed": true,
+      "relation_type": "reads_from"
+    },
+    {
+      "source_ref": "n_mod_kg_search",
+      "target_ref": "n_db_sections",
+      "is_directed": true,
+      "relation_type": "reads_from"
+    },
+    {
+      "source_ref": "n_mod_kg_search",
+      "target_ref": "n_db_categories",
+      "is_directed": true,
+      "relation_type": "reads_from"
+    },
+    {
+      "source_ref": "n_mod_kg_impact",
+      "target_ref": "n_mod_repos",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_impact",
+      "target_ref": "n_mod_kg_resolve",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_impact",
+      "target_ref": "n_db_nodes",
+      "is_directed": true,
+      "relation_type": "reads_from"
+    },
+    {
+      "source_ref": "n_mod_kg_impact",
+      "target_ref": "n_db_edges",
+      "is_directed": true,
+      "relation_type": "reads_from"
+    },
+    {
+      "source_ref": "n_mod_kg_sync",
+      "target_ref": "n_mod_kg_crud",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_sync",
+      "target_ref": "n_mod_kg_resolve",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_sync",
+      "target_ref": "n_mod_kg_edges",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_sync",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_kg_sync",
+      "target_ref": "n_db_revisions",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_kg_sync",
+      "target_ref": "n_db_repos",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_io_graph",
+      "target_ref": "n_mod_repos",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_io_graph",
+      "target_ref": "n_mod_kg_crud",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_io_graph",
+      "target_ref": "n_mod_kg_edges",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_io_graph",
+      "target_ref": "n_mod_mcp_access",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_io_graph",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_io_graph",
+      "target_ref": "n_core_audit",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_io_graph",
+      "target_ref": "n_db_nodes",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_io_graph",
+      "target_ref": "n_db_edges",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_io_tabular",
+      "target_ref": "n_mod_io_graph",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_io_tabular",
+      "target_ref": "n_db_audit",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_ai",
+      "target_ref": "n_core_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_mod_ai",
+      "target_ref": "n_core_local_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_mod_ai",
+      "target_ref": "n_mod_repos",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_ai",
+      "target_ref": "n_mod_kg_resolve",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_ai",
+      "target_ref": "n_mod_kg_crud",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_ai",
+      "target_ref": "n_mod_kg_search",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_ai",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_ai",
+      "target_ref": "n_db_proposals",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_ai",
+      "target_ref": "n_db_ai",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_mcp_access",
+      "target_ref": "n_core_security",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_mcp_access",
+      "target_ref": "n_mod_repos",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_mcp_access",
+      "target_ref": "n_db_mcp_auth",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_mcp_access",
+      "target_ref": "n_rule_keyx",
+      "is_directed": true,
+      "relation_type": "enforces"
+    },
+    {
+      "source_ref": "n_mod_community",
+      "target_ref": "n_mod_repos",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_community",
+      "target_ref": "n_core_audit",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_community",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_community",
+      "target_ref": "n_db_community",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_community",
+      "target_ref": "n_db_audit",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_admin",
+      "target_ref": "n_mod_repos",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_admin",
+      "target_ref": "n_mod_monitoring",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_admin",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_admin",
+      "target_ref": "n_db_users",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_admin",
+      "target_ref": "n_db_audit",
+      "is_directed": true,
+      "relation_type": "reads_from"
+    },
+    {
+      "source_ref": "n_mod_admin",
+      "target_ref": "n_db_analytics",
+      "is_directed": true,
+      "relation_type": "reads_from"
+    },
+    {
+      "source_ref": "n_mod_monitoring",
+      "target_ref": "n_infra_db",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_monitoring",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_monitoring",
+      "target_ref": "n_db_analytics",
+      "is_directed": true,
+      "relation_type": "writes_to"
+    },
+    {
+      "source_ref": "n_mod_seeds",
+      "target_ref": "n_mod_repos",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_seeds",
+      "target_ref": "n_mod_io_graph",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_core_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_core_local_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_infra_db",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_identity",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_repos",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_kg_crud",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_kg_edges",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_kg_search",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_kg_impact",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_kg_sync",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_io_graph",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_io_tabular",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_ai",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_mcp_access",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_community",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mod_admin",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_mcp_server",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_api_v1",
+      "target_ref": "n_rule_mcp_compact",
+      "is_directed": true,
+      "relation_type": "enforces"
+    },
+    {
+      "source_ref": "n_mcp_server",
+      "target_ref": "n_mcp_retrieval",
+      "is_directed": true,
+      "relation_type": "orchestrates"
+    },
+    {
+      "source_ref": "n_mcp_server",
+      "target_ref": "n_mcp_impact",
+      "is_directed": true,
+      "relation_type": "orchestrates"
+    },
+    {
+      "source_ref": "n_mcp_server",
+      "target_ref": "n_mcp_mutations",
+      "is_directed": true,
+      "relation_type": "orchestrates"
+    },
+    {
+      "source_ref": "n_mcp_server",
+      "target_ref": "n_core_audit",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_server",
+      "target_ref": "n_core_local_config",
+      "is_directed": true,
+      "relation_type": "depends_on"
+    },
+    {
+      "source_ref": "n_mcp_server",
+      "target_ref": "n_wire_format",
+      "is_directed": true,
+      "relation_type": "implements"
+    },
+    {
+      "source_ref": "n_mcp_server",
+      "target_ref": "n_dual_mutation",
+      "is_directed": true,
+      "relation_type": "implements"
+    },
+    {
+      "source_ref": "n_mcp_server",
+      "target_ref": "n_rule_br17",
+      "is_directed": true,
+      "relation_type": "enforces"
+    },
+    {
+      "source_ref": "n_mcp_server",
+      "target_ref": "n_rule_mcp_compact",
+      "is_directed": true,
+      "relation_type": "enforces"
+    },
+    {
+      "source_ref": "n_mcp_server",
+      "target_ref": "n_rule_keyx",
+      "is_directed": true,
+      "relation_type": "enforces"
+    },
+    {
+      "source_ref": "n_mcp_retrieval",
+      "target_ref": "n_mod_kg_search",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_retrieval",
+      "target_ref": "n_mod_kg_crud",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_retrieval",
+      "target_ref": "n_mod_kg_resolve",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_retrieval",
+      "target_ref": "n_mod_kg_sync",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_impact",
+      "target_ref": "n_mod_kg_impact",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_impact",
+      "target_ref": "n_mod_kg_resolve",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_mutations",
+      "target_ref": "n_mod_kg_crud",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_mutations",
+      "target_ref": "n_mod_kg_resolve",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_mutations",
+      "target_ref": "n_mod_kg_edges",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_mutations",
+      "target_ref": "n_mod_kg_sync",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_mutations",
+      "target_ref": "n_mod_io_graph",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_mutations",
+      "target_ref": "n_mod_ai",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mcp_mutations",
+      "target_ref": "n_infra_cache",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_fe_api",
+      "target_ref": "n_api_v1",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_fe_app",
+      "target_ref": "n_fe_api",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_fe_app",
+      "target_ref": "n_fe_graph",
+      "is_directed": true,
+      "relation_type": "orchestrates"
+    },
+    {
+      "source_ref": "n_fe_app",
+      "target_ref": "n_fe_ai",
+      "is_directed": true,
+      "relation_type": "orchestrates"
+    },
+    {
+      "source_ref": "n_fe_app",
+      "target_ref": "n_fe_account_md",
+      "is_directed": true,
+      "relation_type": "orchestrates"
+    },
+    {
+      "source_ref": "n_fe_graph",
+      "target_ref": "n_fe_api",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_fe_graph",
+      "target_ref": "n_db_edges",
+      "is_directed": true,
+      "relation_type": "reads_from"
+    },
+    {
+      "source_ref": "n_fe_ai",
+      "target_ref": "n_fe_api",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_fe_ai",
+      "target_ref": "n_fe_account_md",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_fe_account_md",
+      "target_ref": "n_fe_api",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_fe_account_md",
+      "target_ref": "n_rule_xss_audit",
+      "is_directed": true,
+      "relation_type": "enforces"
+    },
+    {
+      "source_ref": "n_wf_ingest",
+      "target_ref": "n_cli_bridge",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_wf_ingest",
+      "target_ref": "n_mcp_mutations",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_wf_ingest",
+      "target_ref": "n_mod_io_graph",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_wf_impact",
+      "target_ref": "n_mcp_impact",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_wf_impact",
+      "target_ref": "n_mod_kg_impact",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_wf_sync",
+      "target_ref": "n_mcp_mutations",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_wf_sync",
+      "target_ref": "n_mod_kg_sync",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_wf_sync",
+      "target_ref": "n_api_v1",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_wf_keyx",
+      "target_ref": "n_mod_mcp_access",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_wf_keyx",
+      "target_ref": "n_mcp_server",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_wf_keyx",
+      "target_ref": "n_fe_account_md",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_benchmark",
+      "target_ref": "n_mcp_server",
+      "is_directed": true,
+      "relation_type": "calls"
+    },
+    {
+      "source_ref": "n_mod_benchmark",
+      "target_ref": "n_cli_bridge",
+      "is_directed": true,
+      "relation_type": "calls"
+    }
+  ]
+}

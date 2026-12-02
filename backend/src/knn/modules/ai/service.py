@@ -7,12 +7,14 @@ from decimal import Decimal, InvalidOperation
 import json
 import logging
 import re
+import time
 from typing import Any
 from uuid import UUID
 
 import httpx
 
-from knn.core.config import load_llm_runtime_config
+from knn.core import local_config
+from knn.core.config import load_llm_runtime_config, settings
 from knn.core.errors import AppError
 from knn.core.normalization import match_term_in_text, normalize_text, parse_uuid, validate_text
 from knn.modules.knowledge_graph import service as graph_service
@@ -55,12 +57,14 @@ except ImportError:  # pragma: no cover - fallback when audit module is not yet 
 logger = logging.getLogger(__name__)
 
 SUPPORTED_PROPOSAL_OPS = frozenset(
-    {"create_node", "update_node", "delete_node", "create_edge", "remove_edge"}
+    {"create_node", "update_node", "delete_node", "create_edge", "remove_edge", "batch_merge_graph"}
 )
 PROPOSAL_TTL_MINUTES = 30
 
 DEFAULT_MODEL_KEY = "deepseek"
 DEFAULT_THINKING_LEVEL = "none"
+DEFAULT_APPROVAL_MODE = "review"
+VALID_APPROVAL_MODES = frozenset({"review", "auto"})
 DEFAULT_CONVERSATION_TITLE = "Cuộc hội thoại mới"
 AUTO_TITLE_PLACEHOLDERS = frozenset({"Cuộc hội thoại mới", "Hội thoại mới", ""})
 MAX_TOOL_ROUNDS = 4
@@ -86,6 +90,7 @@ _PROPOSAL_SELECT = """
 _CONVERSATION_SUMMARY_SELECT = """
     SELECT c.id::text, c.user_id::text, c.repository_id::text,
            c.title, c.model_key, c.thinking_level,
+           COALESCE(c.approval_mode, 'review') AS approval_mode,
            c.created_at, c.updated_at,
            COALESCE(agg.message_count, 0)::int AS message_count,
            agg.last_message,
@@ -135,6 +140,32 @@ def _to_decimal(value: object) -> Decimal:
 
 
 def _build_model_catalog(llm_cfg: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    if settings.is_local_mode:
+        lcfg = local_config.get_local_config()["llm"]
+        default_key = str(lcfg.get("default_model") or "").strip()
+        daily_limit = int(lcfg.get("daily_quota") or 0)
+        timeout = float(lcfg.get("timeout_seconds") or 60.0)
+        catalog: list[dict[str, Any]] = []
+        for entry in lcfg.get("models") or []:
+            key = str(entry.get("key") or "").strip()
+            if not key:
+                continue
+            catalog.append(
+                {
+                    "key": key,
+                    "model_id": str(entry.get("model") or "").strip(),
+                    "label": str(entry.get("label") or key).strip() or key,
+                    "daily_limit": daily_limit,
+                    "is_default": key == default_key,
+                    "api_base": str(entry.get("api_base") or "").strip(),
+                    "api_key": local_config.resolve_model_api_key(entry),
+                    "timeout": timeout,
+                }
+            )
+        if catalog and not any(item["is_default"] for item in catalog):
+            catalog[0]["is_default"] = True
+        return catalog
+
     cfg = llm_cfg if llm_cfg is not None else load_llm_runtime_config()
     return [
         {
@@ -159,6 +190,15 @@ def _build_model_catalog(llm_cfg: dict[str, Any] | None = None) -> list[dict[str
             "is_default": False,
         },
     ]
+
+
+def _default_model_key(catalog: list[dict[str, Any]]) -> str:
+    for item in catalog:
+        if item.get("is_default"):
+            return str(item["key"])
+    if catalog:
+        return str(catalog[0]["key"])
+    return DEFAULT_MODEL_KEY
 
 
 def _validate_model_key(
@@ -197,6 +237,19 @@ def _validate_thinking_level(raw: object, *, default: str | None = DEFAULT_THINK
     return lvl
 
 
+def _validate_approval_mode(raw: object, *, default: str | None = DEFAULT_APPROVAL_MODE) -> str:
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        if default is not None:
+            return default
+        raise AppError(400, "validation_error", "Chế độ phê duyệt không hợp lệ.")
+    if not isinstance(raw, str):
+        raise AppError(400, "validation_error", "Chế độ phê duyệt phải là chuỗi ký tự.")
+    mode = raw.strip().lower()
+    if mode not in VALID_APPROVAL_MODES:
+        raise AppError(400, "validation_error", "Chế độ phê duyệt phải là 'review' hoặc 'auto'.")
+    return mode
+
+
 def _derive_conversation_title(message: str) -> str:
     cleaned = " ".join((message or "").strip().split())
     if not cleaned:
@@ -214,6 +267,7 @@ def _serialize_conversation_row(row: dict[str, Any]) -> dict[str, Any]:
         "title": row.get("title") or DEFAULT_CONVERSATION_TITLE,
         "model_key": row.get("model_key") or DEFAULT_MODEL_KEY,
         "thinking_level": row.get("thinking_level") or DEFAULT_THINKING_LEVEL,
+        "approval_mode": row.get("approval_mode") or DEFAULT_APPROVAL_MODE,
         "message_count": int(row.get("message_count") or 0),
         "last_message": row.get("last_message"),
         "total_tokens": int(row.get("total_tokens") or 0),
@@ -246,6 +300,7 @@ def _serialize_message_row(row: dict[str, Any]) -> dict[str, Any]:
 def list_models(conn, actor: dict) -> dict[str, Any]:
     llm_cfg = load_llm_runtime_config()
     catalog = _build_model_catalog(llm_cfg)
+    default_key = _default_model_key(catalog)
     today_utc = datetime.now(timezone.utc).date()
     usage_rows = conn.execute(
         """
@@ -261,6 +316,8 @@ def list_models(conn, actor: dict) -> dict[str, Any]:
     for item in catalog:
         used = used_by_key.get(item["key"], 0)
         limit = int(item["daily_limit"])
+        remaining = None if limit <= 0 else max(0, limit - used)
+        available = True if limit <= 0 else (remaining is not None and remaining > 0)
         models_out.append(
             {
                 "key": item["key"],
@@ -268,18 +325,117 @@ def list_models(conn, actor: dict) -> dict[str, Any]:
                 "label": item["label"],
                 "daily_limit": limit,
                 "used_today": used,
-                "remaining_today": max(0, limit - used),
+                "remaining_today": remaining,
+                "available": available,
                 "is_default": bool(item["is_default"]),
             }
         )
 
+    if settings.is_local_mode:
+        llm_configured = any(bool(item.get("api_base") and item.get("model_id")) for item in catalog)
+    else:
+        llm_configured = bool(llm_cfg["llm_configured"])
+
     return {
-        "llm_configured": bool(llm_cfg["llm_configured"]),
-        "default_model_key": DEFAULT_MODEL_KEY,
+        "llm_configured": llm_configured,
+        "default_model_key": default_key,
         "default_thinking_level": DEFAULT_THINKING_LEVEL,
         "thinking_levels": [dict(item) for item in THINKING_LEVELS],
         "models": models_out,
     }
+
+
+def test_llm_connection(model_key_or_cfg: dict[str, Any] | str | None) -> dict[str, Any]:
+    """Probe an OpenAI-compatible LLM endpoint (Ollama, LM Studio, OpenRouter, OpenAI)."""
+    lcfg = local_config.get_local_config()["llm"]
+    saved_by_key = {m["key"]: m for m in lcfg.get("models") or []}
+
+    if isinstance(model_key_or_cfg, str):
+        cfg: dict[str, Any] = {"key": model_key_or_cfg.strip()}
+    elif isinstance(model_key_or_cfg, dict):
+        cfg = dict(model_key_or_cfg)
+    else:
+        cfg = {"key": lcfg.get("default_model", "")}
+
+    lookup_key = str(cfg.get("key") or cfg.get("model_key") or "").strip()
+    saved = saved_by_key.get(lookup_key)
+
+    api_base = str(cfg.get("api_base") or (saved.get("api_base") if saved else "") or "").strip()
+    model_name = str(cfg.get("model") or cfg.get("model_id") or (saved.get("model") if saved else "") or "").strip()
+
+    raw_key = cfg.get("api_key")
+    if isinstance(raw_key, str) and raw_key.strip() and raw_key.strip() != local_config.MASKED_SECRET:
+        api_key = raw_key.strip()
+    elif cfg.get("api_key_env"):
+        api_key = local_config.resolve_model_api_key({"api_key": "", "api_key_env": cfg.get("api_key_env")})
+    elif saved is not None:
+        api_key = local_config.resolve_model_api_key(saved)
+    else:
+        api_key = ""
+
+    try:
+        timeout = min(max(1.0, float(cfg.get("timeout_seconds") or 8.0)), 15.0)
+    except (TypeError, ValueError):
+        timeout = 8.0
+
+    if not api_base:
+        return {
+            "ok": False,
+            "status": None,
+            "message": "Thiếu địa chỉ api_base để kiểm tra kết nối.",
+            "latency_ms": 0.0,
+        }
+
+    headers: dict[str, str] = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    base = api_base.rstrip("/")
+    t0 = time.perf_counter()
+    try:
+        with httpx.Client(timeout=timeout) as client:
+            resp = client.get(f"{base}/models", headers=headers)
+            if resp.status_code in (404, 405) and model_name:
+                resp = client.post(
+                    f"{base}/chat/completions",
+                    headers=headers,
+                    json={
+                        "model": model_name,
+                        "messages": [{"role": "user", "content": "ping"}],
+                        "max_tokens": 1,
+                    },
+                )
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        if 200 <= resp.status_code < 300:
+            return {
+                "ok": True,
+                "status": resp.status_code,
+                "message": "Kết nối LLM thành công.",
+                "latency_ms": latency_ms,
+            }
+        snippet = (resp.text or "").strip()[:200]
+        return {
+            "ok": False,
+            "status": resp.status_code,
+            "message": f"HTTP {resp.status_code}: {snippet or 'Endpoint trả về lỗi.'}",
+            "latency_ms": latency_ms,
+        }
+    except httpx.TimeoutException:
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        return {
+            "ok": False,
+            "status": None,
+            "message": f"Quá thời gian chờ ({timeout:.1f}s) khi kết nối tới {base}.",
+            "latency_ms": latency_ms,
+        }
+    except httpx.HTTPError as exc:
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        return {
+            "ok": False,
+            "status": None,
+            "message": f"Không thể kết nối tới {base}: {exc}",
+            "latency_ms": latency_ms,
+        }
 
 
 def _fetch_repo_nodes(conn, repo_id: str) -> list[dict]:
@@ -293,7 +449,7 @@ def _fetch_repo_nodes(conn, repo_id: str) -> list[dict]:
                      WHERE a.node_id = n.id ORDER BY a.normalized_alias, a.id) AS normalized_aliases,
                ARRAY(SELECT c.name FROM node_categories nc JOIN categories c ON nc.category_id = c.id
                      WHERE nc.node_id = n.id ORDER BY nc.is_primary DESC, c.name) AS categories,
-               ARRAY(SELECT (CASE WHEN e.node_a_id = n.id THEN e.node_b_id ELSE e.node_a_id END)::text
+               ARRAY(SELECT DISTINCT (CASE WHEN e.node_a_id = n.id THEN e.node_b_id ELSE e.node_a_id END)::text
                      FROM edges e WHERE e.repository_id = n.repository_id
                      AND (e.node_a_id = n.id OR e.node_b_id = n.id) ORDER BY 1) AS neighbors
         FROM nodes n
@@ -399,7 +555,11 @@ def tool_get_center_and_neighbors(
     edge_rows = conn.execute(
         """
         SELECT (CASE WHEN e.node_a_id = %s THEN e.node_b_id ELSE e.node_a_id END)::text AS neighbor_id,
-               e.source AS edge_source
+               e.node_a_id::text AS node_a_id,
+               e.node_b_id::text AS node_b_id,
+               e.source AS edge_source,
+               e.is_directed,
+               e.relation_type
         FROM edges e
         JOIN nodes n ON n.id = (CASE WHEN e.node_a_id = %s THEN e.node_b_id ELSE e.node_a_id END)
         WHERE e.repository_id = %s AND (e.node_a_id = %s OR e.node_b_id = %s)
@@ -421,6 +581,17 @@ def tool_get_center_and_neighbors(
             continue
         raw_desc = (nb.get("description") or "").strip()
         desc_excerpt = raw_desc[:497].rstrip() + "..." if len(raw_desc) > 500 else raw_desc
+        is_directed = bool(erow.get("is_directed", False))
+        rel_type = erow.get("relation_type") or "related"
+        if not is_directed:
+            edge_direction = "undirected"
+            edge_display = f"<-> [{rel_type}]" if rel_type != "related" else "<->"
+        elif erow.get("node_a_id") == center["id"]:
+            edge_direction = "outgoing"
+            edge_display = f"-> [{rel_type}]"
+        else:
+            edge_direction = "incoming"
+            edge_display = f"<- [{rel_type}]"
         neighbors_payload.append(
             {
                 "id": nb["id"],
@@ -429,7 +600,11 @@ def tool_get_center_and_neighbors(
                 "description": desc_excerpt,
                 "aliases": list(nb.get("aliases") or []),
                 "categories": list(nb.get("categories") or []),
-                "edge_source": erow["edge_source"],
+                "edge_source": erow.get("edge_source") or "manual",
+                "is_directed": is_directed,
+                "relation_type": rel_type,
+                "edge_direction": edge_direction,
+                "edge_display": edge_display,
             }
         )
         if referenced_nodes is not None:
@@ -460,10 +635,12 @@ def tool_create_node(
     repo: dict,
     args: dict,
     *,
+    approval_mode: str = DEFAULT_APPROVAL_MODE,
     created_proposals: list[dict] | None = None,
+    applied_revisions: list[dict] | None = None,
     request_id: str = "",
 ) -> dict[str, Any]:
-    """Create a BR-17 draft proposal for a new node, resolving neighbor UUIDs or names."""
+    """Create a new node directly (with revision) in auto mode, or a BR-17 draft proposal in review mode."""
     if not repo.get("editable"):
         raise AppError(
             403,
@@ -507,32 +684,56 @@ def tool_create_node(
             if target_id not in resolved_neighbors:
                 resolved_neighbors.append(target_id)
 
-    proposal_payload: dict[str, Any] = {
-        "op": "create_node",
+    node_data: dict[str, Any] = {
         "name": name,
         "auto_link": bool(args.get("auto_link", True)) if args.get("auto_link") is not None else True,
     }
     if args.get("brief") is not None:
-        proposal_payload["brief"] = str(args.get("brief"))
+        node_data["brief"] = str(args.get("brief"))
     if args.get("description") is not None:
-        proposal_payload["description"] = str(args.get("description"))
+        node_data["description"] = str(args.get("description"))
     if args.get("categories") is not None:
         if not isinstance(args["categories"], list):
             raise AppError(400, "validation_error", "Danh sách phân loại không hợp lệ.")
-        proposal_payload["categories"] = [str(c).strip() for c in args["categories"] if str(c).strip()]
+        node_data["categories"] = [str(c).strip() for c in args["categories"] if str(c).strip()]
     if args.get("aliases") is not None:
         if not isinstance(args["aliases"], list):
             raise AppError(400, "validation_error", "Danh sách alias không hợp lệ.")
-        proposal_payload["aliases"] = [str(a).strip() for a in args["aliases"] if str(a).strip()]
+        node_data["aliases"] = [str(a).strip() for a in args["aliases"] if str(a).strip()]
     if resolved_neighbors:
-        proposal_payload["neighbors"] = resolved_neighbors
+        node_data["neighbors"] = resolved_neighbors
 
+    if approval_mode == "auto":
+        created = graph_service.create_node(conn, actor, repo["id"], node_data)
+        revision = graph_service.record_revision(
+            conn,
+            repo_id=repo["id"],
+            node_id=created["id"],
+            actor_id=actor["id"],
+            source="ai",
+            operation="create_node",
+            before_snapshot=None,
+            after_snapshot=created,
+        )
+        if applied_revisions is not None:
+            applied_revisions.append(revision)
+        return {
+            "status": "auto_applied",
+            "mode": "auto_applied",
+            "revision_id": revision["id"],
+            "node_id": created["id"],
+            "name": created["name"],
+            "note": "Đã tạo Node trực tiếp vào kho (có thể hoàn tác 1 chạm trong tab Lịch sử).",
+        }
+
+    proposal_payload = {"op": "create_node", **node_data}
     proposal = create_proposal(conn, actor, repo["id"], proposal_payload, source="ai", request_id=request_id)
     if created_proposals is not None:
         created_proposals.append(proposal)
 
     return {
         "status": "proposal_created",
+        "mode": "proposal_created",
         "proposal_id": proposal["id"],
         "name": proposal["payload"]["name"],
         "note": "Đã tạo đề xuất tạo Node mới, chủ kho có thể bấm Duyệt & Áp dụng ngay trên khung chat.",
@@ -542,7 +743,114 @@ def tool_create_node(
 create_node_tool = tool_create_node
 
 
-def _build_agent_tools_schema(editable: bool) -> list[dict[str, Any]]:
+def tool_patch_node_section(
+    conn,
+    actor: dict,
+    repo: dict,
+    args: dict,
+    *,
+    approval_mode: str = DEFAULT_APPROVAL_MODE,
+    created_proposals: list[dict] | None = None,
+    applied_revisions: list[dict] | None = None,
+    request_id: str = "",
+) -> dict[str, Any]:
+    """Patch a node's section or append description directly in auto mode, or create a BR-17 update proposal."""
+    if not repo.get("editable"):
+        raise AppError(
+            403,
+            "forbidden",
+            "Kho tri thức đang ở chế độ chỉ đọc (read-only), không thể chỉnh sửa Node.",
+        )
+    if not isinstance(args, dict):
+        raise AppError(400, "validation_error", "Tham số cập nhật mục Node không hợp lệ.")
+
+    ref = ""
+    for key in ("node_id", "node_name", "node_ref", "name"):
+        val = args.get(key)
+        if isinstance(val, str) and val.strip():
+            ref = val.strip()
+            break
+    if not ref:
+        raise AppError(400, "validation_error", "Cần cung cấp node_id hoặc node_name để cập nhật mục nội dung.")
+
+    resolved = graph_service.resolve_node_ref(conn, repo["id"], ref)
+    current = graph_service.get_node(conn, actor, repo["id"], resolved["id"])
+    patch_data = {
+        k: v
+        for k, v in args.items()
+        if k in ("action", "section_title", "content", "append_description") and v is not None
+    }
+
+    if approval_mode == "auto":
+        updated = graph_service.patch_node_section(conn, actor, repo["id"], current["id"], patch_data)
+        revision = graph_service.record_revision(
+            conn,
+            repo_id=repo["id"],
+            node_id=updated["id"],
+            actor_id=actor["id"],
+            source="ai",
+            operation="patch_node_section",
+            before_snapshot=current,
+            after_snapshot=updated,
+        )
+        if applied_revisions is not None:
+            applied_revisions.append(revision)
+        return {
+            "status": "auto_applied",
+            "mode": "auto_applied",
+            "revision_id": revision["id"],
+            "node_id": updated["id"],
+            "name": updated["name"],
+            "note": "Đã cập nhật trực tiếp nội dung Node (có thể hoàn tác 1 chạm trong tab Lịch sử).",
+        }
+
+    updates: dict[str, Any] = {}
+    append_desc = patch_data.get("append_description")
+    if isinstance(append_desc, str) and append_desc.strip():
+        base_desc = (current.get("description") or "").rstrip()
+        updates["description"] = f"{base_desc}\n\n{append_desc.strip()}" if base_desc else append_desc.strip()
+
+    sec_title = patch_data.get("section_title")
+    if isinstance(sec_title, str) and sec_title.strip():
+        action = str(patch_data.get("action") or "upsert").strip().lower()
+        target_norm = normalize_text(sec_title)
+        sections = [dict(s) for s in (current.get("sections") or [])]
+        if action == "delete":
+            sections = [s for s in sections if normalize_text(s.get("title") or "") != target_norm]
+        else:
+            content = str(patch_data.get("content") or "")
+            replaced = False
+            for s in sections:
+                if normalize_text(s.get("title") or "") == target_norm:
+                    s["title"] = sec_title.strip()
+                    s["content"] = content
+                    replaced = True
+                    break
+            if not replaced:
+                sections.append({"title": sec_title.strip(), "content": content})
+        updates["sections"] = sections
+
+    proposal = create_proposal(
+        conn,
+        actor,
+        repo["id"],
+        {"op": "update_node", "node_id": current["id"], **updates},
+        source="ai",
+        request_id=request_id,
+    )
+    if created_proposals is not None:
+        created_proposals.append(proposal)
+
+    return {
+        "status": "proposal_created",
+        "mode": "proposal_created",
+        "proposal_id": proposal["id"],
+        "name": current["name"],
+        "note": "Đã tạo đề xuất cập nhật nội dung Node, chủ kho có thể bấm Duyệt & Áp dụng ngay trên khung chat.",
+    }
+
+
+def _build_agent_tools_schema(editable: bool, approval_mode: str = DEFAULT_APPROVAL_MODE) -> list[dict[str, Any]]:
     tools: list[dict[str, Any]] = [
         {
             "type": "function",
@@ -570,15 +878,17 @@ def _build_agent_tools_schema(editable: bool) -> list[dict[str, Any]]:
         }
     ]
     if editable:
+        mode_hint = (
+            "Applies directly with undo revision history."
+            if approval_mode == "auto"
+            else "Creates an owner-approvable BR-17 change proposal."
+        )
         tools.append(
             {
                 "type": "function",
                 "function": {
                     "name": "create_node",
-                    "description": (
-                        "Propose creating a new knowledge node in the user's repository via an "
-                        "owner-approvable BR-17 change proposal."
-                    ),
+                    "description": f"Create a new knowledge node in the user's repository. {mode_hint}",
                     "parameters": {
                         "type": "object",
                         "properties": {
@@ -623,6 +933,32 @@ def _build_agent_tools_schema(editable: bool) -> list[dict[str, Any]]:
                 },
             }
         )
+        tools.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": "patch_node_section",
+                    "description": (
+                        f"Upsert or delete a section on an existing node, or append text to its description. {mode_hint}"
+                    ),
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "node_id": {"type": "string", "description": "UUID of the target node."},
+                            "node_name": {"type": "string", "description": "Exact name or alias of the target node."},
+                            "action": {"type": "string", "enum": ["upsert", "delete"], "default": "upsert"},
+                            "section_title": {"type": "string", "description": "Title of the section to upsert or delete."},
+                            "content": {"type": "string", "description": "Markdown content for the section."},
+                            "append_description": {
+                                "type": "string",
+                                "description": "Optional Markdown text to append to the node's main description.",
+                            },
+                        },
+                        "additionalProperties": False,
+                    },
+                },
+            }
+        )
     return tools
 
 
@@ -633,9 +969,11 @@ def _execute_agent_tool(
     tool_name: str,
     tool_args: dict[str, Any],
     *,
+    approval_mode: str = DEFAULT_APPROVAL_MODE,
     center_node_id: str | None,
     referenced_nodes: list[dict],
     created_proposals: list[dict],
+    applied_revisions: list[dict] | None = None,
     request_id: str = "",
 ) -> tuple[dict[str, Any], str]:
     """Execute one agent tool inside a DB savepoint so errors never abort the outer chat transaction."""
@@ -663,10 +1001,28 @@ def _execute_agent_tool(
                     actor,
                     repo,
                     tool_args,
+                    approval_mode=approval_mode,
                     created_proposals=created_proposals,
+                    applied_revisions=applied_revisions,
                     request_id=request_id,
                 )
-                summary = f"Tạo đề xuất Node mới '{res['name']}'"
+                verb = "Tạo trực tiếp Node" if res.get("status") == "auto_applied" else "Tạo đề xuất Node mới"
+                summary = f"{verb} '{res['name']}'"
+                return res, summary
+
+            if tool_name == "patch_node_section":
+                res = tool_patch_node_section(
+                    conn,
+                    actor,
+                    repo,
+                    tool_args,
+                    approval_mode=approval_mode,
+                    created_proposals=created_proposals,
+                    applied_revisions=applied_revisions,
+                    request_id=request_id,
+                )
+                verb = "Cập nhật trực tiếp mục của Node" if res.get("status") == "auto_applied" else "Đề xuất cập nhật Node"
+                summary = f"{verb} '{res['name']}'"
                 return res, summary
 
             return (
@@ -796,8 +1152,9 @@ def _build_grounded_context(
         if c_desc:
             context_lines.append(f"  Description: {c_desc[:1200] + '...' if len(c_desc) > 1200 else c_desc}")
         for nb in center_bundle.get("neighbors") or []:
+            rel_display = nb.get("edge_display") or "<->"
             context_lines.append(
-                f"  -> Neighbor: {nb['name']} (id={nb['id']}, edge={nb['edge_source']}): {nb.get('brief') or nb.get('description') or ''}"
+                f"  {rel_display} Neighbor: {nb['name']} (id={nb['id']}, edge={nb['edge_source']}): {nb.get('brief') or nb.get('description') or ''}"
             )
         context_lines.append("")
 
@@ -939,6 +1296,7 @@ def _run_openrouter_agent_loop(
     api_base: str,
     model_id: str,
     thinking_level: str,
+    approval_mode: str = DEFAULT_APPROVAL_MODE,
     timeout: float,
     context_text: str,
     history: list[dict],
@@ -946,17 +1304,27 @@ def _run_openrouter_agent_loop(
     center_node_id: str | None,
     referenced_nodes: list[dict],
     created_proposals: list[dict],
+    applied_revisions: list[dict] | None = None,
     executed_tool_calls: list[dict[str, Any]],
     request_id: str = "",
 ) -> tuple[str | None, dict[str, Any]]:
     editable = bool(repo.get("editable"))
+    if editable and approval_mode == "auto":
+        edit_guidance = (
+            "- Kho hiện tại ở chế độ toàn quyền (auto): bạn có thể dùng `create_node` và `patch_node_section` "
+            "để ghi trực tiếp vào kho (mọi thay đổi đều được lưu lịch sử hoàn tác).\n"
+        )
+    elif editable:
+        edit_guidance = (
+            "- Kho hiện tại cho phép chỉnh sửa (chế độ phê duyệt BR-17): khi người dùng yêu cầu thêm/sửa Node, "
+            "hãy gọi `create_node` hoặc `patch_node_section` để tạo Change Proposal cho chủ kho duyệt. "
+            "Không khẳng định Node đã được ghi trực tiếp trước khi chủ kho bấm duyệt.\n"
+        )
+    else:
+        edit_guidance = "- Kho hiện tại ở chế độ chỉ đọc (read-only): KHÔNG thể tạo hoặc sửa Node.\n"
     tool_guidance = (
         "- Bạn có công cụ `get_center_and_neighbors` để đọc chi tiết Node tâm hiện tại (hoặc bất kỳ Node nào theo tên/ID) cùng tối đa 5 Node láng giềng.\n"
-        + (
-            "- Kho hiện tại cho phép chỉnh sửa: khi người dùng yêu cầu thêm/tạo Node mới, hãy gọi công cụ `create_node` để tạo Change Proposal (BR-17) cho chủ kho duyệt. Không khẳng định Node đã được ghi trực tiếp trước khi chủ kho bấm duyệt.\n"
-            if editable
-            else "- Kho hiện tại ở chế độ chỉ đọc (read-only): KHÔNG thể tạo hoặc sửa Node.\n"
-        )
+        + edit_guidance
     )
     system_prompt = (
         "Bạn là AI Agent quản trị & tra cứu tri thức cho hệ thống Knowledge Neural Network.\n"
@@ -977,14 +1345,17 @@ def _run_openrouter_agent_loop(
             messages.append({"role": role, "content": str(item.get("content") or "")})
     messages.append({"role": "user", "content": user_message})
 
-    tools_schema = _build_agent_tools_schema(editable)
+    tools_schema = _build_agent_tools_schema(editable, approval_mode=approval_mode)
     url = f"{api_base.rstrip('/')}/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {api_key}",
+    is_openrouter = "openrouter.ai" in api_base.lower()
+    headers: dict[str, str] = {
         "Content-Type": "application/json",
-        "HTTP-Referer": "http://127.0.0.1:3000",
-        "X-Title": "Knowledge Neural Network",
     }
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    if is_openrouter:
+        headers["HTTP-Referer"] = "http://127.0.0.1:3000"
+        headers["X-Title"] = "Knowledge Neural Network"
 
     prompt_tokens = 0
     completion_tokens = 0
@@ -994,8 +1365,7 @@ def _run_openrouter_agent_loop(
     llm_calls = 0
 
     allow_reasoning = thinking_level in ("low", "medium", "high")
-    include_usage_param = True
-    is_openrouter = "openrouter.ai" in api_base.lower()
+    include_usage_param = is_openrouter
 
     def _accumulate_usage(client: httpx.Client, body: dict[str, Any]) -> None:
         nonlocal prompt_tokens, completion_tokens, reasoning_tokens, total_tokens, cost_credits, llm_calls
@@ -1107,9 +1477,11 @@ def _run_openrouter_agent_loop(
                             repo,
                             fn_name,
                             parsed_args,
+                            approval_mode=approval_mode,
                             center_node_id=center_node_id,
                             referenced_nodes=referenced_nodes,
                             created_proposals=created_proposals,
+                            applied_revisions=applied_revisions,
                             request_id=request_id,
                         )
                         executed_tool_calls.append(
@@ -1163,6 +1535,7 @@ def create_conversation(conn, actor: dict, repo_id: str, data: dict | None = Non
     payload = data if isinstance(data, dict) else {}
     repo = get_repo_for_read(conn, repo_id, actor)
     catalog = _build_model_catalog()
+    default_model_key = _default_model_key(catalog)
 
     raw_title = payload.get("title")
     if raw_title is not None and str(raw_title).strip():
@@ -1170,16 +1543,19 @@ def create_conversation(conn, actor: dict, repo_id: str, data: dict | None = Non
     else:
         title = DEFAULT_CONVERSATION_TITLE
 
-    model_key = _validate_model_key(payload.get("model_key"), catalog, default=DEFAULT_MODEL_KEY)
+    model_key = _validate_model_key(payload.get("model_key"), catalog, default=default_model_key)
     thinking_level = _validate_thinking_level(payload.get("thinking_level"), default=DEFAULT_THINKING_LEVEL)
+    approval_mode = _validate_approval_mode(payload.get("approval_mode"), default=DEFAULT_APPROVAL_MODE)
+    if approval_mode == "auto" and not repo.get("editable"):
+        raise AppError(403, "forbidden", "Chỉ chủ kho mới có thể bật chế độ toàn quyền (auto) cho hội thoại AI.")
 
     row = conn.execute(
         """
-        INSERT INTO ai_conversations (user_id, repository_id, title, model_key, thinking_level)
-        VALUES (%s, %s, %s, %s, %s)
-        RETURNING id::text, user_id::text, repository_id::text, title, model_key, thinking_level, created_at, updated_at
+        INSERT INTO ai_conversations (user_id, repository_id, title, model_key, thinking_level, approval_mode)
+        VALUES (%s, %s, %s, %s, %s, %s)
+        RETURNING id::text, user_id::text, repository_id::text, title, model_key, thinking_level, approval_mode, created_at, updated_at
         """,
-        (actor["id"], repo["id"], title, model_key, thinking_level),
+        (actor["id"], repo["id"], title, model_key, thinking_level, approval_mode),
     ).fetchone()
     return _serialize_conversation_row(dict(row))
 
@@ -1217,7 +1593,8 @@ def update_conversation(conn, actor: dict, conversation_id: str, data: dict) -> 
     cid = parse_uuid(conversation_id, "Conversation ID")
     existing = conn.execute(
         """
-        SELECT id::text, user_id::text, repository_id::text, title, model_key, thinking_level
+        SELECT id::text, user_id::text, repository_id::text, title, model_key, thinking_level,
+               COALESCE(approval_mode, 'review') AS approval_mode
         FROM ai_conversations
         WHERE id = %s
         FOR UPDATE
@@ -1227,7 +1604,7 @@ def update_conversation(conn, actor: dict, conversation_id: str, data: dict) -> 
     if existing is None or existing["user_id"] != actor["id"]:
         raise AppError(404, "not_found", "Không tìm thấy cuộc hội thoại AI.")
 
-    get_repo_for_read(conn, existing["repository_id"], actor)
+    repo = get_repo_for_read(conn, existing["repository_id"], actor)
     catalog = _build_model_catalog()
 
     if "title" in data and data["title"] is not None:
@@ -1245,13 +1622,20 @@ def update_conversation(conn, actor: dict, conversation_id: str, data: dict) -> 
     else:
         thinking_level = existing["thinking_level"] or DEFAULT_THINKING_LEVEL
 
+    if "approval_mode" in data and data["approval_mode"] is not None:
+        approval_mode = _validate_approval_mode(data["approval_mode"], default=None)
+        if approval_mode == "auto" and not repo.get("editable"):
+            raise AppError(403, "forbidden", "Chỉ chủ kho mới có thể bật chế độ toàn quyền (auto) cho hội thoại AI.")
+    else:
+        approval_mode = existing["approval_mode"] or DEFAULT_APPROVAL_MODE
+
     conn.execute(
         """
         UPDATE ai_conversations
-        SET title = %s, model_key = %s, thinking_level = %s, updated_at = now()
+        SET title = %s, model_key = %s, thinking_level = %s, approval_mode = %s, updated_at = now()
         WHERE id = %s
         """,
-        (title, model_key, thinking_level, cid),
+        (title, model_key, thinking_level, approval_mode, cid),
     )
     updated = conn.execute(_CONVERSATION_SUMMARY_SELECT + " WHERE c.id = %s", (cid,)).fetchone()
     return _serialize_conversation_row(dict(updated))
@@ -1278,6 +1662,7 @@ def chat(conn, actor: dict, repo_id: str, data: dict, *, request_id: str = "") -
     llm_cfg = load_llm_runtime_config()
     catalog = _build_model_catalog(llm_cfg)
     catalog_by_key = {item["key"]: item for item in catalog}
+    default_model_key = _default_model_key(catalog)
 
     raw_center = data.get("center_node_id")
     center_node_id = (
@@ -1293,7 +1678,8 @@ def chat(conn, actor: dict, repo_id: str, data: dict, *, request_id: str = "") -
         cid = parse_uuid(raw_cid, "Conversation ID")
         conv_row = conn.execute(
             """
-            SELECT id::text, user_id::text, repository_id::text, title, model_key, thinking_level
+            SELECT id::text, user_id::text, repository_id::text, title, model_key, thinking_level,
+                   COALESCE(approval_mode, 'review') AS approval_mode
             FROM ai_conversations
             WHERE id = %s
             FOR UPDATE
@@ -1319,19 +1705,29 @@ def chat(conn, actor: dict, repo_id: str, data: dict, *, request_id: str = "") -
         fallback_model = (
             existing_conv["model_key"]
             if existing_conv.get("model_key") in catalog_by_key
-            else DEFAULT_MODEL_KEY
+            else default_model_key
         )
         fallback_thinking = (
             existing_conv["thinking_level"]
             if existing_conv.get("thinking_level") in VALID_THINKING_LEVELS
             else DEFAULT_THINKING_LEVEL
         )
+        fallback_approval = (
+            existing_conv["approval_mode"]
+            if existing_conv.get("approval_mode") in VALID_APPROVAL_MODES
+            else DEFAULT_APPROVAL_MODE
+        )
         model_key = _validate_model_key(data.get("model_key"), catalog, default=fallback_model)
         thinking_level = _validate_thinking_level(data.get("thinking_level"), default=fallback_thinking)
+        approval_mode = _validate_approval_mode(data.get("approval_mode"), default=fallback_approval)
     else:
         cid = ""
-        model_key = _validate_model_key(data.get("model_key"), catalog, default=DEFAULT_MODEL_KEY)
+        model_key = _validate_model_key(data.get("model_key"), catalog, default=default_model_key)
         thinking_level = _validate_thinking_level(data.get("thinking_level"), default=DEFAULT_THINKING_LEVEL)
+        approval_mode = _validate_approval_mode(data.get("approval_mode"), default=DEFAULT_APPROVAL_MODE)
+
+    if approval_mode == "auto" and not repo.get("editable"):
+        approval_mode = DEFAULT_APPROVAL_MODE
 
     model_spec = catalog_by_key[model_key]
     daily_limit = int(model_spec["daily_limit"])
@@ -1349,8 +1745,18 @@ def chat(conn, actor: dict, repo_id: str, data: dict, *, request_id: str = "") -
     ).fetchone()
     used_today = int(usage_row["question_count"]) if usage_row else 0
 
-    api_key = str(llm_cfg["api_key"])
-    if api_key and used_today >= daily_limit:
+    if settings.is_local_mode:
+        api_key = str(model_spec.get("api_key") or "")
+        api_base = str(model_spec.get("api_base") or "")
+        llm_timeout = float(model_spec.get("timeout") or 60.0)
+        can_call_llm = bool(api_base and model_spec.get("model_id"))
+    else:
+        api_key = str(llm_cfg["api_key"])
+        api_base = str(llm_cfg["api_base"])
+        llm_timeout = float(llm_cfg["llm_timeout"])
+        can_call_llm = bool(api_key)
+
+    if can_call_llm and daily_limit > 0 and used_today >= daily_limit:
         raise AppError(
             429,
             "quota_exceeded",
@@ -1369,11 +1775,11 @@ def chat(conn, actor: dict, repo_id: str, data: dict, *, request_id: str = "") -
         conv_title = explicit_title or _derive_conversation_title(message)
         created = conn.execute(
             """
-            INSERT INTO ai_conversations (user_id, repository_id, title, model_key, thinking_level)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO ai_conversations (user_id, repository_id, title, model_key, thinking_level, approval_mode)
+            VALUES (%s, %s, %s, %s, %s, %s)
             RETURNING id::text
             """,
-            (actor["id"], repo["id"], conv_title, model_key, thinking_level),
+            (actor["id"], repo["id"], conv_title, model_key, thinking_level, approval_mode),
         ).fetchone()
         cid = created["id"]
     else:
@@ -1387,10 +1793,10 @@ def chat(conn, actor: dict, repo_id: str, data: dict, *, request_id: str = "") -
         conn.execute(
             """
             UPDATE ai_conversations
-            SET title = %s, model_key = %s, thinking_level = %s, updated_at = now()
+            SET title = %s, model_key = %s, thinking_level = %s, approval_mode = %s, updated_at = now()
             WHERE id = %s
             """,
-            (conv_title, model_key, thinking_level, cid),
+            (conv_title, model_key, thinking_level, approval_mode, cid),
         )
 
     # Use clock_timestamp() so user and assistant rows inside one transaction sort strictly in turn order.
@@ -1422,6 +1828,7 @@ def chat(conn, actor: dict, repo_id: str, data: dict, *, request_id: str = "") -
             break
 
     created_proposals: list[dict] = []
+    applied_revisions: list[dict] = []
     executed_tool_calls: list[dict[str, Any]] = []
     usage_stats: dict[str, Any] = {
         "prompt_tokens": 0,
@@ -1434,22 +1841,24 @@ def chat(conn, actor: dict, repo_id: str, data: dict, *, request_id: str = "") -
 
     reply: str | None = None
     mode = "grounded_local"
-    if api_key:
+    if can_call_llm:
         reply, usage_stats = _run_openrouter_agent_loop(
             conn,
             actor=actor,
             repo=repo,
             api_key=api_key,
-            api_base=str(llm_cfg["api_base"]),
+            api_base=api_base,
             model_id=model_spec["model_id"],
             thinking_level=thinking_level,
-            timeout=float(llm_cfg["llm_timeout"]),
+            approval_mode=approval_mode,
+            timeout=llm_timeout,
             context_text=context_text,
             history=history,
             user_message=message,
             center_node_id=center_node_id,
             referenced_nodes=referenced_nodes,
             created_proposals=created_proposals,
+            applied_revisions=applied_revisions,
             executed_tool_calls=executed_tool_calls,
             request_id=request_id,
         )
@@ -1557,6 +1966,7 @@ def chat(conn, actor: dict, repo_id: str, data: dict, *, request_id: str = "") -
         "reply": reply,
         "referenced_nodes": referenced_nodes,
         "read_only": not repo["editable"],
+        "approval_mode": approval_mode,
         "mode": mode,
         "model_key": model_key,
         "model_id": stored_model_id,
@@ -1573,10 +1983,11 @@ def chat(conn, actor: dict, repo_id: str, data: dict, *, request_id: str = "") -
             "model_key": model_key,
             "daily_limit": daily_limit,
             "used_today": used_today,
-            "remaining_today": max(0, daily_limit - used_today),
+            "remaining_today": None if daily_limit <= 0 else max(0, daily_limit - used_today),
         },
         "tool_calls": executed_tool_calls,
         "created_proposals": serialized_proposals,
+        "revisions": json.loads(json.dumps(applied_revisions, ensure_ascii=False, default=_json_default)),
     }
 
 
@@ -1679,6 +2090,18 @@ def _normalize_proposal_payload(conn, repo_id: str, payload: dict) -> tuple[dict
         node_versions[dst_id] = int(dst_row["version"])
         normalized["source_node_id"] = src_id
         normalized["target_node_id"] = dst_id
+        normalized["is_directed"] = bool(payload.get("is_directed", False))
+        normalized["relation_type"] = graph_service.normalize_relation_type(
+            payload.get("relation_type"), default="related"
+        )
+
+    elif op == "batch_merge_graph":
+        batch_payload = payload.get("payload")
+        if not isinstance(batch_payload, dict):
+            raise AppError(400, "validation_error", "Payload batch_merge_graph phải là đối tượng JSON.")
+        normalized["payload"] = batch_payload
+        normalized["conflict_strategy"] = str(payload.get("conflict_strategy") or "merge_append")
+        normalized["auto_link"] = bool(payload.get("auto_link", False))
 
     return normalized, node_versions
 
@@ -1817,24 +2240,70 @@ def approve_proposal(conn, actor: dict, repo_id: str, proposal_id: str, *, reque
     elif op == "create_edge":
         src_id = payload["source_node_id"]
         dst_id = payload["target_node_id"]
-        neighbors = sorted(set(_get_current_neighbor_ids(conn, repo["id"], src_id)) | {dst_id})
-        mutation_result = graph_service.update_node(
+        mutation_result = graph_service.create_edge(
             conn,
             actor,
             repo["id"],
-            src_id,
-            {"version": current_versions[src_id], "neighbors": neighbors},
+            {
+                "source_node_id": src_id,
+                "target_node_id": dst_id,
+                "is_directed": bool(payload.get("is_directed", False)),
+                "relation_type": payload.get("relation_type", "related"),
+            },
         )
     elif op == "remove_edge":
         src_id = payload["source_node_id"]
         dst_id = payload["target_node_id"]
-        neighbors = sorted(set(_get_current_neighbor_ids(conn, repo["id"], src_id)) - {dst_id})
-        mutation_result = graph_service.update_node(
+        is_directed = bool(payload.get("is_directed", False))
+        rel_type = graph_service.normalize_relation_type(payload.get("relation_type"), default="related")
+        if is_directed:
+            removed_rows = conn.execute(
+                """
+                DELETE FROM edges
+                WHERE repository_id = %s
+                  AND is_directed = true
+                  AND node_a_id = %s
+                  AND node_b_id = %s
+                  AND lower(btrim(relation_type)) = lower(btrim(%s))
+                RETURNING id::text
+                """,
+                (repo["id"], src_id, dst_id, rel_type),
+            ).fetchall()
+        else:
+            removed_rows = conn.execute(
+                """
+                DELETE FROM edges
+                WHERE repository_id = %s
+                  AND is_directed = false
+                  AND ((node_a_id = %s AND node_b_id = %s) OR (node_a_id = %s AND node_b_id = %s))
+                  AND lower(btrim(relation_type)) = lower(btrim(%s))
+                RETURNING id::text
+                """,
+                (repo["id"], src_id, dst_id, dst_id, src_id, rel_type),
+            ).fetchall()
+        if removed_rows:
+            graph_service._bump_nodes(conn, repo["id"], actor["id"], {src_id, dst_id})
+            conn.execute("UPDATE repositories SET version = version + 1, updated_at = now() WHERE id = %s", (repo["id"],))
+            graph_service.cache.invalidate_repo(repo["id"])
+        mutation_result = {
+            "removed_edges": len(removed_rows),
+            "source_node_id": src_id,
+            "target_node_id": dst_id,
+            "is_directed": is_directed,
+            "relation_type": rel_type,
+        }
+    elif op == "batch_merge_graph":
+        from knn.modules.import_export import service as io_service
+
+        mutation_result = io_service.merge_graph_batch(
             conn,
             actor,
             repo["id"],
-            src_id,
-            {"version": current_versions[src_id], "neighbors": neighbors},
+            payload["payload"],
+            conflict_strategy=payload.get("conflict_strategy", "merge_append"),
+            auto_link=bool(payload.get("auto_link", False)),
+            dry_run=False,
+            request_id=request_id,
         )
     else:
         raise AppError(400, "validation_error", "Thao tác đề xuất không được hỗ trợ.")

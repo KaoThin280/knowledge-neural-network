@@ -1,9 +1,18 @@
 /* Main baseline UI controller for Knowledge Orbit (Auth, Workspace 2D/3D, Obsidian UX, Peek/Sheet, Context Menu, Community, Admin). */
 
 import { api, clearTokens, consumeOAuthFragment, getAccessToken, setTokens } from "./api.js";
-import { KnowledgeGraphEngine, NODE_SIZE_PERCENT } from "./graph.js?v=graph-scale-4";
+import { KnowledgeGraphEngine, NODE_SIZE_PERCENT } from "./graph.js?v=directed-edges-1";
 import { createAiPanel } from "./ai_panel.js";
-import { createAccountModalController, createImportExportController } from "./account_io.js";
+import {
+  createAccountModalController,
+  createImportExportController,
+  createLocalSettingsModalController,
+} from "./account_io.js";
+import {
+  appendTextWithMentions,
+  buildLexiconMatcher,
+  registerMentionPeekHandlers,
+} from "./markdown_renderer.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -15,9 +24,12 @@ const UI_PREF_NODELIST_COLLAPSED_KEY = "knn_ui_nodelist_collapsed";
 const UI_PREF_CATLIST_COLLAPSED_KEY = "knn_ui_catlist_collapsed";
 
 const state = {
+  mode: "server",
+  isLocalMode: false,
   user: null,
   view: "workspace",
   adminTab: "overview",
+  adminMonitorRange: "7d",
   myRepos: [],
   publicRepos: [],
   activeRepoId: null,
@@ -60,6 +72,72 @@ function toast(message) {
 
 function parseCsv(raw) {
   return String(raw || "").split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.append(ta);
+  ta.select();
+  document.execCommand("copy");
+  ta.remove();
+}
+
+function buildCodeAnchorsSection(node) {
+  const meta = node?.metadata && typeof node.metadata === "object" ? node.metadata : null;
+  if (!meta) return null;
+
+  const nodeType = typeof meta.node_type === "string" ? meta.node_type.trim() : "";
+  const files = Array.isArray(meta.files)
+    ? meta.files.map((f) => String(f || "").trim()).filter(Boolean)
+    : [];
+  const symbols = Array.isArray(meta.symbols)
+    ? meta.symbols.map((s) => String(s || "").trim()).filter(Boolean)
+    : [];
+  const commitSha = typeof meta.commit_sha === "string" ? meta.commit_sha.trim() : "";
+
+  if (!nodeType && !files.length && !symbols.length && !commitSha) return null;
+
+  const chips = [];
+  const makeChip = (cls, label, copyValue, toastLabel) =>
+    el("button", {
+      type: "button",
+      className: `code-anchor-chip ${cls}`,
+      text: label,
+      title: `Bấm để sao chép: ${copyValue}`,
+      onClick: async () => {
+        try {
+          await copyTextToClipboard(copyValue);
+          toast(`Đã sao chép ${toastLabel}: ${copyValue}`);
+        } catch {
+          toast("Không thể sao chép tự động.");
+        }
+      },
+    });
+
+  if (nodeType) {
+    chips.push(makeChip("type", `🏷 ${nodeType}`, nodeType, "loại Node"));
+  }
+  for (const fp of files) {
+    chips.push(makeChip("file", `📄 ${fp}`, fp, "đường dẫn file"));
+  }
+  for (const sym of symbols) {
+    chips.push(makeChip("symbol", `⚙ ${sym}`, sym, "symbol"));
+  }
+  if (commitSha) {
+    chips.push(makeChip("commit", `🔀 ${commitSha.slice(0, 12)}`, commitSha, "commit SHA"));
+  }
+
+  return el("div", { className: "code-anchor-section" }, [
+    el("div", { className: "sheet-h", style: "margin-top:0", text: "🔗 Mã nguồn gắn kết (Code Anchors)" }),
+    el("div", { className: "code-anchor-list" }, chips),
+  ]);
 }
 
 function formatDateTime(raw) {
@@ -156,6 +234,17 @@ const accountModal = createAccountModalController({
   onUserUpdated: (updated) => {
     state.user = updated;
     renderUserHeader();
+  },
+});
+
+const localSettingsModal = createLocalSettingsModalController({
+  dialogEl: $("localSettingsDialog"),
+  api,
+  toast,
+  getState: () => state,
+  onOpenImportExport: () => ioModal.open(),
+  onConfigSaved: async () => {
+    await aiPanel.refreshModels();
   },
 });
 
@@ -326,8 +415,16 @@ function showRefHoverPeek(node, refEl) {
 $("nodePeek").addEventListener("pointerenter", () => { peekOverCard = true; clearTimeout(peekCloseTimer); });
 $("nodePeek").addEventListener("pointerleave", () => { peekOverCard = false; peekCloseTimer = setTimeout(() => hidePeek(true), 120); });
 
-/* --- OBSIDIAN-STYLE [[NODE NAME]] INLINE REFERENCE RENDERER (SAFE DOM, ZERO innerHTML) --- */
-function renderDescriptionWithRefs(container, text, fallbackText = "") {
+registerMentionPeekHandlers({
+  onHoverStart: (node, elRef) => showRefHoverPeek(node, elRef),
+  onHoverEnd: () => {
+    clearTimeout(peekCloseTimer);
+    peekCloseTimer = setTimeout(() => hidePeek(false), 220);
+  },
+});
+
+/* --- OBSIDIAN-STYLE [[NODE NAME]] & AUTO ENTITY MENTION RENDERER (SAFE DOM ONLY) --- */
+function renderDescriptionWithRefs(container, text, fallbackText = "", { excludeNodeId = null } = {}) {
   container.replaceChildren();
   const src = String(text || "");
   if (!src.trim()) {
@@ -335,13 +432,40 @@ function renderDescriptionWithRefs(container, text, fallbackText = "") {
     return;
   }
 
-  const refRegex = /\[\[([^\[\]\r\n]+?)\]\]/g;
+  const matcher = buildLexiconMatcher(
+    state.snapshot?.nodes || [],
+    state.snapshot?.entity_lexicon || null,
+    excludeNodeId
+  );
+  const mentionHandlers = {
+    onHoverStart: (targetNode, spanEl) => showRefHoverPeek(targetNode, spanEl),
+    onHoverEnd: () => {
+      clearTimeout(peekCloseTimer);
+      peekCloseTimer = setTimeout(() => hidePeek(false), 220);
+    },
+    onClick: (targetNode) => {
+      if (!targetNode?.id) return;
+      hidePeek(true);
+      selectNode(targetNode.id);
+      if ($("nodeSheet").classList.contains("open")) closeNodeSheet();
+    },
+  };
+
+  /* Skip fenced code blocks and inline code spans while parsing [[wiki]] refs. */
+  const tokenRegex = /```[\s\S]*?```|`[^`\r\n]+`|\[\[([^\[\]\r\n]+?)\]\]/g;
   let lastIndex = 0;
   let match;
-  while ((match = refRegex.exec(src)) !== null) {
+  while ((match = tokenRegex.exec(src)) !== null) {
     if (match.index > lastIndex) {
-      container.append(document.createTextNode(src.slice(lastIndex, match.index)));
+      appendTextWithMentions(container, src.slice(lastIndex, match.index), matcher, mentionHandlers, document);
     }
+
+    if (match[1] === undefined) {
+      container.append(document.createTextNode(match[0]));
+      lastIndex = tokenRegex.lastIndex;
+      continue;
+    }
+
     const refLabel = match[1].trim();
     const target = findNodeByRefName(refLabel);
     const span = el("span", {
@@ -376,11 +500,11 @@ function renderDescriptionWithRefs(container, text, fallbackText = "") {
     }
 
     container.append(span);
-    lastIndex = refRegex.lastIndex;
+    lastIndex = tokenRegex.lastIndex;
   }
 
   if (lastIndex < src.length) {
-    container.append(document.createTextNode(src.slice(lastIndex)));
+    appendTextWithMentions(container, src.slice(lastIndex), matcher, mentionHandlers, document);
   }
 }
 
@@ -665,6 +789,170 @@ function openNodeSheet(nodeId, { startEdit = false } = {}) {
   if (state.sheetEditMode) $("sheetNameEdit").focus();
 }
 
+function getEdgesForNode(nodeId) {
+  const edges = state.snapshot?.edges || [];
+  const list = [];
+  for (const e of edges) {
+    if (e.node_a_id === nodeId || e.node_b_id === nodeId) {
+      list.push({
+        id: e.id || "",
+        a: e.node_a_id,
+        b: e.node_b_id,
+        directed: Boolean(e.is_directed),
+        relation: String(e.relation_type || "related").trim() || "related",
+        source: e.source || "manual",
+      });
+    }
+  }
+  return list;
+}
+
+function buildEdgeConnectionButton(edge, nodeId, peerNode, { className = "edge-conn-item", onClick } = {}) {
+  const isOutgoing = edge.directed && edge.a === nodeId;
+  const isIncoming = edge.directed && edge.b === nodeId;
+  const glyph = isOutgoing ? "→" : isIncoming ? "←" : "↔";
+  const glyphClass = isOutgoing ? "outgoing" : isIncoming ? "incoming" : "undirected";
+  const showRelation = edge.directed || (edge.relation && edge.relation !== "related");
+  const titleText = isOutgoing
+    ? `Đi ra (${edge.relation}) → ${peerNode.name}`
+    : isIncoming
+      ? `Đi vào (${edge.relation}) ← ${peerNode.name}`
+      : showRelation
+        ? `Hai chiều (${edge.relation}) ↔ ${peerNode.name}`
+        : `Liên kết ↔ ${peerNode.name}`;
+
+  const children = [
+    el("span", { className: `edge-dir-glyph ${glyphClass}`, text: glyph, "aria-hidden": "true" }),
+    showRelation ? el("span", { className: "edge-rel-badge", text: edge.relation }) : null,
+    el("i", { className: "dot", style: `background:${graph.getNodeColor(peerNode)}` }),
+    el("span", { className: "edge-conn-name", text: peerNode.name }),
+  ];
+
+  return el("button", {
+    type: "button",
+    className,
+    title: titleText,
+    onClick,
+  }, children);
+}
+
+function renderSheetConnections(node, editable) {
+  const wrap = $("sheetConnections");
+  if (!wrap) return;
+  wrap.replaceChildren();
+
+  const repo = state.snapshot?.repository;
+  const nodes = state.snapshot?.nodes || [];
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  const incidentEdges = getEdgesForNode(node.id)
+    .map((edge) => {
+      const peerId = edge.a === node.id ? edge.b : edge.a;
+      const peerNode = nodeMap.get(peerId);
+      return peerNode ? { edge, peerNode } : null;
+    })
+    .filter(Boolean)
+    .sort((x, y) => {
+      const dirRank = (item) => (item.edge.directed ? (item.edge.a === node.id ? 0 : 1) : 2);
+      const r = dirRank(x) - dirRank(y);
+      if (r !== 0) return r;
+      return x.peerNode.name.localeCompare(y.peerNode.name, "vi");
+    });
+
+  wrap.append(el("div", { className: "sheet-h", text: `Liên kết (${incidentEdges.length})` }));
+
+  const listEl = el("div", { className: "edge-conn-list" });
+  if (!incidentEdges.length) {
+    listEl.append(el("div", { className: "tiny", text: "Chưa có liên kết nào." }));
+  } else {
+    for (const { edge, peerNode } of incidentEdges) {
+      listEl.append(buildEdgeConnectionButton(edge, node.id, peerNode, {
+        className: "edge-conn-item",
+        onClick: () => {
+          selectNode(peerNode.id);
+          openNodeSheet(peerNode.id);
+        },
+      }));
+    }
+  }
+  wrap.append(listEl);
+
+  if (!editable || !repo) return;
+
+  const otherNodes = nodes
+    .filter((n) => n.id !== node.id)
+    .sort((a, b) => a.name.localeCompare(b.name, "vi"));
+  if (!otherNodes.length) return;
+
+  const targetSelect = el("select", {
+    className: "select smallInput",
+    "aria-label": "Chọn Node đích để liên kết",
+  }, [
+    el("option", { value: "", text: "Chọn Node để thêm liên kết…" }),
+    ...otherNodes.map((n) => el("option", { value: n.id, text: n.name })),
+  ]);
+
+  const directedCb = el("input", { type: "checkbox" });
+  directedCb.checked = false;
+
+  const relationInput = el("input", {
+    type: "text",
+    className: "input smallInput edge-rel-input",
+    list: "edgeRelationOptions",
+    maxlength: "64",
+    placeholder: "Quan hệ (mặc định: related)",
+    "aria-label": "Loại quan hệ liên kết",
+  });
+
+  const addBtn = el("button", {
+    type: "submit",
+    className: "btn primary small",
+    text: "＋ Liên kết",
+  });
+
+  const addForm = el("form", { className: "edge-add-form" }, [
+    el("div", { className: "edge-add-main" }, [targetSelect, addBtn]),
+    el("div", { className: "edge-add-opts" }, [
+      el("label", { className: "edge-dir-toggle" }, [
+        directedCb,
+        el("span", { text: "Có hướng" }),
+      ]),
+      relationInput,
+    ]),
+  ]);
+
+  addForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const targetId = targetSelect.value;
+    if (!targetId) {
+      toast("Vui lòng chọn Node đích để tạo liên kết.");
+      targetSelect.focus();
+      return;
+    }
+    const isDirected = Boolean(directedCb.checked);
+    const relationType = relationInput.value.trim() || "related";
+    addBtn.disabled = true;
+    try {
+      await api("POST", `/api/v1/repositories/${repo.id}/edges`, {
+        node_a_id: node.id,
+        node_b_id: targetId,
+        is_directed: isDirected,
+        relation_type: relationType,
+      });
+      await openRepoSnapshot(repo.id, state.activeNodeId);
+      renderNodeSheet();
+      const targetName = nodeMap.get(targetId)?.name || "Node";
+      const dirText = isDirected ? `→ [${relationType}]` : (relationType !== "related" ? `↔ [${relationType}]` : "↔");
+      toast(`Đã thêm liên kết ${dirText} "${targetName}".`);
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      addBtn.disabled = false;
+    }
+  });
+
+  wrap.append(addForm);
+}
+
 function renderNodeSheet() {
   const node = state.snapshot?.nodes.find((n) => n.id === state.sheetNodeId);
   if (!node) {
@@ -677,7 +965,7 @@ function renderNodeSheet() {
   $("sheetCat").textContent = `Thông tin Node · ${(node.categories || []).join(" · ") || "Chưa phân loại"}`;
   $("sheetTitle").textContent = node.name;
   $("sheetBrief").textContent = node.brief || "Chưa có Brief.";
-  renderDescriptionWithRefs($("sheetDescription"), node.description, "Chưa có Description.");
+  renderDescriptionWithRefs($("sheetDescription"), node.description, "Chưa có Description.", { excludeNodeId: node.id });
 
   const pills = $("sheetPills");
   pills.replaceChildren();
@@ -687,12 +975,21 @@ function renderNodeSheet() {
 
   const extras = $("sheetExtras");
   extras.replaceChildren();
+  const sheetAnchorsEl = buildCodeAnchorsSection(node);
+  if (sheetAnchorsEl) extras.append(sheetAnchorsEl);
   if (node.sections?.length) {
     extras.append(el("div", { className: "sheet-h", text: `Nội dung phụ (${node.sections.length})` }));
     for (const s of node.sections) {
-      extras.append(el("div", { className: "sheet-extra", text: (s.title ? `${s.title}\n` : "") + (s.content || "") }));
+      const extraCard = el("div", { className: "sheet-extra" });
+      if (s.title) extraCard.append(el("strong", { text: s.title, style: "display:block;margin-bottom:4px;" }));
+      const bodyEl = el("div");
+      renderDescriptionWithRefs(bodyEl, s.content || "", "", { excludeNodeId: node.id });
+      extraCard.append(bodyEl);
+      extras.append(extraCard);
     }
   }
+
+  renderSheetConnections(node, editable);
 
   const roNotice = $("sheetReadOnlyNotice");
   roNotice.replaceChildren();
@@ -924,6 +1221,7 @@ function setView(viewName) {
   $("graphToolbar").classList.toggle("hidden", viewName !== "workspace");
   mobileToolsBtn.classList.toggle("hidden", viewName !== "workspace");
   if (viewName !== "workspace") aiPanel.close();
+  if (viewName !== "admin") stopAdminMonitorPolling();
   if (viewName === "workspace") graph.resize();
   if (viewName === "community") loadCommunity();
   if (viewName === "admin") loadAdmin();
@@ -934,7 +1232,7 @@ function isAdmin() {
 }
 
 function canCreateOwnRepo() {
-  return Boolean(state.user && (isAdmin() || state.myRepos.length === 0));
+  return Boolean(state.user && (state.isLocalMode || isAdmin() || state.myRepos.length < 2));
 }
 
 async function switchToOwnRepo() {
@@ -1040,6 +1338,26 @@ function populateCategoryOptions() {
 }
 
 function renderUserHeader() {
+  const localBadge = $("localModeBadge");
+  if (state.isLocalMode) {
+    if (localBadge) localBadge.classList.remove("hidden");
+    $("userBadge").classList.add("hidden");
+    $("accountOpenBtn").textContent = "⚙ Cài đặt Local";
+    $("accountOpenBtn").title = "Cài đặt Local (Giới hạn, LLM/Ollama, MCP, Nhập/Xuất)";
+    $("accountOpenBtn").classList.remove("hidden");
+    $("authOpenBtn").classList.add("hidden");
+    $("logoutBtn").classList.add("hidden");
+    $("navAdminBtn").classList.add("hidden");
+    if (state.view === "admin") setView("workspace");
+    aiPanel.refresh();
+    return;
+  }
+
+  if (localBadge) localBadge.classList.add("hidden");
+  $("userBadge").classList.remove("hidden");
+  $("accountOpenBtn").textContent = "⚙ Tài khoản";
+  $("accountOpenBtn").title = "Hồ sơ, mật khẩu, đánh giá & MCP Token";
+
   if (state.user) {
     $("userBadge").textContent = `${state.user.username} (${state.user.role})`;
     $("userBadge").style.cursor = "pointer";
@@ -1065,6 +1383,27 @@ async function bootstrapSession() {
   initUiSettings();
   attachMentionAutocomplete($("inlineEditDescription"), () => state.activeNodeId);
   attachMentionAutocomplete($("sheetEditDescription"), () => state.sheetNodeId);
+
+  try {
+    const health = await api("GET", "/api/v1/health", undefined, { retryAuth: false });
+    state.mode = health?.mode === "local" ? "local" : "server";
+    state.isLocalMode = state.mode === "local";
+  } catch {
+    state.mode = "server";
+    state.isLocalMode = false;
+  }
+
+  if (state.isLocalMode) {
+    try {
+      state.user = await api("GET", "/api/v1/users/me", undefined, { retryAuth: false });
+    } catch {
+      state.user = null;
+    }
+    renderUserHeader();
+    setView("workspace");
+    await loadReposAndInitialSnapshot();
+    return;
+  }
 
   consumeOAuthFragment();
   if (getAccessToken()) {
@@ -1287,17 +1626,22 @@ function renderNodeDetail() {
   box.append(pills);
 
   const descEl = el("div", { className: "desc-body" });
-  renderDescriptionWithRefs(descEl, node.description, "Chưa có nội dung chính.");
+  renderDescriptionWithRefs(descEl, node.description, "Chưa có nội dung chính.", { excludeNodeId: node.id });
   box.append(
     el("p", { className: "muted", text: node.brief || "Chưa có tóm tắt.", style: "margin:8px 0" }),
     descEl
   );
 
+  const detailAnchorsEl = buildCodeAnchorsSection(node);
+  if (detailAnchorsEl) box.append(detailAnchorsEl);
+
   if (node.sections?.length) {
     for (const sec of node.sections) {
+      const secBody = el("p");
+      renderDescriptionWithRefs(secBody, sec.content || "", "", { excludeNodeId: node.id });
       box.append(el("div", { className: "sub-card" }, [
         sec.title ? el("h4", { text: sec.title }) : null,
-        el("p", { text: sec.content || "" }),
+        secBody,
       ]));
     }
   }
@@ -1371,16 +1715,23 @@ function renderLinkedPanel(node) {
   }
 
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-  const items = [...linkedSet].map((id) => nodeMap.get(id)).filter((n) => n && matchesFilter(n));
-  if (!items.length) {
+  const incidentEdges = getEdgesForNode(node.id)
+    .map((edge) => {
+      const peerId = edge.a === node.id ? edge.b : edge.a;
+      const peerNode = nodeMap.get(peerId);
+      return peerNode ? { edge, peerNode } : null;
+    })
+    .filter((item) => item && (matchesFilter(item.peerNode) || (q && item.edge.relation.toLocaleLowerCase("vi").includes(q))));
+
+  if (!incidentEdges.length) {
     linksBox.append(el("div", { className: "tiny", text: "Chưa có liên kết phù hợp." }));
     return;
   }
-  for (const nb of items) {
-    linksBox.append(el("button", { type: "button", className: "entry", onClick: () => selectNode(nb.id) }, [
-      el("i", { className: "dot", style: `background:${graph.getNodeColor(nb)}` }),
-      el("span", { text: nb.name }),
-    ]));
+  for (const { edge, peerNode } of incidentEdges) {
+    linksBox.append(buildEdgeConnectionButton(edge, node.id, peerNode, {
+      className: "entry",
+      onClick: () => selectNode(peerNode.id),
+    }));
   }
 }
 
@@ -1575,7 +1926,19 @@ async function loadCommunity() {
         el("h3", { text: r.name }),
         el("p", { className: "muted", text: r.description || "Không có mô tả." }),
         el("div", { className: "vote-summary" }, [
-          el("div", { className: "vote-actions" }, buildVoteControls(r, voteInfo, { refreshCommunity: true })),
+          el("div", { className: "vote-actions" }, [
+            ...buildVoteControls(r, voteInfo, { refreshCommunity: true }),
+            el("span", {
+              className: "repo-metric-pill",
+              title: "Lượt xem kho công khai",
+              text: `👁 ${Number(r.view_count ?? 0).toLocaleString("vi-VN")}`,
+            }),
+            el("span", {
+              className: "repo-metric-pill",
+              title: "Lượt sao chép kho",
+              text: `⎘ ${Number(r.clone_count ?? 0).toLocaleString("vi-VN")}`,
+            }),
+          ]),
           el("span", { className: "tiny", text: formatUpvoteText(voteInfo) }),
         ]),
         el("div", { className: "toolbar", style: "margin-top:auto" }, [
@@ -1617,8 +1980,44 @@ const REPORT_STATUS_LABELS = {
   dismissed: "Đã bỏ qua",
 };
 
+let adminMonitorTimer = null;
+let adminLiveCache = null;
+let adminAnalyticsCache = null;
+
+function stopAdminMonitorPolling() {
+  if (adminMonitorTimer) {
+    clearInterval(adminMonitorTimer);
+    adminMonitorTimer = null;
+  }
+}
+
+function startAdminMonitorPolling() {
+  stopAdminMonitorPolling();
+  adminMonitorTimer = setInterval(() => {
+    if (
+      !document.hidden &&
+      state.view === "admin" &&
+      state.adminTab === "monitor" &&
+      isAdmin()
+    ) {
+      loadAdminMonitor({ silent: true, includeAnalytics: false });
+    }
+  }, 30000);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (
+    !document.hidden &&
+    state.view === "admin" &&
+    state.adminTab === "monitor" &&
+    isAdmin()
+  ) {
+    loadAdminMonitor({ silent: true, includeAnalytics: false });
+  }
+});
+
 function setAdminTab(tabName) {
-  const valid = new Set(["overview", "reports", "logs"]);
+  const valid = new Set(["overview", "reports", "logs", "monitor"]);
   const next = valid.has(tabName) ? tabName : "overview";
   state.adminTab = next;
   document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
@@ -1626,13 +2025,433 @@ function setAdminTab(tabName) {
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-selected", String(active));
   });
-  ["overview", "reports", "logs"].forEach((t) => {
+  ["overview", "reports", "logs", "monitor"].forEach((t) => {
     const pane = $(`adminTab-${t}`);
     if (pane) pane.classList.toggle("hidden", t !== next);
   });
-  if (next === "overview") loadAdminOverview();
-  else if (next === "reports") loadAdminReports();
-  else if (next === "logs") loadAdminLogs();
+  if (next === "monitor") {
+    loadAdminMonitor({ silent: false, includeAnalytics: true });
+    startAdminMonitorPolling();
+  } else {
+    stopAdminMonitorPolling();
+    if (next === "overview") loadAdminOverview();
+    else if (next === "reports") loadAdminReports();
+    else if (next === "logs") loadAdminLogs();
+  }
+}
+
+function fmtNum(val, digits = 0) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return "0";
+  return n.toLocaleString("vi-VN", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
+function barLevel(pct, warnAt = 70, dangerAt = 85) {
+  const n = Number(pct) || 0;
+  if (n >= dangerAt) return "danger";
+  if (n >= warnAt) return "warn";
+  return "ok";
+}
+
+function buildMetricProgressCard(title, valueText, subText, pct, { warnAt = 70, dangerAt = 85 } = {}) {
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  const lvl = barLevel(clamped, warnAt, dangerAt);
+  return el("div", { className: "monitor-card" }, [
+    el("div", { className: "monitor-card-head" }, [
+      el("span", { text: title }),
+      el("span", { className: "tiny", text: `${fmtNum(clamped, 1)}%` }),
+    ]),
+    el("div", { className: "monitor-card-val", text: valueText }),
+    el("div", { className: "metric-bar" }, [
+      el("div", {
+        className: `metric-bar-fill ${lvl}`,
+        style: `width:${clamped.toFixed(1)}%`,
+      }),
+    ]),
+    el("div", { className: "tiny", text: subText }),
+  ]);
+}
+
+function renderAdminMonitor(live, analytics) {
+  const root = $("adminMonitorRoot");
+  if (!root) return;
+  root.replaceChildren();
+
+  if (!live && !analytics) {
+    root.append(el("div", { className: "notice", style: "margin:0", text: "Đang tải dữ liệu giám sát…" }));
+    return;
+  }
+
+  const online = live?.online || {};
+  const traffic = live?.traffic || {};
+  const infra = live?.infrastructure || {};
+  const sys = infra.host || infra.system || infra.os || infra;
+  const pg = infra.postgres || infra.database || infra.db || {};
+  const redis = infra.redis || {};
+  const dockerInfo = infra.docker || null;
+  const cap = live?.capacity || infra.capacity || {};
+  const alerts = Array.isArray(live?.active_alerts) ? live.active_alerts : [];
+
+  /* 1. Capacity Headroom Banner */
+  const capStatus = String(cap.status || "healthy").toLowerCase();
+  const capMeta = {
+    healthy: { label: "Dư dả", cls: "ok" },
+    elevated: { label: "Ổn định", cls: "ok" },
+    warning: { label: "Cận trần", cls: "warn" },
+    critical: { label: "Quá tải", cls: "danger" },
+  }[capStatus] || { label: "Ổn định", cls: "ok" };
+
+  const bottlenecks = Array.isArray(cap.bottlenecks) ? cap.bottlenecks : [];
+  root.append(
+    el("div", { className: `capacity-banner ${capMeta.cls}` }, [
+      el("div", { style: "display:grid;gap:4px;min-width:0;flex:1" }, [
+        el("div", { className: "row", style: "flex-wrap:wrap" }, [
+          el("strong", { text: "Sức chịu tải hệ thống (Capacity Headroom)" }),
+          el("span", {
+            className: `mode-badge ${capMeta.cls === "danger" || capMeta.cls === "warn" ? "auto" : "review"}`,
+            text: `${capMeta.label} · ${fmtNum(cap.headroom_pct ?? 100, 0)}%`,
+          }),
+        ]),
+        el("div", {
+          className: "tiny",
+          style: "color:var(--text)",
+          text: cap.recommendation || "Hệ thống đang vận hành trong ngưỡng an toàn.",
+        }),
+        bottlenecks.length
+          ? el("div", { className: "tiny", text: `Điểm nghẽn: ${bottlenecks.join(" · ")}` })
+          : null,
+      ]),
+    ])
+  );
+
+  /* Active Alerts Box */
+  if (alerts.length) {
+    const alertStack = el("div", { style: "display:grid;gap:6px;margin-bottom:12px" });
+    for (const al of alerts) {
+      const sev = String(al.severity || "critical").toLowerCase();
+      alertStack.append(
+        el("div", { className: `alert-card${sev === "warning" ? " warn" : ""}` }, [
+          el("span", { text: `⚠ ${al.title || al.metric || "Cảnh báo"}: ${al.message || ""}` }),
+          el("span", { className: "badge", text: sev.toUpperCase() }),
+        ])
+      );
+    }
+    root.append(alertStack);
+  }
+
+  /* 2. Live Presence & Traffic Row */
+  const presenceSection = el("div", { className: "section", style: "margin-bottom:14px" }, [
+    el("div", { className: "label", text: "Trực tuyến & Lưu lượng thời gian thực (90 giây / 5 phút)" }),
+    el("div", { className: "stats-grid" }, [
+      el("div", { className: "stat" }, [
+        el("b", { text: fmtNum(online.online_users ?? 0) }),
+        el("span", { className: "tiny", text: "Người dùng Online (90s)" }),
+      ]),
+      el("div", { className: "stat" }, [
+        el("b", { text: fmtNum(online.online_guests ?? 0) }),
+        el("span", { className: "tiny", text: "Khách (Guest) Online (90s)" }),
+      ]),
+      el("div", { className: "stat" }, [
+        el("b", { text: `${fmtNum(traffic.rps ?? 0, 2)} / ${fmtNum(traffic.rpm ?? 0, 1)}` }),
+        el("span", { className: "tiny", text: "RPS / RPM" }),
+      ]),
+      el("div", { className: "stat" }, [
+        el("b", { text: `${fmtNum(traffic.p95_ms ?? 0, 1)} ms` }),
+        el("span", { className: "tiny", text: `p95 Latency (p50: ${fmtNum(traffic.p50_ms ?? 0, 1)} ms)` }),
+      ]),
+      el("div", { className: "stat" }, [
+        el("b", { text: `${fmtNum(traffic.error_5xx_pct ?? 0, 2)}%` }),
+        el("span", { className: "tiny", text: `Lỗi 5xx (${fmtNum(traffic.error_5xx ?? 0)} / 4xx: ${fmtNum(traffic.error_4xx ?? 0)})` }),
+      ]),
+    ]),
+  ]);
+  root.append(presenceSection);
+
+  /* 3. Infrastructure & Capacity Cards with Progress Bars */
+  const cpuPct = sys.cpu_pct ?? 0;
+  const apiCpuPct = sys.api_cpu_pct ?? 0;
+  const ramPct = sys.ram_pct ?? 0;
+  const apiRamMb = sys.api_ram_mb ?? 0;
+  const diskPct = sys.disk_pct ?? 0;
+  const diskFreeGb = sys.disk_free_gb ?? 0;
+  const vpsCores = sys.vps_cpu_cores ?? 2;
+  const vpsRamGb = sys.vps_ram_gb ?? 4;
+
+  const poolSize = Number(pg.pool_size ?? pg.size ?? 0);
+  const poolAvail = Number(pg.pool_available ?? pg.available ?? 0);
+  const poolWaiting = Number(pg.pool_waiting ?? pg.requests_waiting ?? pg.waiting ?? 0);
+  const poolUsedPct = poolSize > 0 ? ((poolSize - poolAvail) / poolSize) * 100 : 0;
+  const dbCacheHit = pg.cache_hit_pct ?? 0;
+  const dbSizeMb = pg.db_size_mb ?? 0;
+  const dbMaxDiskGb = pg.db_max_disk_gb ?? 15;
+  const dbDiskPct = pg.db_disk_used_pct ?? 0;
+  const dbDiskFreeGb = pg.db_disk_free_gb ?? dbMaxDiskGb;
+
+  const redisUsedMb = Number(redis.used_memory_mb ?? 0);
+  const redisMaxMb = Number(redis.maxmemory_mb ?? 0);
+  const redisMemPct = redisMaxMb > 0 ? (redisUsedMb / redisMaxMb) * 100 : 0;
+  const redisHitPct = redis.hit_ratio_pct ?? 0;
+  const redisEvicted = redis.evicted_keys ?? 0;
+
+  const infraSection = el("div", { className: "section", style: "margin-bottom:14px" }, [
+    el("div", { className: "row space-between", style: "flex-wrap:wrap;margin-bottom:8px" }, [
+      el("div", { className: "label", style: "margin:0", text: "Hạ tầng VPS Backend, PostgreSQL & Redis" }),
+      el("span", { className: "badge", text: `Mục tiêu VPS: ${vpsCores} vCPU · ${fmtNum(vpsRamGb, 0)} GB RAM · Trần DB: ${fmtNum(dbMaxDiskGb, 0)} GB` }),
+    ]),
+    el("div", { className: "monitor-grid" }, [
+      buildMetricProgressCard(
+        `CPU VPS (${vpsCores} Core)`,
+        `${fmtNum(cpuPct, 1)}%`,
+        `API Process: ${fmtNum(apiCpuPct, 1)}% · Net: ↓${fmtNum(sys.net_in_kbps ?? 0, 1)} / ↑${fmtNum(sys.net_out_kbps ?? 0, 1)} KB/s`,
+        cpuPct
+      ),
+      buildMetricProgressCard(
+        `RAM Container / VPS (${fmtNum(vpsRamGb, 0)} GB)`,
+        `${fmtNum(ramPct, 1)}%`,
+        `API RSS: ${fmtNum(apiRamMb, 1)} MB · Cgroup: ${fmtNum(sys.ram_used_mb ?? 0, 0)}/${fmtNum(sys.ram_total_mb ?? 0, 0)} MB`,
+        ramPct,
+        { warnAt: 75, dangerAt: 90 }
+      ),
+      buildMetricProgressCard(
+        `Ổ đĩa DB (Trần ${fmtNum(dbMaxDiskGb, 0)} GB)`,
+        `${fmtNum(dbSizeMb, 1)} MB (${fmtNum(dbDiskPct, 2)}%)`,
+        `Còn lại DB: ${fmtNum(dbDiskFreeGb, 2)} GB · Disk Host: ${fmtNum(diskPct, 1)}% (${fmtNum(diskFreeGb, 0)} GB trống)`,
+        dbDiskPct,
+        { warnAt: 75, dangerAt: 85 }
+      ),
+      buildMetricProgressCard(
+        "PostgreSQL Pool",
+        `${poolAvail}/${poolSize} rảnh`,
+        `Đang chờ: ${poolWaiting} · Cache Hit: ${fmtNum(dbCacheHit, 1)}% · DB: ${fmtNum(dbSizeMb, 1)} MB`,
+        poolUsedPct,
+        { warnAt: 70, dangerAt: 90 }
+      ),
+      buildMetricProgressCard(
+        "Redis Cache",
+        redisMaxMb > 0 ? `${fmtNum(redisUsedMb, 1)} / ${fmtNum(redisMaxMb, 0)} MB` : `${fmtNum(redisUsedMb, 1)} MB`,
+        `Hit ratio: ${fmtNum(redisHitPct, 1)}% · Evicted: ${fmtNum(redisEvicted)} · Trạng thái: ${redis.ok === false ? "Mất kết nối" : "OK"}`,
+        redisMemPct,
+        { warnAt: 75, dangerAt: 90 }
+      ),
+    ]),
+  ]);
+  root.append(infraSection);
+
+  /* 3b. Docker Containers Table (when Docker socket / proxy is available) */
+  if (dockerInfo?.available && Array.isArray(dockerInfo.containers) && dockerInfo.containers.length) {
+    const sum = dockerInfo.summary || {};
+    const dockerTbody = el("tbody");
+    for (const c of dockerInfo.containers) {
+      const memPct = Number(c.mem_pct ?? 0);
+      const barCls = memPct >= 85 ? "danger" : memPct >= 70 ? "warn" : "ok";
+      const limitStr = c.mem_limit_mb >= 1024
+        ? `${fmtNum(c.mem_limit_mb / 1024, 2)} GB`
+        : `${fmtNum(c.mem_limit_mb, 0)} MB`;
+      dockerTbody.append(
+        el("tr", {}, [
+          el("td", {}, [
+            el("strong", { text: c.service || c.name }),
+            el("div", { className: "tiny", text: c.name }),
+          ]),
+          el("td", {}, [
+            el("span", {
+              className: `badge${c.state === "running" ? "" : " warn"}`,
+              text: c.state || "unknown",
+            }),
+          ]),
+          el("td", { text: `${fmtNum(c.cpu_pct ?? 0, 2)}%` }),
+          el("td", { text: `${fmtNum(c.mem_used_mb ?? 0, 1)} MB / ${limitStr}` }),
+          el("td", {}, [
+            el("div", { className: "row space-between", style: "gap:6px;min-width:90px" }, [
+              el("span", { className: "tiny", text: `${fmtNum(memPct, 1)}%` }),
+            ]),
+            el("div", { className: "metric-bar", style: "margin-top:3px" }, [
+              el("div", {
+                className: `metric-bar-fill ${barCls}`,
+                style: `width:${Math.max(0, Math.min(100, memPct))}%`,
+              }),
+            ]),
+          ]),
+          el("td", { text: `↓ ${fmtNum(c.net_rx_mb ?? 0, 2)} MB / ↑ ${fmtNum(c.net_tx_mb ?? 0, 2)} MB` }),
+        ])
+      );
+    }
+
+    const totalLimitStr = Number(sum.total_mem_limit_mb ?? 0) >= 1024
+      ? `${fmtNum(Number(sum.total_mem_limit_mb) / 1024, 2)} GB`
+      : `${fmtNum(sum.total_mem_limit_mb ?? 0, 0)} MB`;
+    const dockerSummaryText =
+      `${sum.running_count ?? 0}/${sum.total_count ?? dockerInfo.containers.length} đang chạy · ` +
+      `Tổng CPU: ${fmtNum(sum.total_cpu_pct ?? 0, 2)}% · ` +
+      `Tổng RAM: ${fmtNum(sum.total_mem_used_mb ?? 0, 1)} MB / ${totalLimitStr} (${fmtNum(sum.total_mem_pct ?? 0, 1)}%) · ` +
+      `Net: ↓${fmtNum(sum.total_net_rx_mb ?? 0, 2)} / ↑${fmtNum(sum.total_net_tx_mb ?? 0, 2)} MB`;
+
+    root.append(
+      el("div", { className: "section", style: "margin-bottom:14px" }, [
+        el("div", { className: "row space-between", style: "flex-wrap:wrap;margin-bottom:8px" }, [
+          el("div", { className: "label", style: "margin:0", text: "Docker Containers (Thời gian thực)" }),
+          el("span", { className: "badge", text: dockerSummaryText }),
+        ]),
+        el("div", { className: "table-wrap" }, [
+          el("table", { className: "data-table" }, [
+            el("thead", {}, [
+              el("tr", {}, [
+                el("th", { text: "Container" }),
+                el("th", { text: "Trạng thái" }),
+                el("th", { text: "CPU (%)" }),
+                el("th", { text: "Memory Usage / Limit" }),
+                el("th", { text: "Memory (%)" }),
+                el("th", { text: "Network I/O" }),
+              ]),
+            ]),
+            dockerTbody,
+          ]),
+        ]),
+      ])
+    );
+  }
+
+  /* 4. User, AI & MCP Analytics Section */
+  if (analytics) {
+    const users = analytics.engagement || analytics.users || analytics;
+    const funnel = analytics.funnel || analytics.signup_funnel || {};
+    const dau = users.dau ?? analytics.dau ?? 0;
+    const wau = users.wau ?? analytics.wau ?? 0;
+    const mau = users.mau ?? analytics.mau ?? 0;
+    const signups = funnel.signups ?? funnel.total_signups ?? analytics.new_users ?? 0;
+    const verified = funnel.verified ?? funnel.verified_users ?? analytics.verified_users ?? 0;
+    const verifiedRate = signups > 0 ? (verified / signups) * 100 : 0;
+
+    const propStats = analytics.proposal_stats || analytics.proposals || {};
+    const propApproved = Number(propStats.applied ?? propStats.approved ?? 0);
+    const propRejected = Number(propStats.rejected ?? 0);
+    const propDraft = Number(propStats.draft ?? propStats.pending ?? 0);
+    const propDecided = propApproved + propRejected;
+    const propApprovePct = propDecided > 0 ? (propApproved / propDecided) * 100 : 0;
+
+    const aiByModel = Array.isArray(analytics.ai_usage_by_model) ? analytics.ai_usage_by_model : [];
+    const mcpByTool = Array.isArray(analytics.mcp_usage_by_tool) ? analytics.mcp_usage_by_tool : [];
+    const topRepos = Array.isArray(analytics.top_public_repos) ? analytics.top_public_repos : [];
+    const totalMcpCalls = mcpByTool.reduce((acc, it) => acc + Number(it.calls ?? it.count ?? 0), 0);
+
+    const analyticsSummary = el("div", { className: "section", style: "margin-bottom:14px" }, [
+      el("div", { className: "label", text: `Phân tích Người dùng, AI & MCP (${state.adminMonitorRange})` }),
+      el("div", { className: "stats-grid" }, [
+        el("div", { className: "stat" }, [
+          el("b", { text: `${fmtNum(dau)} / ${fmtNum(wau)} / ${fmtNum(mau)}` }),
+          el("span", { className: "tiny", text: "DAU / WAU / MAU" }),
+        ]),
+        el("div", { className: "stat" }, [
+          el("b", { text: `${fmtNum(verified)} / ${fmtNum(signups)}` }),
+          el("span", { className: "tiny", text: `Đăng ký → Xác minh (${fmtNum(verifiedRate, 1)}%)` }),
+        ]),
+        el("div", { className: "stat" }, [
+          el("b", { text: fmtNum(totalMcpCalls) }),
+          el("span", { className: "tiny", text: `Lượt gọi MCP (${mcpByTool.length} công cụ)` }),
+        ]),
+        el("div", { className: "stat" }, [
+          el("b", { text: `${fmtNum(propApproved)} / ${fmtNum(propRejected)}` }),
+          el("span", { className: "tiny", text: `Đề xuất Duyệt/Từ chối (${fmtNum(propApprovePct, 0)}% · Nháp: ${propDraft})` }),
+        ]),
+      ]),
+    ]);
+    root.append(analyticsSummary);
+
+    /* AI Usage by Model Table */
+    const aiTableBody = el("tbody");
+    if (!aiByModel.length) {
+      aiTableBody.append(el("tr", {}, [el("td", { colspan: "4", className: "tiny", text: "Chưa có dữ liệu AI trong khoảng thời gian này." })]));
+    } else {
+      for (const m of aiByModel) {
+        aiTableBody.append(el("tr", {}, [
+          el("td", { text: m.model_id || m.model_key || "—" }),
+          el("td", { text: fmtNum(m.questions ?? m.messages ?? m.calls ?? 0) }),
+          el("td", { text: fmtNum(m.total_tokens ?? m.tokens ?? 0) }),
+          el("td", { text: fmtNum(m.total_cost_credits ?? m.cost_credits ?? m.cost ?? 0, 6) }),
+        ]));
+      }
+    }
+
+    /* Top Public Repos Table */
+    const topReposBody = el("tbody");
+    if (!topRepos.length) {
+      topReposBody.append(el("tr", {}, [el("td", { colspan: "4", className: "tiny", text: "Chưa có kho công khai nổi bật." })]));
+    } else {
+      for (const r of topRepos.slice(0, 10)) {
+        topReposBody.append(el("tr", {}, [
+          el("td", { text: r.name || "—" }),
+          el("td", { text: `👁 ${fmtNum(r.view_count ?? 0)}` }),
+          el("td", { text: `⎘ ${fmtNum(r.clone_count ?? 0)}` }),
+          el("td", { text: `▲ ${fmtNum(r.upvotes ?? 0)}` }),
+        ]));
+      }
+    }
+
+    root.append(
+      el("div", { className: "grid2" }, [
+        el("div", { className: "section" }, [
+          el("div", { className: "label", text: "Sử dụng AI theo Model" }),
+          el("div", { className: "table-wrap" }, [
+            el("table", { className: "data-table" }, [
+              el("thead", {}, [
+                el("tr", {}, [
+                  el("th", { text: "Model" }),
+                  el("th", { text: "Câu hỏi" }),
+                  el("th", { text: "Tokens" }),
+                  el("th", { text: "Credits" }),
+                ]),
+              ]),
+              aiTableBody,
+            ]),
+          ]),
+        ]),
+        el("div", { className: "section" }, [
+          el("div", { className: "label", text: "Top Kho công khai (Xem / Sao chép)" }),
+          el("div", { className: "table-wrap" }, [
+            el("table", { className: "data-table" }, [
+              el("thead", {}, [
+                el("tr", {}, [
+                  el("th", { text: "Kho tri thức" }),
+                  el("th", { text: "Lượt xem" }),
+                  el("th", { text: "Sao chép" }),
+                  el("th", { text: "Ủng hộ" }),
+                ]),
+              ]),
+              topReposBody,
+            ]),
+          ]),
+        ]),
+      ])
+    );
+  }
+}
+
+async function loadAdminMonitor({ silent = false, includeAnalytics = true } = {}) {
+  if (!isAdmin()) return;
+  try {
+    const reqs = [api("GET", "/api/v1/admin/live-overview")];
+    if (includeAnalytics || !adminAnalyticsCache) {
+      reqs.push(api("GET", `/api/v1/admin/analytics?range=${encodeURIComponent(state.adminMonitorRange)}`));
+    }
+    const [liveRes, analyticsRes] = await Promise.all(reqs);
+    adminLiveCache = liveRes;
+    if (analyticsRes !== undefined) adminAnalyticsCache = analyticsRes;
+
+    const stamp = new Date().toLocaleTimeString("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    const badge = $("adminMonitorUpdatedAt");
+    if (badge) badge.textContent = `Cập nhật: ${stamp} · Tự làm mới 30s`;
+
+    renderAdminMonitor(adminLiveCache, adminAnalyticsCache);
+  } catch (err) {
+    if (!silent) toast(err.message || "Không thể tải dữ liệu giám sát hệ thống.");
+  }
 }
 
 async function loadAdmin() {
@@ -1819,6 +2638,7 @@ function field(labelText, control) {
 }
 
 function openAuthModal(mode = "login", { hint = "" } = {}) {
+  if (state.isLocalMode) return;
   state.authMode = mode;
   $("authError").textContent = "";
   $("authDevHint").classList.add("hidden");
@@ -1973,7 +2793,7 @@ function openRepoEditor(existing, { isSample = false } = {}) {
 function openNodeEditor(existing) {
   const repo = state.snapshot?.repository;
   if (!repo) return;
-  let nameIn, aliasIn, catIn, briefIn, descIn, autoIn;
+  let nameIn, aliasIn, catIn, briefIn, descIn, filesIn, symbolsIn, autoIn;
   const sections = (existing?.sections || []).map((s) => ({ title: s.title || "", content: s.content || "" }));
   const selectedNbs = new Set(existing?.neighbors || []);
 
@@ -1985,6 +2805,29 @@ function openNodeEditor(existing) {
     descIn = el("textarea", { className: "textarea", style: "min-height:110px", placeholder: "Nội dung chi tiết... Gõ @ để liên kết Node" });
     descIn.value = existing?.description || "";
     attachMentionAutocomplete(descIn, () => existing?.id || null);
+
+    const existingMeta = existing?.metadata && typeof existing.metadata === "object" ? existing.metadata : {};
+    filesIn = el("input", {
+      className: "input smallInput",
+      value: Array.isArray(existingMeta.files) ? existingMeta.files.join(", ") : "",
+      placeholder: "VD: backend/src/knn/interfaces/mcp/server.py, frontend/app/app.js",
+    });
+    symbolsIn = el("input", {
+      className: "input smallInput",
+      value: Array.isArray(existingMeta.symbols) ? existingMeta.symbols.join(", ") : "",
+      placeholder: "VD: resolve_mcp_context, openNodeEditor",
+    });
+    const codeAnchorGroup = el("div", { className: "section", style: "padding:10px" }, [
+      el("div", {
+        className: "label",
+        style: "margin-bottom:6px",
+        text: "🔗 Gắn kết mã nguồn (Tùy chọn: Đường dẫn file & Symbol, cách nhau dấu phẩy)",
+      }),
+      el("div", { className: "grid2" }, [
+        field("Đường dẫn file (files)", filesIn),
+        field("Hàm / Class / Symbol (symbols)", symbolsIn),
+      ]),
+    ]);
 
     const secWrap = el("div");
     const drawSections = () => {
@@ -2062,6 +2905,7 @@ function openNodeEditor(existing) {
       field("Phân loại (Categories)", catIn),
       field("Tóm tắt (Brief)", briefIn),
       descField,
+      codeAnchorGroup,
       el("div", {}, [
         el("div", { className: "row space-between", style: "margin-bottom:6px" }, [
           el("span", { className: "label", text: "Nội dung phụ" }),
@@ -2091,6 +2935,11 @@ function openNodeEditor(existing) {
       sections,
       neighbors: [...selectedNbs],
       auto_link: autoIn.checked,
+      metadata: {
+        ...(existing?.metadata || {}),
+        files: parseCsv(filesIn.value),
+        symbols: parseCsv(symbolsIn.value),
+      },
     };
     const saved = existing
       ? await api("PUT", `/api/v1/repositories/${repo.id}/nodes/${existing.id}`, { ...payload, version: existing.version })
@@ -2499,7 +3348,21 @@ $("aiDrawerToggleBtn").onclick = () => {
   aiPanel.toggle();
 };
 $("ioOpenBtn").onclick = () => ioModal.open();
-$("accountOpenBtn").onclick = () => accountModal.open("profile");
+$("accountOpenBtn").onclick = () => {
+  if (state.isLocalMode) localSettingsModal.open("quotas");
+  else accountModal.open("profile");
+};
+if ($("localModeBadge")) {
+  $("localModeBadge").onclick = () => {
+    if (state.isLocalMode) localSettingsModal.open("quotas");
+  };
+  $("localModeBadge").addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && state.isLocalMode) {
+      e.preventDefault();
+      localSettingsModal.open("quotas");
+    }
+  });
+}
 $("userBadge").onclick = () => {
   if (state.user) accountModal.open("profile");
   else openAuthModal("login");
@@ -2522,6 +3385,18 @@ $("communityReviewBadge").onclick = () => {
 document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
   btn.addEventListener("click", () => setAdminTab(btn.dataset.adminTab));
 });
+document.querySelectorAll("[data-monitor-range]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const nextRange = btn.dataset.monitorRange || "7d";
+    if (state.adminMonitorRange === nextRange) return;
+    state.adminMonitorRange = nextRange;
+    document.querySelectorAll("[data-monitor-range]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.monitorRange === nextRange);
+    });
+    loadAdminMonitor({ silent: false, includeAnalytics: true });
+  });
+});
+$("adminRefreshMonitorBtn").onclick = () => loadAdminMonitor({ silent: false, includeAnalytics: true });
 $("adminReportStatusFilter").onchange = () => loadAdminReports();
 $("adminRefreshReportsBtn").onclick = () => loadAdminReports();
 $("adminRefreshLogsBtn").onclick = () => loadAdminLogs();

@@ -1,0 +1,87 @@
+{
+  "fixture_id": "sample_project",
+  "target_repo": ".",
+  "commit_c0": "sample-public-v1",
+  "schema_version": "1.0",
+  "tasks": [
+    {
+      "id": "T1",
+      "type": "locating",
+      "title": "Locate MCP Stdio Bridge Redirect Guard",
+      "prompt": "Where in the CLI is the default MCP HTTP endpoint defined, and how does the stdio-to-HTTP JSON-RPC bridge prevent Bearer credentials from leaking across HTTP redirects? Cite the exact file path, constant, class, and function names.",
+      "expected_files": [
+        "cli/knn_cli/bridge.py"
+      ],
+      "expected_symbols": [
+        "DEFAULT_MCP_URL",
+        "_NoRedirects",
+        "_send_rpc"
+      ],
+      "required_entities": [
+        "DEFAULT_MCP_URL",
+        "_NoRedirects",
+        "_send_rpc",
+        "http://127.0.0.1:8000/mcp"
+      ],
+      "optional_entities": [
+        "HTTPRedirectHandler",
+        "run_mcp_stdio",
+        "jsonrpc"
+      ],
+      "expected_terms": [
+        "bridge.py",
+        "DEFAULT_MCP_URL",
+        "_NoRedirects",
+        "_send_rpc",
+        "127.0.0.1:8000/mcp"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Must cite cli/knn_cli/bridge.py, DEFAULT_MCP_URL (http://127.0.0.1:8000/mcp), _NoRedirects, and _send_rpc."
+    },
+    {
+      "id": "T2",
+      "type": "decision",
+      "title": "Explain Local CLI Configuration and Backend Secret Loading",
+      "prompt": "Explain two configuration mechanisms in this repository, citing exact file paths and symbols: (1) What default project name and repository/node limits does the local Docker CLI write to knn.local.toml? (2) How does the backend core configuration load the PostgreSQL database password?",
+      "expected_files": [
+        "cli/knn_cli/docker_ctl.py",
+        "backend/src/knn/core/config.py"
+      ],
+      "expected_symbols": [
+        "COMPOSE_PROJECT",
+        "DEFAULT_LOCAL_CONFIG_TOML",
+        "Settings",
+        "_read_db_password"
+      ],
+      "required_entities": [
+        "knn-local",
+        "max_repositories",
+        "max_nodes_per_repo",
+        "_read_db_password",
+        "KNN_DB_PASSWORD_FILE",
+        "PGPASSWORD"
+      ],
+      "optional_entities": [
+        "init_workspace",
+        "start_stack",
+        "/run/secrets/app_db_password",
+        "_bool_env"
+      ],
+      "expected_terms": [
+        "docker_ctl.py",
+        "COMPOSE_PROJECT",
+        "knn-local",
+        "config.py",
+        "_read_db_password",
+        "KNN_DB_PASSWORD_FILE",
+        "PGPASSWORD"
+      ],
+      "forbidden_terms": [],
+      "is_missing_evidence": false,
+      "handoff_followup": null,
+      "rubric_notes": "Must cite cli/knn_cli/docker_ctl.py (COMPOSE_PROJECT=knn-local, DEFAULT_LOCAL_CONFIG_TOML with 0 limits) and backend/src/knn/core/config.py (Settings, _read_db_password reading KNN_DB_PASSWORD_FILE with PGPASSWORD fallback)."
+    }
+  ]
+}

@@ -82,19 +82,38 @@ BEGIN
     INSERT INTO edges (repository_id, node_a_id, node_b_id) VALUES (sample_id, left_id, right_id);
     BEGIN
         INSERT INTO edges (repository_id, node_a_id, node_b_id) VALUES (sample_id, left_id, right_id);
-        RAISE EXCEPTION 'Duplicate edge accepted';
+        RAISE EXCEPTION 'Duplicate undirected edge accepted';
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
     BEGIN
-        INSERT INTO edges (repository_id, node_a_id, node_b_id) VALUES (sample_id, right_id, left_id);
-        RAISE EXCEPTION 'Reversed edge accepted';
-    EXCEPTION WHEN check_violation THEN NULL;
+        INSERT INTO edges (repository_id, node_a_id, node_b_id, is_directed, relation_type)
+            VALUES (sample_id, right_id, left_id, false, 'RELATED');
+        RAISE EXCEPTION 'Reversed duplicate undirected edge accepted';
+    EXCEPTION WHEN unique_violation THEN NULL;
     END;
     BEGIN
         INSERT INTO edges (repository_id, node_a_id, node_b_id) VALUES (sample_id, left_id, left_id);
         RAISE EXCEPTION 'Self edge accepted';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
+    BEGIN
+        INSERT INTO edges (repository_id, node_a_id, node_b_id, is_directed, relation_type)
+            VALUES (sample_id, left_id, right_id, true, '   ');
+        RAISE EXCEPTION 'Blank relation_type accepted';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    -- Migration 006: directed A->B and B->A allowed simultaneously; duplicate directed (A->B, same rel) rejected.
+    INSERT INTO edges (repository_id, node_a_id, node_b_id, is_directed, relation_type)
+        VALUES (sample_id, left_id, right_id, true, 'depends_on');
+    INSERT INTO edges (repository_id, node_a_id, node_b_id, is_directed, relation_type)
+        VALUES (sample_id, right_id, left_id, true, 'depends_on');
+    BEGIN
+        INSERT INTO edges (repository_id, node_a_id, node_b_id, is_directed, relation_type)
+            VALUES (sample_id, left_id, right_id, true, 'DEPENDS_ON');
+        RAISE EXCEPTION 'Duplicate directed edge accepted';
+    EXCEPTION WHEN unique_violation THEN NULL;
+    END;
+    DELETE FROM edges WHERE repository_id = sample_id AND is_directed = true;
     BEGIN
         INSERT INTO nodes (repository_id, name, normalized_name) VALUES (sample_id, 'Batch item', 'batch item');
         INSERT INTO edges (repository_id, node_a_id, node_b_id) VALUES (sample_id, left_id, foreign_id);

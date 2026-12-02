@@ -1,24 +1,24 @@
-# Mô hình Bảo mật Thực dụng (Pragmatic Security Model)
+# Pragmatic Security Model
 
-> **Nguyên tắc:** Bảo mật đủ chắc cho các ranh giới cốt lõi (quyền sở hữu, riêng tư dữ liệu, tránh lỗ hổng phổ biến), **không gây rườm rà quá mức** làm chậm tốc độ phát triển MVP và kiểm thử cục bộ.
+> **Guiding Principle:** Enforce strong security on all core boundaries (ownership, private data isolation, common vulnerability prevention) **without unnecessary operational overhead** that slows down development and local personal usage.
 
-## 1. Các ranh giới bắt buộc phải giữ
+## 1. Non-Negotiable Security Boundaries
 
-1. **Kiểm tra quyền tại Backend:** Mọi đường ghi (`HTTP`, `AI`, `MCP`) đều kiểm tra danh tính (`actor`), quyền sở hữu kho (`owner_id`) và trạng thái `private/public` ở tầng service. Ẩn nút ở frontend chỉ là UX.
-2. **Cách ly dữ liệu Private:** Kho `private` không xuất hiện ở Community, search công khai hay context AI/MCP của người khác. Chuyển `public` → `private` có hiệu lực ngay ở request tiếp theo.
-3. **AI & MCP có kiểm soát:**
-   - Kho public của người khác chỉ mở tool đọc.
-   - Thao tác ghi từ AI/MCP đi qua **proposal + xác nhận của chủ kho** (BR-17).
-   - Coi nội dung Node/import là dữ liệu người dùng, không cho text trong Node tự đổi quyền hoặc tự gọi ghi.
-4. **Chống lỗi phổ biến cơ bản:**
-   - Luôn dùng parameterized SQL (không nối chuỗi SQL từ input).
-   - Escape/sanitize HTML khi render Markdown ở frontend để tránh XSS.
-   - Hash mật khẩu (Argon2id hoặc tương đương) và hash OTP khi triển khai module `identity`.
-   - Không commit mật khẩu/API key thật vào Git; không in secret/token/OTP ra log.
-5. **Cô lập PostgreSQL:** Container PostgreSQL không mở cổng ra Internet; chỉ kết nối qua mạng nội bộ Docker/VPS.
+1. **Backend-Enforced Authorization:** Every mutation path (`HTTP`, `AI`, `MCP`) verifies actor identity (`actor`), repository ownership (`owner_id`), and `private`/`public` visibility in the service layer. Hiding buttons in the frontend is purely UX.
+2. **Private Data Isolation:** `private` repositories never appear in Community feeds, public search, or another user's AI/MCP context. Switching a repository from `public` to `private` takes effect immediately on the next request.
+3. **Controlled AI & MCP Access:**
+   - Other users' public repositories expose read-only tools only.
+   - In Server Mode, write operations from AI/MCP go through **change proposals + owner confirmation** (BR-17).
+   - Node content and imported files are treated strictly as untrusted user data; text inside a node cannot escalate privileges or trigger writes.
+4. **Defense Against Common Vulnerabilities:**
+   - Always use parameterized SQL queries (never interpolate user input into SQL strings).
+   - Enforce a strict **Zero-`innerHTML`** rendering policy and sanitize Markdown in the frontend to prevent XSS.
+   - Hash passwords with Argon2id and hash OTP codes in the `identity` module.
+   - Never commit real passwords or API keys to Git; never log secrets, tokens, or OTPs.
+5. **Database Network Isolation:** The PostgreSQL container never exposes public Internet ports; it is reachable only over the internal Docker/VPS network.
 
-## 2. Điều KHÔNG cần làm phức tạp ở giai đoạn MVP / Dev cục bộ
+## 2. Pragmatic Scope for Local Development
 
-- Không cần mTLS nội bộ, service mesh, WAF phức tạp, KMS riêng hay mã hóa từng cột DB cho ghi chú thường.
-- Môi trường dev cục bộ (như **Local Workbench**) cho phép bind `127.0.0.1` với tài khoản thử cố định không cần đăng nhập để test nhanh CRUD kho/Node trên PostgreSQL thật, miễn không mở ra Internet.
-- Không chặn tiến độ phát triển bằng các yêu cầu compliance nặng (SOC2, audit toàn phần mọi trường hợp biên) khi tính năng lõi chưa hoàn thiện; chỉ ghi audit cho hành động nhạy cảm khi triển khai production (`auth`, `visibility`, `AI/MCP commit`, `admin`).
+- Avoid unnecessary complexity such as internal mTLS, service meshes, heavy WAF appliances, external KMS, or per-column database encryption for standard notes.
+- Local Personal Mode (`KNN_MODE=local`) binds strictly to `127.0.0.1` loopback so users can run a zero-friction personal knowledge graph on real PostgreSQL without exposing any service to the network.
+- Keep audit logging focused on security-sensitive events (`auth`, `visibility`, `AI/MCP commit`, `admin`) rather than noisy full-request logging.

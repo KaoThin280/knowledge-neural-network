@@ -1,0 +1,123 @@
+{
+  "schema_version": "1.0",
+  "repository": {
+    "name": "Sample-Project-KNN",
+    "description": "Public sample knowledge graph grounded in knowledge-neural-network CLI and core config modules.",
+    "visibility": "public",
+    "home_node_ref": "node_sample_home",
+    "commit": "sample-public-v1"
+  },
+  "categories": [
+    {
+      "ref": "cat_cli",
+      "name": "CLI & MCP Bridge",
+      "color": "#818cf8"
+    },
+    {
+      "ref": "cat_config",
+      "name": "Configuration & Secrets",
+      "color": "#34d399"
+    }
+  ],
+  "nodes": [
+    {
+      "ref": "node_sample_home",
+      "name": "Sample Project Overview",
+      "other_names": ["Home", "Project Root"],
+      "category_refs": ["cat_cli"],
+      "brief": "Root overview of the KNN CLI entrypoint, stdio-to-HTTP MCP bridge, local Docker controller, and backend runtime settings.",
+      "description": "Public benchmark fixture grounded in knowledge-neural-network. Connects the CLI parser, MCP stdio bridge redirect guard, local TOML/Docker controller, and backend Settings secret loader.",
+      "sections": [
+        {
+          "title": "Subsystems",
+          "content": "- CLI Entrypoint: cli/knn_cli/main.py (_build_parser)\n- MCP Stdio Bridge: cli/knn_cli/bridge.py (DEFAULT_MCP_URL, _NoRedirects, _send_rpc)\n- Local Docker & TOML: cli/knn_cli/docker_ctl.py (COMPOSE_PROJECT, DEFAULT_LOCAL_CONFIG_TOML)\n- Backend Core Config: backend/src/knn/core/config.py (Settings, _read_db_password)"
+        }
+      ],
+      "metadata": {
+        "files": ["cli/knn_cli/main.py"],
+        "symbols": ["_build_parser"],
+        "commit": "sample-public-v1"
+      }
+    },
+    {
+      "ref": "node_mcp_bridge",
+      "name": "MCP Stdio-to-HTTP Bridge",
+      "other_names": ["bridge.py", "DEFAULT_MCP_URL", "_NoRedirects", "_send_rpc"],
+      "category_refs": ["cat_cli"],
+      "brief": "Forwards JSON-RPC 2.0 stdio frames to http://127.0.0.1:8000/mcp while disabling HTTP redirects to protect Bearer tokens.",
+      "description": "Implements the stdio-to-HTTP MCP bridge and directory blueprint scanner in cli/knn_cli/bridge.py.",
+      "sections": [
+        {
+          "title": "Redirect Protection (cli/knn_cli/bridge.py)",
+          "content": "DEFAULT_MCP_URL defaults to http://127.0.0.1:8000/mcp. _NoRedirects subclasses HTTPRedirectHandler and returns None from redirect_request so _send_rpc never forwards Bearer credentials across HTTP redirects."
+        }
+      ],
+      "metadata": {
+        "files": ["cli/knn_cli/bridge.py"],
+        "symbols": ["DEFAULT_MCP_URL", "_NoRedirects", "_send_rpc", "run_mcp_stdio", "scan_directory"],
+        "commit": "sample-public-v1"
+      }
+    },
+    {
+      "ref": "node_docker_ctl",
+      "name": "Local Docker & TOML Controller",
+      "other_names": ["docker_ctl.py", "knn.local.toml", "COMPOSE_PROJECT"],
+      "category_refs": ["cat_config"],
+      "brief": "Manages the knn-local Docker Compose stack and .knn/knn.local.toml defaults (max_repositories=0, max_nodes_per_repo=0).",
+      "description": "Orchestrates local personal mode setup and runtime TOML configuration in cli/knn_cli/docker_ctl.py.",
+      "sections": [
+        {
+          "title": "Defaults & Lifecycle (cli/knn_cli/docker_ctl.py)",
+          "content": "Defines COMPOSE_PROJECT='knn-local' and DEFAULT_LOCAL_CONFIG_TOML with unlimited personal defaults (max_repositories=0, max_nodes_per_repo=0, max_json_body_mb=10), exposed via init_workspace, start_stack, stop_stack, load_local_config, and set_config_key."
+        }
+      ],
+      "metadata": {
+        "files": ["cli/knn_cli/docker_ctl.py"],
+        "symbols": ["COMPOSE_PROJECT", "DEFAULT_LOCAL_CONFIG_TOML", "init_workspace", "start_stack", "load_local_config", "set_config_key"],
+        "commit": "sample-public-v1"
+      }
+    },
+    {
+      "ref": "node_backend_config",
+      "name": "Backend Core Settings & Secret Loader",
+      "other_names": ["config.py", "Settings", "_read_db_password"],
+      "category_refs": ["cat_config"],
+      "brief": "Loads frozen Settings from environment variables and reads DB password from KNN_DB_PASSWORD_FILE with PGPASSWORD fallback.",
+      "description": "Centralizes runtime backend configuration and Docker secret file loading in backend/src/knn/core/config.py.",
+      "sections": [
+        {
+          "title": "Secret Loading (backend/src/knn/core/config.py)",
+          "content": "Settings is a frozen dataclass loaded from environment variables using helpers like _bool_env. _read_db_password reads the PostgreSQL password from KNN_DB_PASSWORD_FILE (/run/secrets/app_db_password) and falls back to PGPASSWORD if the file does not exist."
+        }
+      ],
+      "metadata": {
+        "files": ["backend/src/knn/core/config.py"],
+        "symbols": ["Settings", "_bool_env", "_read_db_password"],
+        "commit": "sample-public-v1"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source_ref": "node_sample_home",
+      "target_ref": "node_mcp_bridge",
+      "is_directed": true,
+      "relation_type": "calls",
+      "label": "_build_parser delegates knn mcp and knn scan to bridge.py"
+    },
+    {
+      "source_ref": "node_sample_home",
+      "target_ref": "node_docker_ctl",
+      "is_directed": true,
+      "relation_type": "orchestrates",
+      "label": "_build_parser delegates stack and config commands to docker_ctl.py"
+    },
+    {
+      "source_ref": "node_docker_ctl",
+      "target_ref": "node_backend_config",
+      "is_directed": true,
+      "relation_type": "serves",
+      "label": "Local Docker stack supplies environment and secret files read by Settings"
+    }
+  ]
+}

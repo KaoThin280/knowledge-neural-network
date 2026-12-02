@@ -1,0 +1,48 @@
+# Knowledge Neural Network (KNN Orbit) — Local Personal Mode Configuration
+# Copy to `.knn/knn.local.toml` or run `knn init` to generate automatically.
+# Updates made here (or via the Web UI Local Settings modal) take effect immediately.
+
+[limits]
+# 0 = unlimited (recommended for personal local Docker usage)
+max_repositories = 0
+max_nodes_per_repo = 0
+# Maximum HTTP request body size (MB)
+max_json_body_mb = 10
+max_import_body_mb = 50
+# Maximum nodes allowed for automatic overwrite during MCP sync
+auto_overwrite_max_nodes = 20
+
+[mcp]
+# "none" = zero-friction local MCP without bearer token (bound to 127.0.0.1)
+# "token" = require Authorization: Bearer <token> on POST /mcp
+auth_mode = "none"
+token = ""
+# "auto" = apply AI agent proposals directly; "review" = require manual approval in UI
+default_approval_mode = "auto"
+# "compact" = 6 core tools (~600 tok schema) & omit structuredContent; "full" = all 24 tools
+default_profile = "compact"
+include_structured_content = false
+
+[llm]
+# Must match one of the [[llm.models]] keys below
+default_model = "ollama-local"
+timeout_seconds = 60.0
+# 0 = unlimited daily AI requests
+daily_quota = 0
+
+[[llm.models]]
+key = "ollama-local"
+label = "Ollama Local (llama3.2)"
+# host.docker.internal reaches Ollama / LM Studio running on your host machine
+api_base = "http://host.docker.internal:11434/v1"
+api_key = ""
+api_key_env = ""
+model = "llama3.2"
+
+[[llm.models]]
+key = "openrouter-deepseek"
+label = "OpenRouter — DeepSeek"
+api_base = "https://openrouter.ai/api/v1"
+api_key = ""
+api_key_env = "OPENROUTER_API_KEY"
+model = "deepseek/deepseek-chat"
