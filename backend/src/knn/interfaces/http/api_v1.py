@@ -575,13 +575,22 @@ def google_oauth_login():
     return identity_service.google_oauth_start()
 
 
+def _resolve_oauth_frontend_origin() -> str:
+    for origin in settings.allowed_origins:
+        candidate = origin.strip().rstrip("/")
+        if candidate and candidate != "*" and candidate.startswith(("http://", "https://")):
+            return candidate
+    return ""
+
+
 @app.get("/api/v1/auth/oauth/google/callback")
 def google_oauth_callback(code: str = "", state: str = ""):
     with db_transaction() as conn:
         tokens = identity_service.google_oauth_callback(conn, code, state)
     # Pass tokens via URL fragment so they are never logged by proxy/server access logs.
     fragment = urlencode({"access_token": tokens["access_token"], "refresh_token": tokens["refresh_token"]})
-    return RedirectResponse(url=f"/#oauth={fragment}", status_code=302)
+    frontend_base = _resolve_oauth_frontend_origin()
+    return RedirectResponse(url=f"{frontend_base}/#oauth={fragment}", status_code=302)
 
 
 # --- User Profile ---
