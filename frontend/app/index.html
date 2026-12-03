@@ -49,6 +49,19 @@
       </div>
     </header>
 
+    <div id="serverHoursBanner" class="server-hours-banner hidden" role="alert" aria-live="polite">
+      <div class="server-hours-content">
+        <span class="server-hours-icon" id="serverHoursIcon" aria-hidden="true">🌙</span>
+        <div class="server-hours-text">
+          <strong id="serverHoursTitle">Server hiện đang ngoài giờ hoạt động</strong>
+          <p id="serverHoursMessage">Hệ thống chỉ hoạt động từ 08:00 – 23:00 mỗi ngày (UTC+7). Vui lòng quay lại trong khung giờ trên.</p>
+        </div>
+      </div>
+      <div class="server-hours-actions">
+        <button class="btn primary small" id="retryServerBtn" type="button">↻ Thử kết nối lại</button>
+      </div>
+    </div>
+
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <!-- VIEW 1: WORKSPACE (2D / 3D GRAPH) -->
@@ -499,6 +512,7 @@
           <li><strong>MCP Server tích hợp:</strong> Hỗ trợ Model Context Protocol (HTTP <code>/mcp</code> &amp; Stdio) để AI coding agent đọc ngữ cảnh, phân tích tác động và đồng bộ tri thức dự án.</li>
         </ul>
         <div class="about-meta">
+          <span>Giờ hoạt động server: 08:00 – 23:00 mỗi ngày (UTC+7).</span>
           <span>Liên hệ: <a href="mailto:thinhthinhhay2002@gmail.com">thinhthinhhay2002@gmail.com</a></span>
           <span>Mã nguồn: <a href="https://github.com/KaoThin280/knowledge-neural-network" target="_blank" rel="noopener noreferrer">github.com/KaoThin280/knowledge-neural-network</a></span>
         </div>

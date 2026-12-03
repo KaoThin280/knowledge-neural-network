@@ -26,6 +26,7 @@ const UI_PREF_CATLIST_COLLAPSED_KEY = "knn_ui_catlist_collapsed";
 
 const state = {
   localAdminConfigEnabled: false,
+  serverUnreachable: false,
   user: null,
   view: "workspace",
   adminTab: "overview",
@@ -1323,27 +1324,189 @@ function renderUserHeader() {
   aiPanel.refresh();
 }
 
-async function bootstrapSession() {
-  initUiSettings();
-  attachMentionAutocomplete($("inlineEditDescription"), () => state.activeNodeId);
-  attachMentionAutocomplete($("sheetEditDescription"), () => state.sheetNodeId);
+function getUtcPlus7TimeInfo(now = new Date()) {
+  const utcPlus7 = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  const hour = utcPlus7.getUTCHours();
+  const minute = utcPlus7.getUTCMinutes();
+  const formatted = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  return {
+    hour,
+    minute,
+    formatted,
+    isOperatingHours: hour >= 8 && hour < 23,
+  };
+}
 
+function isServerUnreachableError(err) {
+  if (!err) return true;
+  const status = Number(err.status);
+  if (status === 502 || status === 503 || status === 504) return true;
+  if (status >= 400 && status < 600) return false;
+  const name = String(err.name || "");
+  const msg = String(err.message || "").toLowerCase();
+  return (
+    !Number.isFinite(status) ||
+    status === 0 ||
+    name === "TypeError" ||
+    name === "AbortError" ||
+    name === "SyntaxError" ||
+    msg.includes("failed to fetch") ||
+    msg.includes("networkerror") ||
+    msg.includes("load failed") ||
+    msg.includes("network")
+  );
+}
+
+function getServerOfflineCopy() {
+  const info = getUtcPlus7TimeInfo();
+  if (!info.isOperatingHours) {
+    return {
+      info,
+      icon: "🌙",
+      isOutage: false,
+      title: "Server hiện đang ngoài giờ hoạt động",
+      message: `Hệ thống chỉ hoạt động từ 08:00 – 23:00 mỗi ngày (UTC+7). Giờ hiện tại: ${info.formatted} (UTC+7). Vui lòng quay lại trong khung giờ trên.`,
+    };
+  }
+  return {
+    info,
+    icon: "⚠",
+    isOutage: true,
+    title: "Không thể kết nối tới server",
+    message: "Server đang khởi động lại hoặc tạm gián đoạn. Giờ hoạt động: 08:00 – 23:00 mỗi ngày (UTC+7).",
+  };
+}
+
+function showServerHoursBanner() {
+  state.serverUnreachable = true;
+  const banner = $("serverHoursBanner");
+  if (!banner) return;
+  const copy = getServerOfflineCopy();
+  const iconEl = $("serverHoursIcon");
+  const titleEl = $("serverHoursTitle");
+  const messageEl = $("serverHoursMessage");
+  if (iconEl) iconEl.textContent = copy.icon;
+  if (titleEl) titleEl.textContent = copy.title;
+  if (messageEl) messageEl.textContent = copy.message;
+  banner.classList.toggle("outage", copy.isOutage);
+  banner.classList.toggle("off-hours", !copy.isOutage);
+  banner.classList.remove("hidden");
+  if (state.view === "workspace") graph.resize();
+}
+
+function hideServerHoursBanner() {
+  const wasVisible = state.serverUnreachable;
+  state.serverUnreachable = false;
+  const banner = $("serverHoursBanner");
+  if (banner) banner.classList.add("hidden");
+  if (wasVisible && state.view === "workspace") graph.resize();
+}
+
+async function checkServerHealth() {
   try {
     const health = await api("GET", "/api/v1/health", undefined, { retryAuth: false });
     state.localAdminConfigEnabled =
       health?.local_admin_config_enabled !== undefined
         ? Boolean(health.local_admin_config_enabled)
         : health?.mode === "local";
-  } catch {
+    hideServerHoursBanner();
+    return true;
+  } catch (err) {
     state.localAdminConfigEnabled = false;
+    if (isServerUnreachableError(err)) {
+      showServerHoursBanner();
+    }
+    return false;
   }
+}
+
+function renderCommunityOfflineState() {
+  const wrap = $("communityList");
+  if (!wrap) return;
+  const copy = getServerOfflineCopy();
+  wrap.replaceChildren(
+    el("div", { className: "server-offline-card" }, [
+      el("strong", { text: `${copy.icon} ${copy.title}` }),
+      el("p", { className: "muted", text: copy.message }),
+      el("div", { className: "toolbar" }, [
+        el("button", {
+          type: "button",
+          className: "btn primary small",
+          text: "↻ Thử kết nối lại",
+          onClick: () => retryServerConnection(),
+        }),
+      ]),
+    ])
+  );
+}
+
+async function retryServerConnection() {
+  const btn = $("retryServerBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Đang kiểm tra…";
+  }
+  try {
+    const online = await checkServerHealth();
+    if (!online) {
+      showServerHoursBanner();
+      if (state.view === "community") {
+        renderCommunityOfflineState();
+      }
+      const copy = getServerOfflineCopy();
+      toast(
+        copy.isOutage
+          ? "Vẫn chưa thể kết nối tới server. Vui lòng thử lại sau."
+          : `Server hiện ngoài giờ hoạt động (08:00 – 23:00 UTC+7). Giờ hiện tại: ${copy.info.formatted} (UTC+7).`
+      );
+      return;
+    }
+
+    if (!state.user && getAccessToken()) {
+      try {
+        state.user = await api("GET", "/api/v1/users/me");
+      } catch (err) {
+        if (!isServerUnreachableError(err)) clearTokens();
+        state.user = null;
+      }
+      renderUserHeader();
+    }
+
+    toast("Đã kết nối lại tới server.");
+    if (state.view === "community") {
+      await loadCommunity();
+    } else if (state.view === "admin" && isAdmin()) {
+      await loadAdmin();
+    } else if (state.activeRepoId) {
+      await openRepoSnapshot(state.activeRepoId, state.activeNodeId);
+    } else {
+      await loadReposAndInitialSnapshot();
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "↻ Thử kết nối lại";
+    }
+  }
+}
+
+async function bootstrapSession() {
+  initUiSettings();
+  attachMentionAutocomplete($("inlineEditDescription"), () => state.activeNodeId);
+  attachMentionAutocomplete($("sheetEditDescription"), () => state.sheetNodeId);
+
+  const serverOnline = await checkServerHealth();
 
   consumeOAuthFragment();
-  if (getAccessToken()) {
+  if (serverOnline && getAccessToken()) {
     try {
       state.user = await api("GET", "/api/v1/users/me");
-    } catch {
-      clearTokens();
+    } catch (err) {
+      if (isServerUnreachableError(err)) {
+        showServerHoursBanner();
+      } else {
+        clearTokens();
+      }
       state.user = null;
     }
   }
@@ -1419,12 +1582,13 @@ async function loadReposAndInitialSnapshot(preferRepoId = null, preferNodeId = n
     voteByRepo.clear();
     populateRepoSelect();
     setView(user ? "personal" : "community");
-    if (!user && !$("aboutDialog").open) $("aboutDialog").showModal();
+    if (!user && !state.serverUnreachable && !$("aboutDialog").open) $("aboutDialog").showModal();
   }
   if (!user) return;
   try {
     const repos = await api("GET", "/api/v1/repositories");
     if (user.id !== state.user?.id) return;
+    hideServerHoursBanner();
     state.myRepos = repos.filter(r => ownsRepo(r));
     populateRepoSelect();
     if (preferRepoId) {
@@ -1433,7 +1597,8 @@ async function loadReposAndInitialSnapshot(preferRepoId = null, preferNodeId = n
       renderWorkspacePanels();
     }
   } catch (err) {
-    toast(err.message);
+    if (isServerUnreachableError(err)) showServerHoursBanner();
+    else toast(err.message);
   }
 }
 
@@ -1946,6 +2111,7 @@ async function loadCommunity() {
   try {
     const q = $("communitySearch").value.trim();
     const data = await api("GET", `/api/v1/community/repositories?q=${encodeURIComponent(q)}`);
+    hideServerHoursBanner();
     const wrap = $("communityList");
     wrap.replaceChildren();
     if (!data.items.length) {
@@ -2013,7 +2179,14 @@ async function loadCommunity() {
         ]),
       ]));
     }
-  } catch (err) { toast(err.message); }
+  } catch (err) {
+    if (isServerUnreachableError(err)) {
+      showServerHoursBanner();
+      renderCommunityOfflineState();
+    } else {
+      toast(err.message);
+    }
+  }
 }
 
 const REPORT_STATUS_LABELS = {
@@ -3477,6 +3650,7 @@ $("brandHome").onclick = () => {
   if (!$("aboutDialog").open) $("aboutDialog").showModal();
 };
 $("aboutCloseBtn").onclick = () => $("aboutDialog").close();
+$("retryServerBtn").onclick = () => retryServerConnection();
 
 for (const button of document.querySelectorAll(".panel-toggle")) {
   const left = button.getAttribute("aria-controls") === "leftPanel";
