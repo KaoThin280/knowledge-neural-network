@@ -2076,20 +2076,27 @@ button.anchor-chip:hover { background: #1f3658; border-color: #6c9ad6; }
 .anchor-chip.symbol { border-color: #5a4a86; background: #221a3a; color: #e0d4ff; }
 .anchor-chip.type { border-color: #2f6b55; background: #12302a; color: #b8f0d8; font-family: inherit; }
 
-/* Local Solo Mode badge & Settings modal */
-.local-mode-badge {
-  background: #13312a;
-  border-color: #36876f;
-  color: #b9ffe8;
-  font-weight: 650;
-  cursor: pointer;
+/* Admin-only Docker Local Config panel */
+.admin-docker-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: grid;
+  gap: 10px;
 }
-.local-mode-badge:hover {
-  background: #1a4238;
-  border-color: #52b797;
+.admin-docker-subtabs {
+  padding: 0 0 8px;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
 }
-dialog.modal:has(.local-settings-card) {
-  width: min(740px, 96vw);
+.admin-docker-panel .modal-body {
+  padding: 8px 0 0;
+  max-height: none;
+  overflow: visible;
+}
+.admin-docker-body {
+  padding: 8px 0;
 }
 .local-preset-bar {
   display: flex;
@@ -2129,7 +2136,7 @@ dialog.modal:has(.local-settings-card) {
   color: #ffd0d5;
 }
 .local-feedback {
-  margin: 0 18px 8px;
+  margin: 0;
   padding: 8px 11px;
   border-radius: 9px;
   font-size: 12.5px;

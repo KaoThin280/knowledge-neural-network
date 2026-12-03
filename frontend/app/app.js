@@ -5,8 +5,8 @@ import { KnowledgeGraphEngine, NODE_SIZE_PERCENT } from "./graph.js?v=directed-e
 import { createAiPanel } from "./ai_panel.js";
 import {
   createAccountModalController,
+  createAdminDockerConfigController,
   createImportExportController,
-  createLocalSettingsModalController,
 } from "./account_io.js";
 import {
   appendTextWithMentions,
@@ -24,8 +24,7 @@ const UI_PREF_NODELIST_COLLAPSED_KEY = "knn_ui_nodelist_collapsed";
 const UI_PREF_CATLIST_COLLAPSED_KEY = "knn_ui_catlist_collapsed";
 
 const state = {
-  mode: "server",
-  isLocalMode: false,
+  localAdminConfigEnabled: false,
   user: null,
   view: "workspace",
   adminTab: "overview",
@@ -237,14 +236,17 @@ const accountModal = createAccountModalController({
   },
 });
 
-const localSettingsModal = createLocalSettingsModalController({
-  dialogEl: $("localSettingsDialog"),
+const adminDockerConfig = createAdminDockerConfigController({
+  containerEl: $("adminDockerConfigRoot"),
   api,
   toast,
-  getState: () => state,
-  onOpenImportExport: () => ioModal.open(),
   onConfigSaved: async () => {
     await aiPanel.refreshModels();
+  },
+  onUnavailable: () => {
+    state.localAdminConfigEnabled = false;
+    updateAdminDockerTabVisibility();
+    if (state.adminTab === "docker") setAdminTab("overview");
   },
 });
 
@@ -1232,7 +1234,7 @@ function isAdmin() {
 }
 
 function canCreateOwnRepo() {
-  return Boolean(state.user && (state.isLocalMode || isAdmin() || state.myRepos.length < 2));
+  return Boolean(state.user && (isAdmin() || state.myRepos.length < 2));
 }
 
 async function switchToOwnRepo() {
@@ -1337,23 +1339,17 @@ function populateCategoryOptions() {
   dl.replaceChildren(...cats.map((c) => el("option", { value: c })));
 }
 
-function renderUserHeader() {
-  const localBadge = $("localModeBadge");
-  if (state.isLocalMode) {
-    if (localBadge) localBadge.classList.remove("hidden");
-    $("userBadge").classList.add("hidden");
-    $("accountOpenBtn").textContent = "⚙ Cài đặt Local";
-    $("accountOpenBtn").title = "Cài đặt Local (Giới hạn, LLM/Ollama, MCP, Nhập/Xuất)";
-    $("accountOpenBtn").classList.remove("hidden");
-    $("authOpenBtn").classList.add("hidden");
-    $("logoutBtn").classList.add("hidden");
-    $("navAdminBtn").classList.add("hidden");
-    if (state.view === "admin") setView("workspace");
-    aiPanel.refresh();
-    return;
+function updateAdminDockerTabVisibility() {
+  const btn = $("adminDockerTabBtn");
+  const show = Boolean(isAdmin() && state.localAdminConfigEnabled);
+  if (btn) btn.classList.toggle("hidden", !show);
+  if (!show && state.adminTab === "docker") {
+    const pane = $("adminTab-docker");
+    if (pane) pane.classList.add("hidden");
   }
+}
 
-  if (localBadge) localBadge.classList.add("hidden");
+function renderUserHeader() {
   $("userBadge").classList.remove("hidden");
   $("accountOpenBtn").textContent = "⚙ Tài khoản";
   $("accountOpenBtn").title = "Hồ sơ, mật khẩu, đánh giá & MCP Token";
@@ -1376,6 +1372,7 @@ function renderUserHeader() {
     $("navAdminBtn").classList.add("hidden");
     if (state.view === "admin") setView("community");
   }
+  updateAdminDockerTabVisibility();
   aiPanel.refresh();
 }
 
@@ -1386,23 +1383,12 @@ async function bootstrapSession() {
 
   try {
     const health = await api("GET", "/api/v1/health", undefined, { retryAuth: false });
-    state.mode = health?.mode === "local" ? "local" : "server";
-    state.isLocalMode = state.mode === "local";
+    state.localAdminConfigEnabled =
+      health?.local_admin_config_enabled !== undefined
+        ? Boolean(health.local_admin_config_enabled)
+        : health?.mode === "local";
   } catch {
-    state.mode = "server";
-    state.isLocalMode = false;
-  }
-
-  if (state.isLocalMode) {
-    try {
-      state.user = await api("GET", "/api/v1/users/me", undefined, { retryAuth: false });
-    } catch {
-      state.user = null;
-    }
-    renderUserHeader();
-    setView("workspace");
-    await loadReposAndInitialSnapshot();
-    return;
+    state.localAdminConfigEnabled = false;
   }
 
   consumeOAuthFragment();
@@ -2017,15 +2003,18 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function setAdminTab(tabName) {
-  const valid = new Set(["overview", "reports", "logs", "monitor"]);
-  const next = valid.has(tabName) ? tabName : "overview";
+  const valid = new Set(["overview", "reports", "logs", "monitor", "docker"]);
+  let next = valid.has(tabName) ? tabName : "overview";
+  if (next === "docker" && !(isAdmin() && state.localAdminConfigEnabled)) {
+    next = "overview";
+  }
   state.adminTab = next;
   document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
     const active = btn.dataset.adminTab === next;
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-selected", String(active));
   });
-  ["overview", "reports", "logs", "monitor"].forEach((t) => {
+  ["overview", "reports", "logs", "monitor", "docker"].forEach((t) => {
     const pane = $(`adminTab-${t}`);
     if (pane) pane.classList.toggle("hidden", t !== next);
   });
@@ -2037,6 +2026,7 @@ function setAdminTab(tabName) {
     if (next === "overview") loadAdminOverview();
     else if (next === "reports") loadAdminReports();
     else if (next === "logs") loadAdminLogs();
+    else if (next === "docker") adminDockerConfig.mount();
   }
 }
 
@@ -2456,6 +2446,7 @@ async function loadAdminMonitor({ silent = false, includeAnalytics = true } = {}
 
 async function loadAdmin() {
   if (!isAdmin()) return;
+  updateAdminDockerTabVisibility();
   setAdminTab(state.adminTab || "overview");
 }
 
@@ -2638,7 +2629,6 @@ function field(labelText, control) {
 }
 
 function openAuthModal(mode = "login", { hint = "" } = {}) {
-  if (state.isLocalMode) return;
   state.authMode = mode;
   $("authError").textContent = "";
   $("authDevHint").classList.add("hidden");
@@ -3170,6 +3160,8 @@ $("logoutBtn").onclick = async () => {
   try { await api("POST", "/api/v1/auth/logout"); } catch {}
   clearTokens();
   state.user = null;
+  if (state.adminTab === "docker") state.adminTab = "overview";
+  adminDockerConfig.reset();
   renderUserHeader();
   await loadReposAndInitialSnapshot();
   toast("Đã đăng xuất.");
@@ -3348,21 +3340,7 @@ $("aiDrawerToggleBtn").onclick = () => {
   aiPanel.toggle();
 };
 $("ioOpenBtn").onclick = () => ioModal.open();
-$("accountOpenBtn").onclick = () => {
-  if (state.isLocalMode) localSettingsModal.open("quotas");
-  else accountModal.open("profile");
-};
-if ($("localModeBadge")) {
-  $("localModeBadge").onclick = () => {
-    if (state.isLocalMode) localSettingsModal.open("quotas");
-  };
-  $("localModeBadge").addEventListener("keydown", (e) => {
-    if ((e.key === "Enter" || e.key === " ") && state.isLocalMode) {
-      e.preventDefault();
-      localSettingsModal.open("quotas");
-    }
-  });
-}
+$("accountOpenBtn").onclick = () => accountModal.open("profile");
 $("userBadge").onclick = () => {
   if (state.user) accountModal.open("profile");
   else openAuthModal("login");

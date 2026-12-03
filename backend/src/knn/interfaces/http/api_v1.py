@@ -426,10 +426,6 @@ async def _optional_json_body(request: Request) -> dict:
 
 def _optional_actor(token: str | None = Depends(oauth2_scheme)) -> dict | None:
     if not token:
-        if settings.is_local_mode:
-            actor = _get_local_user()
-            cache.record_presence(actor["id"], is_authenticated=True)
-            return actor
         return None
     with db_transaction() as conn:
         actor = identity_service.resolve_actor(conn, token)
@@ -440,15 +436,17 @@ def _optional_actor(token: str | None = Depends(oauth2_scheme)) -> dict | None:
 
 def _required_actor(token: str | None = Depends(oauth2_scheme)) -> dict:
     if not token:
-        if settings.is_local_mode:
-            actor = _get_local_user()
-            cache.record_presence(actor["id"], is_authenticated=True)
-            return actor
         raise AppError(401, "unauthorized", "Vui lòng đăng nhập để thực hiện thao tác này.")
     with db_transaction() as conn:
         actor = identity_service.resolve_actor(conn, token)
     if actor and actor.get("id"):
         cache.record_presence(actor["id"], is_authenticated=True)
+    return actor
+
+
+def _required_admin_actor(actor: dict = Depends(_required_actor)) -> dict:
+    if actor.get("role") not in {"admin", "system_admin"}:
+        raise AppError(403, "forbidden", "Chỉ tài khoản quản trị mới có quyền truy cập.")
     return actor
 
 
@@ -460,6 +458,7 @@ def health():
     payload = {
         "status": "ok" if db_ok else "degraded",
         "mode": settings.mode,
+        "local_admin_config_enabled": bool(settings.is_local_mode or not settings.is_production),
         "postgres": db_ok,
         "redis": redis_ok,
         "google_oauth_enabled": settings.google_oauth_enabled,
@@ -470,9 +469,9 @@ def health():
     return payload
 
 
-# --- Local Solo Mode Configuration ---
+# --- Local Docker / Self-Hosted Admin Configuration ---
 def _require_local_mode() -> None:
-    if not settings.is_local_mode:
+    if not (settings.is_local_mode or not settings.is_production):
         raise AppError(404, "not_found", "Không tìm thấy tài nguyên.")
 
 
@@ -485,19 +484,19 @@ def _local_config_response(request: Request) -> dict:
 
 
 @app.get("/api/v1/local/config", dependencies=[Depends(_require_local_mode)])
-def get_local_mode_config(request: Request, _actor: dict = Depends(_required_actor)):
+def get_local_mode_config(request: Request, _actor: dict = Depends(_required_admin_actor)):
     return _local_config_response(request)
 
 
 @app.patch("/api/v1/local/config", dependencies=[Depends(_require_local_mode)])
-async def patch_local_mode_config(request: Request, _actor: dict = Depends(_required_actor)):
+async def patch_local_mode_config(request: Request, _actor: dict = Depends(_required_admin_actor)):
     data = await _json_body(request)
     local_config.update_local_config(data)
     return _local_config_response(request)
 
 
 @app.post("/api/v1/local/llm/test", dependencies=[Depends(_require_local_mode)])
-async def test_local_llm(request: Request, _actor: dict = Depends(_required_actor)):
+async def test_local_llm(request: Request, _actor: dict = Depends(_required_admin_actor)):
     data = await _optional_json_body(request)
     return ai_service.test_llm_connection(data)
 

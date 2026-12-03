@@ -73,7 +73,7 @@ function buildQuickConnectSnippets(endpointUrl, token) {
     },
   });
   const initPrompt =
-    "Hãy dùng MCP knn gọi get_project_digest (hoặc ingest_project_blueprint nếu kho chưa có dữ liệu) để quét mã nguồn dự án này và đồng bộ kiến trúc, module, database, API và quy tắc nghiệp vụ kèm đường dẫn file (metadata.files) lên Kho tri thức.";
+    "Use the knn MCP server to call get_project_digest (or ingest_project_blueprint if the repository is empty) to scan this project's codebase and sync its architecture, modules, data models, APIs, and business rules with file path anchors (metadata.files) to the Knowledge Graph.";
   return [
     { key: "claude", label: "📋 Lệnh Claude Code CLI", text: claudeCli },
     { key: "json", label: "📋 Cấu hình Antigravity / Cursor (mcp.json)", text: mcpJson },
@@ -1797,24 +1797,24 @@ function buildLocalMcpSnippets(endpointUrl, authMode, rawToken) {
   ];
 }
 
-export function createLocalSettingsModalController({
-  dialogEl,
+export function createAdminDockerConfigController({
+  containerEl,
   api,
   toast,
-  getState,
-  onOpenImportExport,
   onConfigSaved,
+  onUnavailable,
 }) {
-  if (!dialogEl) {
-    throw new Error("createLocalSettingsModalController requires a valid dialogEl");
+  if (!containerEl) {
+    throw new Error("createAdminDockerConfigController requires a valid containerEl");
   }
 
-  let activeTab = "quotas"; // "quotas" | "llm" | "mcp" | "io"
+  let activeTab = "quotas"; // "quotas" | "llm" | "mcp"
   let loading = false;
   let busy = false;
   let testingKey = null;
   let errorText = "";
   let feedbackText = "";
+  let loadedOnce = false;
 
   let configPath = "";
   let mcpEndpoint = "http://127.0.0.1:8000/mcp";
@@ -1855,11 +1855,6 @@ export function createLocalSettingsModalController({
 
   function notify(msg) {
     if (typeof toast === "function") toast(msg);
-  }
-
-  function getActiveRepo() {
-    const st = (typeof getState === "function" ? getState() : {}) || {};
-    return st.snapshot?.repository || null;
   }
 
   function hydrateFromConfig(data) {
@@ -1915,8 +1910,16 @@ export function createLocalSettingsModalController({
     try {
       const data = await api("GET", "/api/v1/local/config");
       hydrateFromConfig(data);
+      loadedOnce = true;
+      return true;
     } catch (err) {
-      errorText = err.message || "Không thể tải cấu hình Local.";
+      if (err && (err.status === 403 || err.status === 404)) {
+        containerEl.replaceChildren();
+        if (typeof onUnavailable === "function") onUnavailable(err);
+        return false;
+      }
+      errorText = err.message || "Không thể tải cấu hình Docker.";
+      return false;
     } finally {
       loading = false;
       render();
@@ -2110,7 +2113,7 @@ export function createLocalSettingsModalController({
   function renderQuotasTab() {
     const infoChildren = [
       el("div", {
-        text: "Các giới hạn dưới đây áp dụng cho chế độ Local Docker cá nhân và có hiệu lực ngay sau khi lưu (không cần khởi động lại container).",
+        text: "Các giới hạn dưới đây áp dụng cho triển khai Docker nội bộ và có hiệu lực ngay sau khi lưu (không cần khởi động lại container).",
       }),
     ];
     if (configPath) {
@@ -2660,46 +2663,18 @@ export function createLocalSettingsModalController({
     ]);
   }
 
-  function renderIoTab() {
-    const repo = getActiveRepo();
-    return el("div", { className: "modal-body" }, [
-      el("div", { className: "section", style: "display: grid; gap: 10px;" }, [
-        el("div", { className: "label", style: "margin: 0;", text: "Nhập / Xuất dữ liệu (JSON / CSV / Excel)" }),
-        el("div", {
-          className: "tiny",
-          text: repo
-            ? `Kho đang mở: "${repo.name}" (${repo.editable ? "Có quyền chỉnh sửa" : "Chỉ đọc"}). Bạn có thể xuất JSON v1.0 hoặc nhập dữ liệu từ JSON, CSV UTF-8 và Excel (.xlsx).`
-            : "Chưa có kho tri thức nào đang mở. Hãy tạo hoặc chọn một kho để sử dụng tính năng Nhập / Xuất.",
-        }),
-        el("div", { className: "toolbar" }, [
-          el("button", {
-            type: "button",
-            className: "btn primary",
-            text: "⇅ Mở trình Nhập / Xuất JSON, CSV & Excel",
-            disabled: !repo,
-            onClick: () => {
-              closeDialog(dialogEl);
-              if (typeof onOpenImportExport === "function") onOpenImportExport();
-            },
-          }),
-        ]),
-      ]),
-    ]);
-  }
-
   function render() {
-    dialogEl.replaceChildren();
+    containerEl.replaceChildren();
 
     const tabsDef = [
       { id: "quotas", label: "Giới hạn (Quotas)" },
       { id: "llm", label: "Model LLM" },
       { id: "mcp", label: "Kết nối MCP" },
-      { id: "io", label: "Import / Export" },
     ];
 
     const tabsBar = el(
       "div",
-      { className: "modal-tabs", role: "tablist", "aria-label": "Cài đặt Local" },
+      { className: "modal-tabs admin-docker-subtabs", role: "tablist", "aria-label": "Cấu hình Docker (Quản trị)" },
       tabsDef.map((t) =>
         el("button", {
           type: "button",
@@ -2713,53 +2688,66 @@ export function createLocalSettingsModalController({
     );
 
     let tabContent;
-    if (loading && !llmForm.models.length && activeTab !== "io") {
-      tabContent = el("div", { className: "modal-body" }, [
-        el("div", { className: "tiny", text: "Đang tải cấu hình Local…" }),
+    if (loading && !loadedOnce) {
+      tabContent = el("div", { className: "admin-docker-body" }, [
+        el("div", { className: "tiny", text: "Đang tải cấu hình Docker…" }),
       ]);
     } else if (activeTab === "llm") {
       tabContent = renderLlmTab();
     } else if (activeTab === "mcp") {
       tabContent = renderMcpTab();
-    } else if (activeTab === "io") {
-      tabContent = renderIoTab();
     } else {
       tabContent = renderQuotasTab();
     }
 
-    const card = el("div", { className: "modal-card local-settings-card" }, [
-      el("div", { className: "modal-head" }, [
-        el("div", { className: "row", style: "flex-wrap: wrap;" }, [
-          el("h2", { text: "⚙ Cài đặt Local" }),
-          el("span", { className: "badge local-mode-badge", text: "🏠 Local Docker" }),
+    const panel = el("div", { className: "admin-docker-panel" }, [
+      el("div", { className: "row space-between", style: "flex-wrap: wrap; gap: 8px; margin-bottom: 10px;" }, [
+        el("div", {}, [
+          el("div", { className: "label", style: "margin: 0;", text: "⚙ Cấu hình Docker (Chỉ dành cho Quản trị viên)" }),
+          el("div", {
+            className: "tiny",
+            text: "Thiết lập giới hạn hệ thống, Model LLM (Ollama / OpenRouter / OpenAI) và MCP Server cho triển khai Docker nội bộ.",
+          }),
         ]),
         el("button", {
           type: "button",
-          className: "btn small ghost",
-          text: "Đóng",
-          onClick: () => closeDialog(dialogEl),
+          className: "btn small",
+          text: loading ? "Đang tải…" : "↻ Tải lại cấu hình",
+          disabled: loading || busy,
+          onClick: () => loadConfig(),
         }),
       ]),
       tabsBar,
-      errorText ? el("div", { className: "error-text", style: "margin-top: 8px;", text: errorText }) : null,
-      feedbackText ? el("div", { className: "local-feedback", style: "margin-top: 8px;", text: feedbackText }) : null,
+      errorText ? el("div", { className: "error-text", style: "margin: 8px 0 0;", text: errorText }) : null,
+      feedbackText ? el("div", { className: "local-feedback", style: "margin: 8px 0 0;", text: feedbackText }) : null,
       tabContent,
     ]);
 
-    dialogEl.append(card);
+    containerEl.append(panel);
   }
 
-  function open(defaultTab = "quotas") {
-    const validTabs = new Set(["quotas", "llm", "mcp", "io"]);
-    activeTab = validTabs.has(defaultTab) ? defaultTab : "quotas";
+  function mount(defaultTab = null) {
+    const validTabs = new Set(["quotas", "llm", "mcp"]);
+    if (defaultTab && validTabs.has(defaultTab)) {
+      activeTab = defaultTab;
+    }
     errorText = "";
     feedbackText = "";
     testResult = null;
     resetModelDraft();
     render();
-    showDialog(dialogEl);
-    loadConfig();
+    return loadConfig();
   }
 
-  return { open };
+  function reset() {
+    loadedOnce = false;
+    activeTab = "quotas";
+    errorText = "";
+    feedbackText = "";
+    testResult = null;
+    resetModelDraft();
+    containerEl.replaceChildren();
+  }
+
+  return { mount, loadConfig, reset };
 }

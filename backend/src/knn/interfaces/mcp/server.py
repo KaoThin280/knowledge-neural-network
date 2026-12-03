@@ -91,32 +91,32 @@ _TOOLS_ALLOWING_NO_REPO = frozenset(
     {"list_repositories", "create_or_update_repository", "ingest_project_blueprint"}
 )
 
-# --- Built-in MCP Prompts (Vietnamese + English Project P Workflow) ---
+# --- Built-in MCP Prompts (Project P Workflow) ---
 PROMPT_DEFINITIONS: list[dict[str, Any]] = [
     {
         "name": "ingest-project",
-        "description": "Hướng dẫn từng bước để Coding Agent quét mã nguồn Dự án P và gọi ingest_project_blueprint với 7 danh mục chuẩn cùng code anchors (files, symbols).",
+        "description": "Step-by-step guide for a Coding Agent to scan a codebase and call ingest_project_blueprint with the 7 canonical categories and code anchors (files, symbols).",
         "arguments": [
-            {"name": "project_name", "description": "Tên dự án P (tùy chọn).", "required": False},
-            {"name": "repo_root", "description": "Tên thư mục gốc dự án (tùy chọn).", "required": False},
+            {"name": "project_name", "description": "Project name (optional).", "required": False},
+            {"name": "repo_root", "description": "Project root directory name (optional).", "required": False},
         ],
     },
     {
         "name": "impact-analysis",
-        "description": "Hướng dẫn Coding Agent gọi analyze_change_impact trước khi sửa file để nắm rõ phạm vi ảnh hưởng Architecture/Module/Data Model/API/Rule.",
+        "description": "Guide for a Coding Agent to call analyze_change_impact before editing files to inspect affected Architecture/Module/Data Model/API/Rule nodes.",
         "arguments": [
-            {"name": "files", "description": "Danh sách đường dẫn file dự kiến sửa (cách nhau dấu phẩy).", "required": False},
-            {"name": "targets", "description": "Danh sách tên Node liên quan (cách nhau dấu phẩy).", "required": False},
-            {"name": "task", "description": "Mô tả ngắn yêu cầu thay đổi.", "required": False},
+            {"name": "files", "description": "Comma-separated relative file paths planned for editing.", "required": False},
+            {"name": "targets", "description": "Comma-separated related node names.", "required": False},
+            {"name": "task", "description": "Short description of the requested change.", "required": False},
         ],
     },
     {
         "name": "sync-delta",
-        "description": "Hướng dẫn Coding Agent gọi sync_project_delta sau khi hoàn thành task để đồng bộ thay đổi, code anchors và commit_sha lên Kho tri thức.",
+        "description": "Guide for a Coding Agent to call sync_project_delta after finishing a task to sync node changes, code anchors, and commit_sha to the knowledge repository.",
         "arguments": [
-            {"name": "files", "description": "Các file vừa chỉnh sửa (cách nhau dấu phẩy).", "required": False},
-            {"name": "commit_sha", "description": "Mã commit SHA vừa tạo (nếu có).", "required": False},
-            {"name": "summary", "description": "Tóm tắt thay đổi vừa thực hiện.", "required": False},
+            {"name": "files", "description": "Comma-separated modified file paths.", "required": False},
+            {"name": "commit_sha", "description": "Created commit SHA (if available).", "required": False},
+            {"name": "summary", "description": "Summary of the changes made.", "required": False},
         ],
     },
 ]
@@ -127,25 +127,23 @@ def _render_prompt(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     if name == "ingest-project":
         proj = str(args.get("project_name") or "Project P").strip()
         root = str(args.get("repo_root") or "").strip()
-        root_hint = f" (thư mục gốc: `{root}`)" if root else ""
+        root_hint = f" (root: `{root}`)" if root else ""
         text = (
-            f"# Quy trình Khởi tạo Kho tri thức cho {proj}{root_hint} (Project P Ingest)\n\n"
-            "Thực hiện tuần tự các bước sau:\n"
-            "1. Gọi `get_project_digest` (hoặc `list_repositories` ở profile full) để kiểm tra trạng thái kho hiện tại.\n"
-            "   - Nếu đã có kho và đã có dữ liệu, kiểm tra các Node hiện có trước để tránh tạo trùng.\n"
-            "2. Quét cấu trúc mã nguồn Dự án P (README, cấu hình, schema/migrations, services, API routes, frontend, rules) và tổng hợp thành các Node theo **7 danh mục chuẩn**:\n"
-            "   - `Architecture`: Tổng quan hệ thống, luồng dữ liệu, dịch vụ hạ tầng.\n"
-            "   - `Module`: Các module nghiệp vụ chính và ranh giới sở hữu.\n"
-            "   - `Data Model`: Bảng CSDL, entity cốt lõi, chỉ mục, ràng buộc.\n"
-            "   - `API & Contract`: REST endpoints, MCP tools, schema request/response.\n"
-            "   - `Workflow`: Luồng nghiệp vụ end-to-end quan trọng.\n"
-            "   - `Decision & Rule`: Quy tắc nghiệp vụ (BR-*), ADR, guardrail bảo mật.\n"
-            "   - `Task & Handoff`: Trạng thái hiện tại, điểm bàn giao, nợ kỹ thuật.\n"
-            "3. Với mỗi Node, gắn **Code Anchors** vào `metadata`: `{\"node_type\": \"...\", \"files\": [\"relative/path.py\"], \"symbols\": [\"ClassName\", \"func_name\"], \"endpoints\": [\"POST /api/...\"], \"commit_sha\": \"...\"}`.\n"
-            "4. Gọi `ingest_project_blueprint` với `project_name`, `project_root_name`, `tech_stack`, `last_synced_commit`, `nodes`, `edges`, `conflict_strategy: \"merge_append\"`, `auto_link: true`.\n"
-            "5. Sau khi ingest xong, gọi `get_project_digest` để xác nhận đồ thị gọn gàng và đầy đủ liên kết.\n\n"
-            "---\n"
-            "English summary: Scan the codebase into the 7 canonical categories with `metadata.files` and `metadata.symbols` code anchors, then call `ingest_project_blueprint` (`merge_append`, `auto_link=true`) and verify via `get_project_digest`."
+            f"# Project Knowledge Graph Ingest Workflow for {proj}{root_hint}\n\n"
+            "Follow these steps in order:\n"
+            "1. Call `get_project_digest` (or `list_repositories` in full profile) to check the current repository state.\n"
+            "   - If the repository already has data, inspect existing nodes first to avoid duplicates.\n"
+            "2. Scan the codebase (README, configs, schema/migrations, services, API routes, frontend, rules) and synthesize nodes across the **7 canonical categories**:\n"
+            "   - `Architecture`: System overview, data flow, infrastructure services.\n"
+            "   - `Module`: Core domain modules and ownership boundaries.\n"
+            "   - `Data Model`: Database tables, core entities, indexes, constraints.\n"
+            "   - `API & Contract`: REST endpoints, MCP tools, request/response schemas.\n"
+            "   - `Workflow`: Key end-to-end business workflows.\n"
+            "   - `Decision & Rule`: Business rules (BR-*), ADRs, security guardrails.\n"
+            "   - `Task & Handoff`: Current status, handoff notes, technical debt.\n"
+            "3. Attach **Code Anchors** in each node's `metadata`: `{\"node_type\": \"...\", \"files\": [\"relative/path.py\"], \"symbols\": [\"ClassName\", \"func_name\"], \"endpoints\": [\"POST /api/...\"], \"commit_sha\": \"...\"}`.\n"
+            "4. Call `ingest_project_blueprint` with `project_name`, `project_root_name`, `tech_stack`, `last_synced_commit`, `nodes`, `edges`, `conflict_strategy: \"merge_append\"`, `auto_link: true`.\n"
+            "5. After ingestion, call `get_project_digest` to verify the graph is clean and well-linked."
         )
         return {
             "description": f"Ingest workflow for {proj}",
@@ -157,25 +155,22 @@ def _render_prompt(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         targets_hint = str(args.get("targets") or "").strip()
         task_hint = str(args.get("task") or "").strip()
         lines = [
-            "# Quy trình Phân tích Tác động Trước khi Sửa mã (Pre-Edit Impact Analysis)",
+            "# Pre-Edit Change Impact Analysis Workflow",
             "",
         ]
         if task_hint:
             lines.append(f"- **Task:** {task_hint}")
         if files_hint:
-            lines.append(f"- **Files dự kiến sửa:** `{files_hint}`")
+            lines.append(f"- **Planned Files:** `{files_hint}`")
         if targets_hint:
-            lines.append(f"- **Nodes mục tiêu:** {targets_hint}")
+            lines.append(f"- **Target Nodes:** {targets_hint}")
         lines.extend(
             [
                 "",
-                "Trước khi chỉnh sửa bất kỳ file nào, hãy làm theo 3 bước:",
-                "1. Gọi `analyze_change_impact` truyền `files` (đường dẫn tương đối) và/hoặc `targets` (tên Node) với `depth: 2`.",
-                "2. Kiểm tra danh sách Node bị ảnh hưởng theo từng nhóm (`Architecture`, `Module`, `Data Model`, `API & Contract`, `Decision & Rule`) — đặc biệt chú ý các quy tắc nghiệp vụ và contract API liên quan.",
-                "3. Với các Node trọng yếu cần đọc chi tiết, gọi `get_node` (có thể truyền `section_title` để tiết kiệm token) rồi mới tiến hành sửa mã.",
-                "",
-                "---",
-                "English summary: Call `analyze_change_impact(files=..., targets=..., depth=2)` before editing code, inspect affected Architecture/Module/Data Model/API/Rule nodes, and fetch full details with `get_node` as needed.",
+                "Before editing any file, follow these 3 steps:",
+                "1. Call `analyze_change_impact` with `files` (relative paths) and/or `targets` (node names) and `depth: 2`.",
+                "2. Review affected nodes by category (`Architecture`, `Module`, `Data Model`, `API & Contract`, `Decision & Rule`), paying close attention to related business rules and API contracts.",
+                "3. For critical nodes requiring full details, call `get_node` (optionally passing `section_title` to save tokens) before editing code.",
             ]
         )
         return {
@@ -188,25 +183,22 @@ def _render_prompt(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         sha_hint = str(args.get("commit_sha") or "").strip()
         summary_hint = str(args.get("summary") or "").strip()
         lines = [
-            "# Quy trình Đồng bộ Thay đổi Sau khi Hoàn thành Task (Post-Task Sync Delta)",
+            "# Post-Task Delta Sync Workflow",
             "",
         ]
         if summary_hint:
-            lines.append(f"- **Tóm tắt thay đổi:** {summary_hint}")
+            lines.append(f"- **Change Summary:** {summary_hint}")
         if files_hint:
-            lines.append(f"- **Files đã sửa:** `{files_hint}`")
+            lines.append(f"- **Modified Files:** `{files_hint}`")
         if sha_hint:
             lines.append(f"- **Commit SHA:** `{sha_hint}`")
         lines.extend(
             [
                 "",
-                "Sau khi hoàn thành chỉnh sửa và kiểm thử:",
-                "1. Xác định các Node bị ảnh hưởng hoặc cần bổ sung mới (từ kết quả `analyze_change_impact` hoặc `search_nodes`).",
-                "2. Gọi `sync_project_delta` truyền `commit_sha`, `summary`, `touched_files`, và danh sách `nodes` cần cập nhật (cập nhật `section_title`/`content` hoặc `brief`/`description`, cùng `metadata.files` & `metadata.symbols` mới nhất) và `edges` (nếu có liên kết mới).",
-                "3. Mọi cập nhật ở chế độ `auto` sẽ tự động lưu lịch sử `node_revisions` để có thể hoàn tác 1-click khi cần.",
-                "",
-                "---",
-                "English summary: Call `sync_project_delta` after finishing a coding task to update touched nodes/sections, `metadata.files`/`symbols`, and `commit_sha`.",
+                "After completing edits and verification:",
+                "1. Identify affected or newly needed nodes (from `analyze_change_impact` or `search_nodes`).",
+                "2. Call `sync_project_delta` with `commit_sha`, `summary`, `touched_files`, `nodes` (updating `section_title`/`content` or `brief`/`description`, plus latest `metadata.files` & `metadata.symbols`), and `edges` (if new links were added).",
+                "3. In `auto` mode, every update is recorded in `node_revisions` for 1-click undo when needed.",
             ]
         )
         return {
@@ -232,7 +224,7 @@ def _trim_to_token_budget(lines: list[str], token_budget: int) -> str:
         out.append(line)
         used += add_len
     if truncated:
-        out.append(f"... (cắt gọn theo giới hạn ~{budget} token)")
+        out.append(f"... (truncated to ~{budget} token budget)")
     return "\n".join(out)
 
 
@@ -259,10 +251,10 @@ def format_knowledge_map_l0(
     grouped: dict[str, list[dict]] = {}
     for node in filtered_nodes:
         cats = node.get("categories") or []
-        bucket = cats[0] if cats else "Chưa phân loại"
+        bucket = cats[0] if cats else "Uncategorized"
         grouped.setdefault(bucket, []).append(node)
 
-    ordered_groups = sorted(grouped.keys(), key=lambda k: (k == "Chưa phân loại", normalize_text(k)))
+    ordered_groups = sorted(grouped.keys(), key=lambda k: (k == "Uncategorized", normalize_text(k)))
     for group in ordered_groups:
         items = grouped[group]
         lines.append(f"\n## {group} ({len(items)})")
@@ -302,7 +294,7 @@ def format_context_l1(
             brief = " ".join((n.get("brief") or n.get("snippet") or "").split())
             if len(brief) > 200:
                 brief = brief[:197].rstrip() + "..."
-            lines.append(f"- **[[{n['name']}]]**{cat_tag}: {brief or '(chưa có tóm tắt)'}")
+            lines.append(f"- **[[{n['name']}]]**{cat_tag}: {brief or '(no brief)'}")
             n_meta = n.get("metadata") if isinstance(n.get("metadata"), dict) else {}
             m_files = (n_meta.get("files") or [])[:3]
             m_syms = (n_meta.get("symbols") or [])[:4]
@@ -325,7 +317,7 @@ def format_context_l1(
                 brief = brief[:117].rstrip() + "..."
             co = nb.get("co_occurrence", 0)
             boost = f" (shared x{co})" if co and co > 1 else ""
-            lines.append(f"- [[{nb['name']}]]{boost}: {brief or '(không có tóm tắt)'}")
+            lines.append(f"- [[{nb['name']}]]{boost}: {brief or '(no brief)'}")
 
     if edges:
         lines.append("\n## Edges")
@@ -463,16 +455,16 @@ def format_node_l2(
         matched_secs = [s for s in sections if normalize_text(s.get("title") or "") == target_norm]
         if matched_secs:
             for sec in matched_secs:
-                lines.append(f"\n## {sec.get('title') or 'Nội dung phụ'}")
+                lines.append(f"\n## {sec.get('title') or 'Additional Content'}")
                 lines.append(sec.get("content") or "")
         else:
-            lines.append(f"\n(Không tìm thấy mục '{section_title}')")
+            lines.append(f"\n(Section '{section_title}' not found)")
     else:
         if node.get("description"):
             lines.append("")
             lines.append(node["description"])
         for sec in sections:
-            lines.append(f"\n## {sec.get('title') or 'Nội dung phụ'}")
+            lines.append(f"\n## {sec.get('title') or 'Additional Content'}")
             lines.append(sec.get("content") or "")
 
     if neighbor_names:
@@ -1183,7 +1175,7 @@ def _tool_list_repositories(conn, mcp_ctx: dict, rid: str | None, _args: dict, _
             for r in repos
         ]
     else:
-        repo_lines = ["- (Chưa có kho tri thức nào — hãy gọi `create_or_update_repository` hoặc `ingest_project_blueprint`)"]
+        repo_lines = ["- (No knowledge repository yet — call `create_or_update_repository` or `ingest_project_blueprint`)"]
     md = "\n".join(
         [
             "# Authorized Repositories",
@@ -1327,7 +1319,7 @@ def _tool_search_nodes(conn, mcp_ctx: dict, rid: str, args: dict, _request_id: s
         cats = ", ".join(n.get("categories") or [])
         cat_tag = f" [{cats}]" if cats else ""
         snippet = " ".join((n.get("snippet") or n.get("brief") or "").split())[:160]
-        lines.append(f"- [[{n['name']}]]{cat_tag}: {snippet or '(không có tóm tắt)'}")
+        lines.append(f"- [[{n['name']}]]{cat_tag}: {snippet or '(no brief)'}")
         n_meta = n.get("metadata") if isinstance(n.get("metadata"), dict) else {}
         n_files = (n_meta.get("files") or [])[:3]
         n_syms = (n_meta.get("symbols") or [])[:4]
@@ -1406,7 +1398,7 @@ def _tool_get_neighbors(conn, mcp_ctx: dict, rid: str, args: dict, _request_id: 
     lines = [f"# Neighbors of [[{center['name']}]] (depth={depth}, direction={direction}, total={len(neighbors)})"]
     for nb in neighbors:
         brief = " ".join((nb.get("brief") or "").split())[:140]
-        lines.append(f"- [[{nb['name']}]]: {brief or '(không có tóm tắt)'}")
+        lines.append(f"- [[{nb['name']}]]: {brief or '(no brief)'}")
     if named_edges:
         lines.append("\n## Edges")
         for e in named_edges:
@@ -1448,7 +1440,7 @@ def _tool_find_path(conn, mcp_ctx: dict, rid: str, args: dict, _request_id: str)
         chain = " -> ".join(f"[[{n['name']}]]" for n in result.get("path") or [])
         md = f"# Shortest Path ({result.get('hops', 0)} hops, direction={direction})\n{chain}"
     else:
-        md = f"# Shortest Path\nKhông tìm thấy đường nối giữa '{source}' và '{target}' trong tối đa {max_hops} bước."
+        md = f"# Shortest Path\nNo path found between '{source}' and '{target}' within {max_hops} hops."
     return result, md
 
 
@@ -1811,7 +1803,7 @@ def _tool_batch_merge_graph(conn, mcp_ctx: dict, rid: str, args: dict, request_i
     overwrite_limit = _effective_auto_overwrite_max_nodes()
     force_review = conflict_strategy == "overwrite" and int(preview.get("to_merge") or 0) > overwrite_limit
     guardrail_reason = (
-        f"Ghi đè {preview['to_merge']} Node vượt ngưỡng an toàn ({overwrite_limit}), chuyển sang đề xuất duyệt."
+        f"Overwriting {preview['to_merge']} nodes exceeds safety threshold ({overwrite_limit}); routed to owner review proposal."
         if force_review
         else ""
     )
@@ -2079,7 +2071,7 @@ def _tool_get_project_digest(conn, mcp_ctx: dict, rid: str, args: dict, _request
             s_tag = " {" + ", ".join(f"`{s}`" for s in h_syms) + "}" if h_syms else ""
             deg = h.get("neighbor_count", 0)
             brief = (h.get("brief") or "")[:90]
-            lines.append(f"- [[{h['name']}]] ({deg} links){f_tag}{s_tag}: {brief or '(chưa có tóm tắt)'}")
+            lines.append(f"- [[{h['name']}]] ({deg} links){f_tag}{s_tag}: {brief or '(no brief)'}")
             hid = h.get("id")
             if hid:
                 incident: list[str] = []
@@ -2291,7 +2283,7 @@ def _tool_analyze_change_impact(conn, mcp_ctx: dict, rid: str, args: dict, _requ
         f_tag = " [" + ", ".join(f"`{f}`" for f in i_files) + "]" if i_files else ""
         s_tag = " {" + ", ".join(f"`{sy}`" for sy in i_syms) + "}" if i_syms else ""
         hop = hops.get(nid, 1)
-        return f"- [[{item['name']}]] (hop {hop}){cat_tag}{f_tag}{s_tag}: {item.get('brief') or '(chưa có tóm tắt)'}"
+        return f"- [[{item['name']}]] (hop {hop}){cat_tag}{f_tag}{s_tag}: {item.get('brief') or '(no brief)'}"
 
     lines: list[str] = [f"# Change Impact Analysis (depth={impact.get('depth', depth)}, direction={direction})"]
     if seeds:
@@ -2302,9 +2294,9 @@ def _tool_analyze_change_impact(conn, mcp_ctx: dict, rid: str, args: dict, _requ
             s_syms = (s_meta.get("symbols") or [])[:4]
             f_tag = " [" + ", ".join(f"`{f}`" for f in s_files) + "]" if s_files else ""
             sy_tag = " {" + ", ".join(f"`{sy}`" for sy in s_syms) + "}" if s_syms else ""
-            lines.append(f"- **[[{s['name']}]]**{f_tag}{sy_tag}: {s.get('brief') or '(chưa có tóm tắt)'}")
+            lines.append(f"- **[[{s['name']}]]**{f_tag}{sy_tag}: {s.get('brief') or '(no brief)'}")
     else:
-        lines.append("\n(Không tìm thấy Node khớp với targets/files đã cung cấp.)")
+        lines.append("\n(No nodes matched the provided targets/files.)")
 
     if direction in ("both", "upstream"):
         up_sorted = sorted(
@@ -2316,7 +2308,7 @@ def _tool_analyze_change_impact(conn, mcp_ctx: dict, rid: str, args: dict, _requ
             for nid in up_sorted:
                 lines.append(_render_impact_node(nid))
         else:
-            lines.append("- (Không có node upstream bị ảnh hưởng)")
+            lines.append("- (No affected upstream nodes)")
 
     if direction in ("both", "downstream"):
         down_sorted = sorted(
@@ -2328,7 +2320,7 @@ def _tool_analyze_change_impact(conn, mcp_ctx: dict, rid: str, args: dict, _requ
             for nid in down_sorted:
                 lines.append(_render_impact_node(nid))
         else:
-            lines.append("- (Không có node downstream phụ thuộc)")
+            lines.append("- (No downstream dependencies)")
 
     named_edges: list[dict] = []
     if traversed_edges:

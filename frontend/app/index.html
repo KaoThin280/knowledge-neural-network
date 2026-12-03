@@ -41,7 +41,6 @@
         </div>
 
         <div class="user-box">
-          <span class="badge local-mode-badge hidden" id="localModeBadge" role="button" tabindex="0" title="Chế độ Local Docker cá nhân — bấm để mở Cài đặt Local">🏠 Local Docker</span>
           <span class="badge" id="userBadge" role="button" tabindex="0" title="Tài khoản">Khách (Guest)</span>
           <button class="btn small hidden" id="accountOpenBtn" type="button" title="Hồ sơ, mật khẩu, đánh giá & MCP Token">⚙ Tài khoản</button>
           <button class="btn primary small" id="authOpenBtn" type="button">Đăng nhập</button>
@@ -291,6 +290,7 @@
         <button class="btn" data-admin-tab="reports" id="adminReportsTabBtn" type="button" role="tab" aria-selected="false">Báo cáo vi phạm</button>
         <button class="btn" data-admin-tab="logs" type="button" role="tab" aria-selected="false">Nhật ký hệ thống</button>
         <button class="btn" data-admin-tab="monitor" id="adminMonitorTabBtn" type="button" role="tab" aria-selected="false">📊 Giám sát &amp; Hạ tầng (30s)</button>
+        <button class="btn hidden" data-admin-tab="docker" id="adminDockerTabBtn" type="button" role="tab" aria-selected="false">⚙ Cấu hình Docker</button>
       </div>
 
       <div id="adminTab-overview">
@@ -388,6 +388,10 @@
           <button class="btn small primary" id="adminRefreshMonitorBtn" type="button">↻ Làm mới ngay</button>
         </div>
         <div id="adminMonitorRoot"></div>
+      </div>
+
+      <div id="adminTab-docker" class="hidden">
+        <div id="adminDockerConfigRoot"></div>
       </div>
     </section>
   </div>
@@ -523,8 +527,5 @@
 
   <!-- 4-TAB ACCOUNT & MCP MODAL -->
   <dialog id="accountDialog" class="modal"></dialog>
-
-  <!-- LOCAL SOLO MODE SETTINGS MODAL -->
-  <dialog id="localSettingsDialog" class="modal"></dialog>
 </body>
 </html>

@@ -167,7 +167,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/mcp -ContentType 'appl
 {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"project-p","version":"1.0"}}}
 ```
 
-Verify `result.capabilities.tools` and `result.capabilities.prompts`. The two discovery calls below return the published tool schemas and prompt list:
+Verify `result.capabilities.tools` and `result.capabilities.prompts`. All published MCP tool schemas (`tools/list`) and prompt templates (`prompts/list`, `prompts/get`) are standardized in English for consistent cross-agent instruction following and optimal token efficiency. The two discovery calls below return the published tool schemas and prompt list:
 
 ```json
 {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
