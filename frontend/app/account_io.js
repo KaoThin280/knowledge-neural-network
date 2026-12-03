@@ -547,11 +547,14 @@ export function createImportExportController({ dialogEl, api, toast, getState, o
     ];
 
     if (!editable) {
+      if (errorText) {
+        bodyChildren.push(el("div", { className: "io-error", style: "margin: 0;", text: errorText }));
+      }
       bodyChildren.push(
         el("div", {
           className: "notice",
           style: "margin: 0;",
-          text: "Kho này đang ở chế độ chỉ đọc. Sao chép kho hoặc mở kho cá nhân để nhập dữ liệu JSON / CSV / Excel.",
+          text: "Kho này không thuộc quyền sở hữu của bạn (chế độ chỉ đọc) nên chỉ hỗ trợ xuất dữ liệu JSON. Hãy sao chép thành kho mới của mình để nhập dữ liệu JSON / CSV / Excel.",
         })
       );
     } else {
@@ -766,7 +769,7 @@ export function createImportExportController({ dialogEl, api, toast, getState, o
     const card = el("div", { className: "modal-card" }, [
       el("div", { className: "modal-head" }, [
         el("div", { className: "row", style: "flex-wrap: wrap;" }, [
-          el("h2", { text: "⇅ Nhập / Xuất dữ liệu" }),
+          el("h2", { text: editable ? "⇅ Nhập / Xuất dữ liệu" : "⬇ Xuất dữ liệu" }),
           el("span", { className: "badge", text: repo.name }),
         ]),
         el("button", {
@@ -846,6 +849,10 @@ export function createAccountModalController({ dialogEl, api, toast, getState, o
     if (typeof toast === "function") toast(msg);
   }
 
+  function isAdminUser(user) {
+    return Boolean(user && (user.role === "admin" || user.role === "system_admin"));
+  }
+
   function getCtx() {
     const st = (typeof getState === "function" ? getState() : {}) || {};
     return {
@@ -866,6 +873,7 @@ export function createAccountModalController({ dialogEl, api, toast, getState, o
 
   async function loadReviewsData() {
     const { user } = getCtx();
+    if (!isAdminUser(user)) return;
     loadingReviews = true;
     render();
     try {
@@ -906,11 +914,13 @@ export function createAccountModalController({ dialogEl, api, toast, getState, o
   }
 
   function switchTab(tabName) {
-    activeTab = tabName;
+    const { user } = getCtx();
+    const nextTab = tabName === "review" && !isAdminUser(user) ? "profile" : tabName;
+    activeTab = nextTab;
     errorText = "";
     render();
-    if (tabName === "review") loadReviewsData();
-    if (tabName === "mcp") loadMcpAuthorizations();
+    if (nextTab === "review" && isAdminUser(user)) loadReviewsData();
+    if (nextTab === "mcp") loadMcpAuthorizations();
   }
 
   async function handleSaveProfile(e) {
@@ -997,7 +1007,8 @@ export function createAccountModalController({ dialogEl, api, toast, getState, o
 
   async function handleSaveReview(e) {
     e.preventDefault();
-    if (busy) return;
+    const { user } = getCtx();
+    if (busy || !isAdminUser(user)) return;
     busy = true;
     errorText = "";
     render();
@@ -1017,7 +1028,8 @@ export function createAccountModalController({ dialogEl, api, toast, getState, o
   }
 
   async function handleDeleteReview() {
-    if (busy || !hasMyReview) return;
+    const { user } = getCtx();
+    if (busy || !hasMyReview || !isAdminUser(user)) return;
     busy = true;
     errorText = "";
     render();
@@ -1629,10 +1641,15 @@ export function createAccountModalController({ dialogEl, api, toast, getState, o
     dialogEl.replaceChildren();
     if (!user) return;
 
+    const admin = isAdminUser(user);
+    if (activeTab === "review" && !admin) {
+      activeTab = "profile";
+    }
+
     const tabsDef = [
       { id: "profile", label: "Hồ sơ" },
       { id: "password", label: "Đổi mật khẩu (OTP)" },
-      { id: "review", label: "Đánh giá app" },
+      ...(admin ? [{ id: "review", label: "Đánh giá app" }] : []),
       { id: "mcp", label: "MCP Token" },
     ];
 
@@ -1653,7 +1670,7 @@ export function createAccountModalController({ dialogEl, api, toast, getState, o
 
     let tabContent;
     if (activeTab === "password") tabContent = renderPasswordTab();
-    else if (activeTab === "review") tabContent = renderReviewTab();
+    else if (activeTab === "review" && admin) tabContent = renderReviewTab();
     else if (activeTab === "mcp") tabContent = renderMcpTab();
     else tabContent = renderProfileTab(user);
 
@@ -1687,12 +1704,13 @@ export function createAccountModalController({ dialogEl, api, toast, getState, o
     otpNotice = "";
     devOtpCode = "";
     passwordForm = { current_password: "", otp: "", new_password: "" };
-    const validTabs = new Set(["profile", "password", "review", "mcp"]);
+    const admin = isAdminUser(user);
+    const validTabs = new Set(["profile", "password", "mcp", ...(admin ? ["review"] : [])]);
     activeTab = validTabs.has(defaultTab) ? defaultTab : "profile";
     render();
     showDialog(dialogEl);
 
-    if (activeTab === "review") loadReviewsData();
+    if (activeTab === "review" && admin) loadReviewsData();
     if (activeTab === "mcp") loadMcpAuthorizations();
   }
 

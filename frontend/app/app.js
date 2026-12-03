@@ -18,6 +18,7 @@ const $ = (id) => document.getElementById(id);
 
 const UI_PREF_STYLE_KEY = "knn_ui_graph_style";
 const UI_PREF_SCALE_KEY = "knn_ui_node_scale";
+const UI_PREF_LABELS_KEY = "knn_ui_show_node_labels";
 const UI_PREF_FLOAT_ON_KEY = "knn_ui_float_enabled";
 const UI_PREF_FLOAT_PWR_KEY = "knn_ui_float_power";
 const UI_PREF_NODELIST_COLLAPSED_KEY = "knn_ui_nodelist_collapsed";
@@ -30,7 +31,6 @@ const state = {
   adminTab: "overview",
   adminMonitorRange: "7d",
   myRepos: [],
-  publicRepos: [],
   activeRepoId: null,
   snapshot: null,
   activeNodeId: null,
@@ -180,8 +180,8 @@ const graph = new KnowledgeGraphEngine({
   cv2d: $("cv2d"),
   onZoomChange: percent => { $("zoomPercent").textContent = `${percent}%`; },
   onSelectNode: (nodeId) => {
-    selectNode(nodeId);
-    openNodeSheet(nodeId);
+    if (nodeId === graph.centerId) openNodeSheet(nodeId);
+    else selectNode(nodeId);
   },
   onHoverNode: (nodeId, pos, forceHide) => handleHoverPeek(nodeId, pos, forceHide),
   onContextMenu: (info) => openContextMenu(info),
@@ -304,7 +304,7 @@ function setCollapsibleSection(btnId, bodyId, sectionId, collapsed, labelText, s
 function initCollapsibleSections() {
   const nodeCollapsed = localStorage.getItem(UI_PREF_NODELIST_COLLAPSED_KEY) === "1";
   const catCollapsed = localStorage.getItem(UI_PREF_CATLIST_COLLAPSED_KEY) === "1";
-  setCollapsibleSection("toggleNodeListBtn", "nodeList", "nodeListSection", nodeCollapsed, "danh sách Node", UI_PREF_NODELIST_COLLAPSED_KEY, false);
+  setCollapsibleSection("toggleNodeListBtn", "nodeListBody", "nodeListSection", nodeCollapsed, "danh sách Node", UI_PREF_NODELIST_COLLAPSED_KEY, false);
   setCollapsibleSection("toggleCatListBtn", "catList", "catListSection", catCollapsed, "chú giải màu Category", UI_PREF_CATLIST_COLLAPSED_KEY, false);
 }
 
@@ -315,6 +315,8 @@ function initUiSettings() {
   const savedFloatPwr = localStorage.getItem(UI_PREF_FLOAT_PWR_KEY);
 
   applyGraphStyle(savedStyle, { persist: false });
+  $("nodeLabelsToggle").checked = localStorage.getItem(UI_PREF_LABELS_KEY) !== "0";
+  graph.setShowLabels($("nodeLabelsToggle").checked);
   $("nodeScaleRange").min = NODE_SIZE_PERCENT.min;
   $("nodeScaleRange").max = NODE_SIZE_PERCENT.max;
   applyNodeScale(savedScale !== null ? Number(savedScale) : 100, { persist: false });
@@ -860,7 +862,16 @@ function renderSheetConnections(node, editable) {
       return x.peerNode.name.localeCompare(y.peerNode.name, "vi");
     });
 
-  wrap.append(el("div", { className: "sheet-h", text: `Liên kết (${incidentEdges.length})` }));
+  const heading = el("div", { className: "sheet-links-heading" }, [
+    el("div", { className: "sheet-h", text: `Liên kết (${incidentEdges.length})` }),
+  ]);
+  if (editable) heading.append(el("button", {
+    type: "button",
+    className: "btn small",
+    text: "Chỉnh sửa liên kết",
+    onClick: () => { closeNodeSheet(); editNodeLinks(node); },
+  }));
+  wrap.append(heading);
 
   const listEl = el("div", { className: "edge-conn-list" });
   if (!incidentEdges.length) {
@@ -994,14 +1005,8 @@ function renderNodeSheet() {
   renderSheetConnections(node, editable);
 
   const roNotice = $("sheetReadOnlyNotice");
-  roNotice.replaceChildren();
+  roNotice.textContent = editable ? "" : "Kho này ở chế độ chỉ đọc.";
   roNotice.classList.toggle("hidden", editable);
-  if (!editable) {
-    roNotice.append(
-      el("div", { text: "Kho mẫu/công khai chỉ đọc — Đăng nhập, sao chép kho hoặc chọn kho cá nhân để chỉnh sửa Node & liên kết." }),
-      el("div", { className: "toolbar" }, createReadOnlyActionButtons({ onBeforeAction: closeNodeSheet }))
-    );
-  }
 
   $("sheetEditBtn").classList.toggle("hidden", !editable);
   $("sheetFullEditBtn").classList.toggle("hidden", !editable);
@@ -1117,14 +1122,7 @@ function openContextMenu({ nodeId, clientX, clientY }) {
         $("editNodeName").focus();
       });
       addItem("✎ Sửa đầy đủ & liên kết", () => openNodeEditor(node));
-      addItem("🔗 Sửa liên kết (Panel phải)", () => {
-        selectNode(node.id);
-        state.linkEditMode = true;
-        $("toggleLinkEditBtn").classList.add("primary");
-        renderLinkedPanel(node);
-        openMobileDrawer("right");
-        $("linkedSearch").focus();
-      });
+      addItem("🔗 Sửa liên kết (Panel phải)", () => editNodeLinks(node));
       if (node.id !== state.snapshot.home_node_id) {
         addItem("★ Đặt làm Home Node mặc định", () => setHomeNodeById(node.id));
       }
@@ -1132,16 +1130,6 @@ function openContextMenu({ nodeId, clientX, clientY }) {
       addItem("✂ Hủy mọi liên kết của Node này", () => unlinkSingleNode(node));
       addSep();
       addItem("✕ Xóa Node (có tùy chọn nối lại)", () => openDeleteNodeModal(node), { danger: true });
-    } else if (repo) {
-      addSep();
-      addItem("⧉ Sao chép kho này làm kho của tôi", () => cloneRepository(repo));
-      if (!state.user) {
-        addItem("🔒 Đăng nhập để chỉnh sửa Node", () => openAuthModal("login"));
-      } else if (state.myRepos.length > 0) {
-        addItem("🔒 Mở kho cá nhân để chỉnh sửa", () => switchToOwnRepo());
-      } else {
-        addItem("🔒 Tạo kho cá nhân để chỉnh sửa", () => openRepoEditor(null));
-      }
     }
   } else {
     menu.append(el("div", { className: "ctx-header", text: repo ? `Kho: ${repo.name}` : "Thao tác nhanh" }));
@@ -1153,19 +1141,12 @@ function openContextMenu({ nodeId, clientX, clientY }) {
       addSep();
       addItem("＋ Tạo Node mới", () => openNodeEditor(null));
       addItem("✎ Chỉnh sửa thông tin kho", () => openRepoEditor(repo));
-      addItem("⇅ Nhập / Xuất JSON & CSV", () => ioModal.open());
+      addItem(ownsRepo(repo) ? "⇅ Nhập / Xuất" : "⬇ Xuất dữ liệu", () => ioModal.open());
       addItem("✂ Hủy liên kết hàng loạt…", () => openBulkUnlinkModal(), { danger: true });
       addItem("🗑 Xóa Node theo phân loại…", () => openDeleteByCategoryModal(), { danger: true });
     } else if (repo) {
       addSep();
-      addItem("⧉ Sao chép làm kho của tôi", () => cloneRepository(repo));
-      if (!state.user) {
-        addItem("🔒 Đăng nhập để tạo/sửa kho", () => openAuthModal("login"));
-      } else if (state.myRepos.length > 0) {
-        addItem("🔒 Mở kho cá nhân của tôi", () => switchToOwnRepo());
-      } else {
-        addItem("🔒 Tạo kho cá nhân mới", () => openRepoEditor(null));
-      }
+      addItem("⬇ Xuất dữ liệu", () => ioModal.open());
     }
   }
 
@@ -1203,12 +1184,40 @@ function switchGraphMode(mode) {
   $("resetBtn").textContent = mode === "2d" ? "↺ Vừa màn hình" : "↺ Góc nhìn";
   $("resetNodesBtn").textContent = mode === "2d" ? "↺ Bố cục 2D" : "↺ Bố cục Node";
   $("hintBox").textContent = mode === "2d"
-    ? "2D: Kéo nền để di chuyển · Kéo Node để sắp xếp · Cuộn để zoom · Click Node để xem chi tiết · Rê chuột xem nhanh · Chuột phải mở menu thao tác."
-    : "3D: Kéo nền xoay khối cầu · Kéo Node đổi vị trí (Shift + kéo đổi chiều sâu) · Cuộn zoom · Click Node chuyển tâm & xem chi tiết · Rê chuột xem nhanh · Chuột phải mở menu.";
+    ? "2D: Kéo nền để di chuyển · Kéo Node để sắp xếp · Cuộn để zoom · Click Node để chọn/chuyển tâm (click lại Node tâm để mở chi tiết) · Rê chuột xem nhanh · Chuột phải mở menu thao tác."
+    : "3D: Kéo nền xoay khối cầu · Kéo Node đổi vị trí (Shift + kéo đổi chiều sâu) · Cuộn zoom · Click Node để chọn/chuyển tâm (click lại Node tâm để mở chi tiết) · Rê chuột xem nhanh · Chuột phải mở menu.";
+}
+
+let snapshotRequest = 0;
+
+function ownsRepo(repo) {
+  return Boolean(state.user && repo && repo.owner_id === state.user.id);
+}
+
+function resetWorkspaceSnapshot() {
+  state.snapshot = null;
+  state.activeRepoId = null;
+  state.activeNodeId = null;
+  state.linkEditMode = false;
+  state.nodeEditMode = false;
+  graph.setSnapshot(null);
+  closeNodeSheet();
 }
 
 function setView(viewName) {
-  state.view = viewName;
+  let targetView = viewName;
+  if (targetView === "personal") {
+    if (!state.user) {
+      targetView = "community";
+    } else {
+      if (!ownsRepo(state.snapshot?.repository)) {
+        resetWorkspaceSnapshot();
+      }
+      targetView = "workspace";
+    }
+  }
+  if (targetView !== "workspace") snapshotRequest++;
+  state.view = targetView;
   closeContextMenu();
   closeUiSettings();
   closeMentionMenu();
@@ -1217,34 +1226,26 @@ function setView(viewName) {
   peekOverCard = false;
   hidePeek(true);
   ["workspace", "community", "admin"].forEach((name) => {
-    $(`view-${name}`).classList.toggle("hidden", name !== viewName);
+    $(`view-${name}`).classList.toggle("hidden", name !== targetView);
   });
-  document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
-  $("graphToolbar").classList.toggle("hidden", viewName !== "workspace");
-  mobileToolsBtn.classList.toggle("hidden", viewName !== "workspace");
-  if (viewName !== "workspace") aiPanel.close();
-  if (viewName !== "admin") stopAdminMonitorPolling();
-  if (viewName === "workspace") graph.resize();
-  if (viewName === "community") loadCommunity();
-  if (viewName === "admin") loadAdmin();
+  const navView = targetView === "workspace"
+    ? (!state.snapshot?.repository || ownsRepo(state.snapshot?.repository) ? "personal" : "community")
+    : targetView;
+  document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === navView));
+  $("graphToolbar").classList.toggle("hidden", targetView !== "workspace");
+  mobileToolsBtn.classList.toggle("hidden", targetView !== "workspace");
+  if (targetView !== "workspace") aiPanel.close();
+  if (targetView !== "admin") stopAdminMonitorPolling();
+  if (targetView === "workspace") {
+    renderWorkspacePanels();
+    graph.resize();
+  }
+  if (targetView === "community") loadCommunity();
+  if (targetView === "admin") loadAdmin();
 }
 
 function isAdmin() {
   return state.user && (state.user.role === "admin" || state.user.role === "system_admin");
-}
-
-function canCreateOwnRepo() {
-  return Boolean(state.user && (isAdmin() || state.myRepos.length < 2));
-}
-
-async function switchToOwnRepo() {
-  const target = state.myRepos[0];
-  if (!target) {
-    openRepoEditor(null);
-    return;
-  }
-  $("repoSelect").value = target.id;
-  await openRepoSnapshot(target.id);
 }
 
 async function cloneRepository(repo) {
@@ -1257,7 +1258,6 @@ async function cloneRepository(repo) {
   }
   try {
     const cloned = await api("POST", `/api/v1/repositories/${repo.id}/clone`, {});
-    setView("workspace");
     await loadReposAndInitialSnapshot(cloned.id);
     toast(`Đã sao chép "${repo.name}" thành kho cá nhân "${cloned.name}".`);
   } catch (err) {
@@ -1265,68 +1265,14 @@ async function cloneRepository(repo) {
   }
 }
 
-function createReadOnlyActionButtons({ onBeforeAction } = {}) {
-  const buttons = [];
-  const repo = state.snapshot?.repository || null;
-  if (repo) {
-    buttons.push(el("button", {
-      type: "button",
-      className: "btn primary small",
-      text: "⧉ Sao chép làm kho của tôi",
-      onClick: () => { onBeforeAction?.(); cloneRepository(repo); },
-    }));
-  }
-  if (!state.user) {
-    buttons.push(el("button", {
-      type: "button",
-      className: "btn small",
-      text: "Đăng nhập",
-      onClick: () => { onBeforeAction?.(); openAuthModal("login"); },
-    }));
-  } else {
-    if (state.myRepos.length > 0) {
-      buttons.push(el("button", {
-        type: "button",
-        className: "btn small",
-        text: `Mở kho của tôi (${state.myRepos[0].name})`,
-        onClick: () => { onBeforeAction?.(); switchToOwnRepo(); },
-      }));
-    }
-    if (canCreateOwnRepo()) {
-      buttons.push(el("button", {
-        type: "button",
-        className: "btn small",
-        text: "＋ Tạo kho cá nhân",
-        onClick: () => { onBeforeAction?.(); openRepoEditor(null); },
-      }));
-    }
-  }
-  return buttons;
-}
-
 function renderReadOnlyGuidance() {
-  const repo = state.snapshot?.repository || null;
-  const editable = Boolean(repo?.editable);
-  const showBanner = Boolean(repo && !editable);
-
-  const rightBanner = $("readOnlyBanner");
-  rightBanner.classList.toggle("hidden", !showBanner);
-  if (showBanner) {
-    $("readOnlyBannerText").textContent =
-      "Kho mẫu/công khai chỉ đọc — Sao chép về kho của bạn hoặc chọn kho cá nhân để chỉnh sửa Node & liên kết.";
-    const actions = $("readOnlyBannerActions");
-    actions.replaceChildren(...createReadOnlyActionButtons());
-  }
-
-  const leftBar = $("workspaceReadOnlyBar");
-  leftBar.replaceChildren();
-  leftBar.classList.toggle("hidden", !showBanner);
-  if (showBanner) {
-    leftBar.append(
-      el("div", { text: `${repo.is_sample ? "Kho mẫu" : "Kho công khai"} chỉ đọc — sao chép hoặc mở kho cá nhân để chỉnh sửa.` }),
-      el("div", { className: "toolbar" }, createReadOnlyActionButtons())
-    );
-  }
+  const repo = state.snapshot?.repository;
+  const show = repo && !ownsRepo(repo);
+  const bar = $("workspaceReadOnlyBar");
+  bar.classList.toggle("hidden", !show);
+  bar.textContent = show
+    ? `Bạn hiện đang ở "${repo.name}" của @${repo.owner_username}. Bạn có thể sao chép về làm kho mới hoặc vote up nếu cảm thấy nội dung tốt.`
+    : "";
 }
 
 function populateCategoryOptions() {
@@ -1350,9 +1296,10 @@ function updateAdminDockerTabVisibility() {
 }
 
 function renderUserHeader() {
+  $("personalNavBtn").classList.toggle("hidden", !state.user);
   $("userBadge").classList.remove("hidden");
   $("accountOpenBtn").textContent = "⚙ Tài khoản";
-  $("accountOpenBtn").title = "Hồ sơ, mật khẩu, đánh giá & MCP Token";
+  $("accountOpenBtn").title = "Hồ sơ, mật khẩu & MCP Token";
 
   if (state.user) {
     $("userBadge").textContent = `${state.user.username} (${state.user.role})`;
@@ -1404,62 +1351,107 @@ async function bootstrapSession() {
   await loadReposAndInitialSnapshot();
 }
 
-async function loadReposAndInitialSnapshot(preferRepoId = null, preferNodeId = null) {
-  const pubResp = await api("GET", "/api/v1/community/repositories");
-  state.publicRepos = pubResp.items || [];
-  state.myRepos = state.user ? await api("GET", "/api/v1/repositories") : [];
-
-  const allChoices = [...state.myRepos, ...state.publicRepos.filter((p) => !state.myRepos.some((m) => m.id === p.id))];
-  const sel = $("repoSelect");
-  sel.replaceChildren();
-  for (const r of allChoices) {
-    const tag = r.editable ? "[Của tôi]" : r.is_sample ? "[Mẫu]" : `[Public · ${r.owner_username}]`;
-    sel.append(el("option", { value: r.id, text: `${tag} ${r.name} (${r.node_count})` }));
+function populateRepoSelect() {
+  const select = $("repoSelect");
+  if (!select) return;
+  if (!state.myRepos.length) {
+    select.replaceChildren(
+      el("option", { value: "", text: "Chưa có kho nào", disabled: true })
+    );
+    select.value = "";
+    select.disabled = true;
+    return;
   }
+  select.replaceChildren(
+    el("option", { value: "", text: "Chọn kho của bạn", disabled: true }),
+    ...state.myRepos.map((r) => el("option", { value: r.id, text: `${r.name} (${r.node_count})` }))
+  );
+  select.value = ownsRepo(state.snapshot?.repository) ? state.activeRepoId : "";
+  select.disabled = false;
+}
 
-  const canCreateOwn = canCreateOwnRepo();
-  $("createRepoBtn").classList.toggle("hidden", !canCreateOwn);
-  $("emptyCreateRepoBtn").classList.toggle("hidden", !canCreateOwn);
+function renderEmptyCanvas() {
+  const repo = state.snapshot?.repository || null;
+  const nodes = state.snapshot?.nodes || [];
+  const editable = Boolean(repo?.editable);
+  const overlay = $("emptyCanvas");
+  const titleEl = $("emptyCanvasTitle");
+  const descEl = $("emptyCanvasDesc");
+  const primaryBtn = $("emptyCreateRepoBtn");
+  const communityBtn = $("emptyGoCommunityBtn");
 
-  const targetId =
-    preferRepoId && allChoices.some((r) => r.id === preferRepoId)
-      ? preferRepoId
-      : state.activeRepoId && allChoices.some((r) => r.id === state.activeRepoId)
-        ? state.activeRepoId
-        : (state.myRepos[0]?.id || state.publicRepos[0]?.id || null);
-
-  state.activeRepoId = targetId;
-  if (!targetId) {
-    state.snapshot = null;
-    $("emptyCanvas").classList.remove("hidden");
-    renderWorkspacePanels();
+  if (!repo) {
+    overlay.classList.remove("hidden");
+    titleEl.textContent = state.myRepos.length
+      ? "Chưa có kho nào đang mở"
+      : "Chào mừng đến với Knowledge Orbit";
+    descEl.textContent = state.myRepos.length
+      ? "Chọn một kho của bạn ở mục Kho đang mở bên trái, tạo kho mới hoặc khám phá các kho công khai trong tab Cộng đồng."
+      : "Bạn chưa có kho tri thức nào. Hãy tạo kho mới để bắt đầu xây dựng bản đồ kiến thức hoặc khám phá các kho công khai trong tab Cộng đồng.";
+    primaryBtn.textContent = "＋ Tạo kho mới";
+    primaryBtn.classList.toggle("hidden", !state.user);
+    communityBtn.textContent = "Khám phá Cộng đồng";
+    communityBtn.classList.remove("hidden");
     return;
   }
 
-  sel.value = targetId;
-  await openRepoSnapshot(targetId, preferNodeId);
+  if (nodes.length === 0) {
+    overlay.classList.remove("hidden");
+    titleEl.textContent = `Kho "${repo.name}" chưa có Node`;
+    descEl.textContent = editable
+      ? "Nhấn ＋ Tạo Node đầu tiên để thêm khái niệm đầu tiên vào kho."
+      : "Kho này hiện chưa có Node nào.";
+    primaryBtn.textContent = "＋ Tạo Node đầu tiên";
+    primaryBtn.classList.toggle("hidden", !editable);
+    communityBtn.textContent = "Khám phá Cộng đồng";
+    communityBtn.classList.remove("hidden");
+    return;
+  }
+
+  overlay.classList.add("hidden");
+}
+
+async function loadReposAndInitialSnapshot(preferRepoId = null, preferNodeId = null) {
+  const user = state.user;
+  if (!preferRepoId) {
+    resetWorkspaceSnapshot();
+    state.myRepos = [];
+    voteByRepo.clear();
+    populateRepoSelect();
+    setView(user ? "personal" : "community");
+    if (!user && !$("aboutDialog").open) $("aboutDialog").showModal();
+  }
+  if (!user) return;
+  try {
+    const repos = await api("GET", "/api/v1/repositories");
+    if (user.id !== state.user?.id) return;
+    state.myRepos = repos.filter(r => ownsRepo(r));
+    populateRepoSelect();
+    if (preferRepoId) {
+      await openRepoSnapshot(preferRepoId, preferNodeId);
+    } else if (state.view === "workspace") {
+      renderWorkspacePanels();
+    }
+  } catch (err) {
+    toast(err.message);
+  }
 }
 
 async function openRepoSnapshot(repoId, preferNodeId = null) {
+  const request = ++snapshotRequest;
   try {
     const switchingRepo = state.activeRepoId !== repoId;
     const snap = await api("GET", `/api/v1/repositories/${repoId}/snapshot`);
+    if (request !== snapshotRequest) return;
     state.activeRepoId = repoId;
     state.snapshot = snap;
     if (!snap.repository.editable || switchingRepo) {
       state.linkEditMode = false;
       state.nodeEditMode = false;
     }
-    $("emptyCanvas").classList.toggle("hidden", snap.nodes.length > 0);
-    if (snap.nodes.length === 0) {
-      $("emptyCanvasTitle").textContent = `Kho "${snap.repository.name}" chưa có Node`;
-      $("emptyCanvasDesc").textContent = snap.repository.editable
-        ? "Nhấn ＋ Tạo Node ở góc trên để thêm khái niệm đầu tiên."
-        : "Kho này hiện chưa có Node nào.";
-    }
     graph.setSnapshot(snap, preferNodeId);
     state.activeNodeId = graph.centerId;
-    renderWorkspacePanels();
+    setView("workspace");
     if (snap.repository.visibility === "public") {
       refreshRepoVote(snap.repository);
     }
@@ -1481,18 +1473,66 @@ function selectNode(nodeId) {
 function renderWorkspacePanels() {
   const repo = state.snapshot?.repository || null;
   const editable = Boolean(repo?.editable);
-  $("repoVisibilityBadge").textContent = repo ? `${repo.visibility.toUpperCase()} · v${repo.version}` : "—";
-  $("editRepoBtn").classList.toggle("hidden", !editable);
-  $("copyRepoBtn").classList.toggle("hidden", !repo || (editable && !isAdmin()));
-  $("ioOpenBtn").classList.toggle("hidden", !repo);
-  $("bulkUnlinkBtn").classList.toggle("hidden", !editable);
-  $("deleteByCatBtn").classList.toggle("hidden", !editable);
-  $("deleteRepoBtn").classList.toggle("hidden", !editable);
-  $("createNodeBtn").classList.toggle("hidden", !editable);
+  const own = ownsRepo(repo);
+  const isEmptyPersonal = !repo && Boolean(state.user);
+  const showOwnerControls = isEmptyPersonal || editable;
+  const picker = $("repoSelect");
+
+  populateRepoSelect();
+  picker.classList.toggle("hidden", !isEmptyPersonal && !own);
+
+  $("createRepoBtn").classList.toggle("hidden", !isEmptyPersonal && !own);
+  $("createRepoBtn").disabled = !state.user;
+
+  $("ioOpenBtn").textContent = (!repo || own) ? "⇅ Nhập / Xuất" : "⬇ Xuất";
+  $("ioOpenBtn").title = (!repo || own) ? "Xuất JSON hoặc nhập JSON / CSV / Excel" : "Xuất dữ liệu JSON";
+  $("ioOpenBtn").classList.toggle("hidden", !repo && !isEmptyPersonal);
+  $("ioOpenBtn").disabled = !repo;
+
+  $("repoVisibilityBadge").textContent = repo ? `${repo.visibility.toUpperCase()} · v${repo.version}` : "TRỐNG";
+
+  $("editRepoBtn").classList.toggle("hidden", !showOwnerControls);
+  $("editRepoBtn").disabled = !editable;
+
+  $("copyRepoBtn").classList.toggle("hidden", !repo || (own && !isAdmin()));
+  $("copyRepoBtn").disabled = !repo;
+
+  $("bulkUnlinkBtn").classList.toggle("hidden", !showOwnerControls);
+  $("bulkUnlinkBtn").disabled = !editable;
+
+  $("deleteByCatBtn").classList.toggle("hidden", !showOwnerControls);
+  $("deleteByCatBtn").disabled = !editable;
+
+  $("deleteRepoBtn").classList.toggle("hidden", !showOwnerControls);
+  $("deleteRepoBtn").disabled = !editable;
+
+  $("createNodeBtn").classList.toggle("hidden", !showOwnerControls);
+  $("createNodeBtn").disabled = !editable;
+
+  $("globalSearch").disabled = !repo;
+  if (!repo) $("globalSearch").value = "";
+
+  document.querySelectorAll(".mode-btn[data-mode]").forEach((b) => { b.disabled = !repo; });
+  $("resetBtn").disabled = !repo;
+  $("resetNodesBtn").disabled = !repo;
+  $("zoomInBtn").disabled = !repo;
+  $("zoomOutBtn").disabled = !repo;
+  $("aiDrawerToggleBtn").disabled = !repo;
+
+  if (!repo) {
+    $("degreeStat").textContent = "0";
+    $("reachStat").textContent = "0";
+    $("componentStat").textContent = "0";
+    $("externalStat").textContent = "0";
+    $("countTag").textContent = "0 node trong cụm chính";
+    $("componentTag").textContent = "Cụm hiện tại: 0";
+    $("externalTag").textContent = "Ngoài cụm: 0";
+  }
+
   $("toggleLinkEditBtn").classList.toggle("primary", state.linkEditMode);
   $("editNodeBtn").classList.toggle("primary", state.nodeEditMode);
-  $("nodeOwnerActions").classList.toggle("hidden", !editable || !state.activeNodeId);
 
+  renderEmptyCanvas();
   renderReadOnlyGuidance();
   renderWorkspaceVoteBar();
   populateCategoryOptions();
@@ -1564,29 +1604,50 @@ function renderNodeDetail() {
   const form = $("nodeEditForm");
   box.replaceChildren();
 
-  const repo = state.snapshot?.repository;
+  const repo = state.snapshot?.repository || null;
   const editable = Boolean(repo?.editable);
+  const isEmptyPersonal = !repo && Boolean(state.user);
+  const showOwnerActions = isEmptyPersonal || editable;
   const nodes = state.snapshot?.nodes || [];
   const node = nodes.find((n) => n.id === state.activeNodeId);
   const homeNode = nodes.find((n) => n.id === state.snapshot?.home_node_id);
 
   if (!editable || !node) state.nodeEditMode = false;
 
-  $("homeNodeInfo").textContent = homeNode ? `Tâm mặc định: ${homeNode.name}` : "Chưa có Home Node";
+  $("selectedNodeName").textContent = node?.name || "—";
+  $("homeNodeInfo").textContent = !repo
+    ? "Tâm mặc định: —"
+    : homeNode
+      ? `Tâm mặc định: ${homeNode.name}`
+      : "Chưa có Home Node";
   $("homeBtn").disabled = !homeNode;
-  $("nodeOwnerActions").classList.toggle("hidden", !editable || !node);
+  $("nodeOwnerActions").classList.toggle("hidden", !showOwnerActions);
+
+  const disableNodeBtns = !editable || !node;
+  $("editNodeBtn").disabled = disableNodeBtns;
+  $("fullEditNodeBtn").disabled = disableNodeBtns;
+  $("toggleLinkEditBtn").disabled = disableNodeBtns;
+  $("autoLinkBtn").disabled = disableNodeBtns;
+  $("setHomeNodeBtn").disabled = disableNodeBtns || (node?.id === state.snapshot?.home_node_id);
+  $("deleteNodeBtn").disabled = disableNodeBtns;
   $("editNodeBtn").classList.toggle("primary", state.nodeEditMode);
+  $("linkedSearch").disabled = !node;
+  if (!node) $("linkedSearch").value = "";
 
   if (!node) {
     box.classList.remove("hidden");
     form.classList.add("hidden");
-    box.append(el("p", { className: "muted", text: "Chọn một Node trên đồ thị hoặc danh sách bên trái." }));
+    box.append(el("p", {
+      className: "muted",
+      text: repo
+        ? "Chọn một Node trên đồ thị hoặc danh sách bên trái."
+        : "Tạo hoặc chọn một kho tri thức để xem chi tiết Node.",
+    }));
     renderLinkedPanel(null);
     return;
   }
 
   const isHome = node.id === state.snapshot.home_node_id;
-  $("setHomeNodeBtn").disabled = isHome;
 
   if (state.nodeEditMode && editable) {
     box.classList.add("hidden");
@@ -1635,6 +1696,16 @@ function renderNodeDetail() {
   renderLinkedPanel(node);
 }
 
+function editNodeLinks(node) {
+  selectNode(node.id);
+  state.linkEditMode = true;
+  $("toggleLinkEditBtn").classList.add("primary");
+  renderLinkedPanel(node);
+  if (isMobileDrawerMode()) openMobileDrawer("right");
+  else if ($("view-workspace").classList.contains("right-closed")) document.querySelector(".right-toggle").click();
+  $("linkedSearch").focus();
+}
+
 function renderLinkedPanel(node) {
   const linksBox = $("linkedList");
   linksBox.replaceChildren();
@@ -1642,6 +1713,8 @@ function renderLinkedPanel(node) {
   const nodes = state.snapshot?.nodes || [];
   if (!node || !repo) {
     $("linkCountBadge").textContent = "0";
+    $("linkModeLabel").textContent = "Chế độ xem";
+    linksBox.append(el("div", { className: "tiny", text: "Chưa có liên kết nào." }));
     return;
   }
   const linkedSet = new Set(node.neighbors || []);
@@ -1872,19 +1945,7 @@ function openReportRepoModal(repo) {
 async function loadCommunity() {
   try {
     const q = $("communitySearch").value.trim();
-    const [data, reviewSummary] = await Promise.all([
-      api("GET", `/api/v1/community/repositories?q=${encodeURIComponent(q)}`),
-      api("GET", "/api/v1/reviews?limit=1").catch(() => null),
-    ]);
-    $("communityCacheBadge").textContent = data.cache_hit ? "Redis cache: HIT" : "Redis cache: MISS (PostgreSQL)";
-    const reviewBadge = $("communityReviewBadge");
-    if (reviewBadge) {
-      if (reviewSummary && reviewSummary.avg_rating !== null && reviewSummary.avg_rating !== undefined && reviewSummary.total > 0) {
-        reviewBadge.textContent = `★ ${Number(reviewSummary.avg_rating).toFixed(1)} / 5 (${reviewSummary.total} đánh giá)`;
-      } else {
-        reviewBadge.textContent = "★ Chưa có đánh giá";
-      }
-    }
+    const data = await api("GET", `/api/v1/community/repositories?q=${encodeURIComponent(q)}`);
     const wrap = $("communityList");
     wrap.replaceChildren();
     if (!data.items.length) {
@@ -1932,11 +1993,7 @@ async function loadCommunity() {
             type: "button",
             className: "btn primary small",
             text: "Mở đồ thị 2D/3D",
-            onClick: async () => {
-              setView("workspace");
-              await openRepoSnapshot(r.id);
-              $("repoSelect").value = r.id;
-            },
+            onClick: () => openRepoSnapshot(r.id),
           }),
           el("button", {
             type: "button",
@@ -2774,7 +2831,6 @@ function openRepoEditor(existing, { isSample = false } = {}) {
         ? await api("POST", "/api/v1/admin/sample-repositories", body)
         : await api("POST", "/api/v1/repositories", body);
     $("editorDialog").close();
-    setView("workspace");
     await loadReposAndInitialSnapshot(saved.id);
     toast(`Đã lưu kho "${saved.name}".`);
   });
@@ -2797,26 +2853,49 @@ function openNodeEditor(existing) {
     attachMentionAutocomplete(descIn, () => existing?.id || null);
 
     const existingMeta = existing?.metadata && typeof existing.metadata === "object" ? existing.metadata : {};
+    const existingFiles = Array.isArray(existingMeta.files)
+      ? existingMeta.files.map((item) => String(item || "").trim()).filter(Boolean)
+      : [];
+    const existingSymbols = Array.isArray(existingMeta.symbols)
+      ? existingMeta.symbols.map((item) => String(item || "").trim()).filter(Boolean)
+      : [];
+    const hasExistingSourceBinding = existingFiles.length > 0 || existingSymbols.length > 0;
     filesIn = el("input", {
       className: "input smallInput",
-      value: Array.isArray(existingMeta.files) ? existingMeta.files.join(", ") : "",
+      value: existingFiles.join(", "),
       placeholder: "VD: backend/src/knn/interfaces/mcp/server.py, frontend/app/app.js",
     });
     symbolsIn = el("input", {
       className: "input smallInput",
-      value: Array.isArray(existingMeta.symbols) ? existingMeta.symbols.join(", ") : "",
+      value: existingSymbols.join(", "),
       placeholder: "VD: resolve_mcp_context, openNodeEditor",
     });
-    const codeAnchorGroup = el("div", { className: "section", style: "padding:10px" }, [
-      el("div", {
-        className: "label",
-        style: "margin-bottom:6px",
-        text: "🔗 Gắn kết mã nguồn (Tùy chọn: Đường dẫn file & Symbol, cách nhau dấu phẩy)",
-      }),
+    const sourcePanel = el("div", {
+      id: "nodeSourceBindingPanel",
+      className: `section source-binding-panel${hasExistingSourceBinding ? "" : " hidden"}`,
+    }, [
       el("div", { className: "grid2" }, [
         field("Đường dẫn file (files)", filesIn),
         field("Hàm / Class / Symbol (symbols)", symbolsIn),
       ]),
+    ]);
+    const sourceToggleBtn = el("button", {
+      type: "button",
+      id: "toggleSourceBindingBtn",
+      className: "btn small source-binding-toggle",
+      "aria-expanded": hasExistingSourceBinding ? "true" : "false",
+      "aria-controls": "nodeSourceBindingPanel",
+      text: "Gắn kết mã nguồn - Thích hợp cho kho code base",
+      onClick: () => {
+        const willExpand = sourcePanel.classList.contains("hidden");
+        sourcePanel.classList.toggle("hidden", !willExpand);
+        sourceToggleBtn.setAttribute("aria-expanded", willExpand ? "true" : "false");
+        if (willExpand) filesIn.focus();
+      },
+    });
+    const codeAnchorGroup = el("div", { className: "source-binding-wrap" }, [
+      el("div", { className: "row" }, [sourceToggleBtn]),
+      sourcePanel,
     ]);
 
     const secWrap = el("div");
@@ -3145,6 +3224,11 @@ $("uiSettingsBtn").onclick = () => {
   $("uiSettingsBtn").setAttribute("aria-expanded", opening ? "true" : "false");
 };
 $("nodeScaleRange").oninput = () => applyNodeScale($("nodeScaleRange").value);
+$("nodeLabelsToggle").onchange = (event) => {
+  const enabled = event.target.checked;
+  graph.setShowLabels(enabled);
+  localStorage.setItem(UI_PREF_LABELS_KEY, enabled ? "1" : "0");
+};
 $("floatToggle").onchange = () => applyFloatSettings($("floatToggle").checked, $("floatPower").value);
 $("floatPower").oninput = () => applyFloatSettings($("floatToggle").checked, $("floatPower").value);
 
@@ -3221,8 +3305,10 @@ $("editorForm").addEventListener("submit", async (e) => {
 });
 
 $("repoSelect").onchange = () => {
+  const repoId = $("repoSelect").value;
+  if (!repoId) return;
   if (isMobileDrawerMode()) closeMobileDrawers();
-  openRepoSnapshot($("repoSelect").value);
+  openRepoSnapshot(repoId);
 };
 $("mobileLeftToggleBtn").onclick = () => toggleMobileDrawer("left");
 $("mobileRightToggleBtn").onclick = () => toggleMobileDrawer("right");
@@ -3235,8 +3321,8 @@ MOBILE_DRAWER_MQ.addEventListener("change", (e) => {
 });
 $("globalSearch").oninput = renderNodeList;
 $("toggleNodeListBtn").onclick = () => {
-  const nextCollapsed = !$("nodeList").classList.contains("collapsed");
-  setCollapsibleSection("toggleNodeListBtn", "nodeList", "nodeListSection", nextCollapsed, "danh sách Node", UI_PREF_NODELIST_COLLAPSED_KEY, true);
+  const nextCollapsed = !$("nodeListBody").classList.contains("collapsed");
+  setCollapsibleSection("toggleNodeListBtn", "nodeListBody", "nodeListSection", nextCollapsed, "danh sách Node", UI_PREF_NODELIST_COLLAPSED_KEY, true);
 };
 $("toggleCatListBtn").onclick = () => {
   const nextCollapsed = !$("catList").classList.contains("collapsed");
@@ -3250,7 +3336,10 @@ $("zoomInBtn").onclick = () => graph.zoom(1.15);
 $("zoomOutBtn").onclick = () => graph.zoom(1 / 1.15);
 
 $("createRepoBtn").onclick = () => openRepoEditor(null);
-$("emptyCreateRepoBtn").onclick = () => openRepoEditor(null);
+$("emptyCreateRepoBtn").onclick = () => {
+  if (!state.snapshot?.repository) openRepoEditor(null);
+  else openNodeEditor(null);
+};
 $("emptyGoCommunityBtn").onclick = () => setView("community");
 $("editRepoBtn").onclick = () => state.snapshot && openRepoEditor(state.snapshot.repository);
 $("copyRepoBtn").onclick = () => state.snapshot && cloneRepository(state.snapshot.repository);
@@ -3356,10 +3445,6 @@ $("deleteByCatBtn").onclick = openDeleteByCategoryModal;
 
 $("communitySearch").oninput = () => loadCommunity();
 $("communityRefreshBtn").onclick = () => loadCommunity();
-$("communityReviewBadge").onclick = () => {
-  if (state.user) accountModal.open("review");
-  else openAuthModal("login", { hint: "Đăng nhập để gửi đánh giá 1–5 sao cho ứng dụng." });
-};
 document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
   btn.addEventListener("click", () => setAdminTab(btn.dataset.adminTab));
 });
@@ -3387,12 +3472,11 @@ $("adminRefreshStatsBtn").onclick = async () => {
 };
 $("adminCreateSampleBtn").onclick = () => openRepoEditor(null, { isSample: true });
 
-const initialSession = bootstrapSession();
-$("brandHome").addEventListener("click", async () => {
-  await initialSession;
-  setView(state.user ? "workspace" : "community");
-  if (state.user) await switchToOwnRepo();
-});
+bootstrapSession().catch(err => toast(err.message));
+$("brandHome").onclick = () => {
+  if (!$("aboutDialog").open) $("aboutDialog").showModal();
+};
+$("aboutCloseBtn").onclick = () => $("aboutDialog").close();
 
 for (const button of document.querySelectorAll(".panel-toggle")) {
   const left = button.getAttribute("aria-controls") === "leftPanel";

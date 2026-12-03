@@ -8,7 +8,7 @@ const POS3_STORAGE_KEY = "knn_orbit_manual_pos3_v1";
 export const NODE_SIZE_PERCENT = { min: 20, max: 150 };
 
 function clampZoom(value, initialZoom = 1) {
-  return Math.max(initialZoom * 0.75, Math.min(initialZoom * 2, value));
+  return Math.max(initialZoom * 0.75, Math.min(initialZoom * 3, value));
 }
 
 function hashString(str) {
@@ -93,6 +93,9 @@ export class KnowledgeGraphEngine {
     this.floatPower = 0.35;
     this.nodeScale = 1.0;
     this.graphStyle = "orbit";
+    this.showLabels = true;
+    this.labelMetrics = new Map();
+    this.labelMaxWidth = 0;
     this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 
     this._bindEvents();
@@ -134,6 +137,10 @@ export class KnowledgeGraphEngine {
       : 1;
   }
 
+  setShowLabels(enabled) {
+    this.showLabels = Boolean(enabled);
+  }
+
   setGraphStyle(style) {
     this.graphStyle = style === "obsidian" ? "obsidian" : "orbit";
   }
@@ -161,6 +168,7 @@ export class KnowledgeGraphEngine {
       this.moved2.clear();
       this.repoId = newRepoId;
     }
+    this.labelMetrics.clear();
     this.nodes = snapshot?.nodes || [];
     this.edges = (snapshot?.edges || []).map((e) => ({
       id: e.id || "",
@@ -702,6 +710,121 @@ export class KnowledgeGraphEngine {
     }
   }
 
+  _drawNodeLabels(ctx, labels, nodeCircles, width, height, isObsidian) {
+    if (!labels.length) return;
+    const occupied = [];
+    const maxWidth = Math.min(280, Math.floor(width) - 12);
+    if (maxWidth < 20) return;
+    if (this.labelMaxWidth !== maxWidth) {
+      this.labelMetrics.clear();
+      this.labelMaxWidth = maxWidth;
+    }
+
+    const visibleCircles = [];
+    for (const c of nodeCircles) {
+      if (c.x + c.r >= -20 && c.x - c.r <= width + 20 && c.y + c.r >= -20 && c.y - c.r <= height + 20) {
+        visibleCircles.push(c);
+      }
+    }
+
+    const boxCollides = (left, right, top, bottom, selfId, checkCircles) => {
+      for (const b of occupied) {
+        if (left < b.right && right > b.left && top < b.bottom && bottom > b.top) return true;
+      }
+      if (!checkCircles) return false;
+      for (const c of visibleCircles) {
+        if (c.id === selfId) continue;
+        const padR = c.r + 3;
+        if (c.x + padR <= left || c.x - padR >= right || c.y + padR <= top || c.y - padR >= bottom) continue;
+        const nx = Math.max(left, Math.min(c.x, right));
+        const ny = Math.max(top, Math.min(c.y, bottom));
+        const dx = c.x - nx;
+        const dy = c.y - ny;
+        if (dx * dx + dy * dy < padR * padR) return true;
+      }
+      return false;
+    };
+
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = isObsidian ? "#0b0d10" : "#02060f";
+    ctx.shadowBlur = isObsidian ? 4 : 5;
+    labels.sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id));
+
+    const labelHeight = 20;
+    const gap = 5;
+    const pad = 2;
+
+    for (const item of labels) {
+      const { id, name, x, y, radius, priority, color, font, alpha } = item;
+      if (!name || x < -radius || x > width + radius || y < -radius || y > height + radius) continue;
+      ctx.font = font;
+      const key = font + ":" + id;
+      let metrics = this.labelMetrics.get(key);
+      if (!metrics) {
+        let text = name;
+        if (ctx.measureText(text).width > maxWidth) {
+          const chars = Array.from(name);
+          let low = 0, high = chars.length;
+          while (low < high) {
+            const mid = Math.ceil((low + high) / 2);
+            if (ctx.measureText(chars.slice(0, mid).join("") + "…").width <= maxWidth) low = mid;
+            else high = mid - 1;
+          }
+          text = chars.slice(0, low).join("") + "…";
+        }
+        metrics = { text, width: Math.ceil(ctx.measureText(text).width) + 8 };
+        this.labelMetrics.set(key, metrics);
+      }
+
+      const w = metrics.width;
+      const h = labelHeight;
+      const clampX = Math.max(pad, Math.min(width - w - pad, x - w / 2));
+      const clampY = Math.max(pad, Math.min(height - h - pad, y - h / 2));
+      // Try below, above, right, left around the node circle to avoid overlap and occlusion.
+      const candidates = [
+        { left: clampX, top: y + radius + gap },
+        { left: clampX, top: y - radius - gap - h },
+        { left: x + radius + gap, top: clampY },
+        { left: x - radius - gap - w, top: clampY },
+      ];
+
+      let placed = null;
+      for (const c of candidates) {
+        const left = c.left;
+        const right = left + w;
+        const top = c.top;
+        const bottom = top + h;
+        if (left < pad || right > width - pad || top < pad || bottom > height - pad) continue;
+        if (boxCollides(left, right, top, bottom, id, true)) continue;
+        placed = { left, right, top, bottom };
+        break;
+      }
+
+      // Always keep the actively hovered node's label visible even in dense clusters.
+      if (!placed && priority >= 5) {
+        for (const c of candidates) {
+          const left = c.left;
+          const right = left + w;
+          const top = c.top;
+          const bottom = top + h;
+          if (left < pad || right > width - pad || top < pad || bottom > height - pad) continue;
+          if (boxCollides(left, right, top, bottom, id, false)) continue;
+          placed = { left, right, top, bottom };
+          break;
+        }
+      }
+
+      if (!placed) continue;
+      occupied.push(placed);
+      ctx.globalAlpha = alpha ?? 1;
+      ctx.fillStyle = color;
+      ctx.fillText(metrics.text, (placed.left + placed.right) / 2, (placed.top + placed.bottom) / 2);
+    }
+    ctx.restore();
+  }
+
   _draw3D() {
     this._resizeIfNeeded();
     const ctx = this.ctx3;
@@ -833,6 +956,8 @@ export class KnowledgeGraphEngine {
     // Painter's order: draw farthest (+z) first and nearest (-z) last so foreground nodes paint on top and hit-test first.
     const ordered = [...projected].sort((a, b) => b.s.z - a.s.z);
     this.hit3 = [];
+    const nodeLabels = [];
+    const nodeCircles3 = [];
     for (const pt of ordered) {
       const node = nodeById.get(pt.id);
       if (!node) continue;
@@ -902,28 +1027,32 @@ export class KnowledgeGraphEngine {
           ? (isRoot || pt.lvl === 1 || (pt.lvl === 2 && this.scale3 > 1.15))
           : (isRoot || pt.lvl === 1 || (pt.lvl === 2 && this.w3 > 760) || pt.kind === "external");
 
-      if (showText) {
-        const textAlpha = isDimmed ? 0.3 : (isSharedCat && !isHoverNeighbor ? 0.92 : 1);
-        ctx.globalAlpha = textAlpha;
-        ctx.font = (isRoot && !isObsidian ? "bold 15px" : (isHovered || isRoot) ? "bold 13px" : isHoverNeighbor ? "600 12px" : isSharedCat ? "500 12px" : "12px") + " system-ui,sans-serif";
-        ctx.textAlign = "center"; ctx.textBaseline = "top";
-        ctx.fillStyle = isHovered
-          ? "#ffffff"
-          : isHoverNeighbor
-            ? (isObsidian ? "#ede9fe" : "#f0f6ff")
-            : isSharedCat
-              ? (isObsidian ? "#d8e1f0" : "#e3efff")
-              : isRoot
-                ? (isObsidian ? "#e9d5ff" : "#fff2c9")
-                : (isObsidian ? "#cfd6e3" : "#ecf2ff");
-        ctx.shadowColor = isObsidian ? "#0b0d10" : "#02060f"; ctx.shadowBlur = isObsidian ? 4 : 6;
-        ctx.fillText(node.name, pt.s.x, pt.s.y + radius + 6);
-        ctx.shadowBlur = 0;
-        ctx.globalAlpha = 1;
+      if (this.showLabels && showText) {
+        nodeLabels.push({
+          id: pt.id,
+          name: node.name,
+          x: pt.s.x,
+          y: pt.s.y,
+          radius,
+          priority: isHovered ? 5 : isHoverNeighbor ? 4 : isRoot ? 3 : isSharedCat ? 2 : pt.lvl === 1 ? 1 : 0,
+          alpha: isDimmed ? 0.3 : (isSharedCat && !isHoverNeighbor ? 0.92 : 1),
+          font: (isRoot && !isObsidian ? "bold 15px" : (isHovered || isRoot) ? "bold 13px" : isHoverNeighbor ? "600 12px" : isSharedCat ? "500 12px" : "12px") + " system-ui,sans-serif",
+          color: isHovered
+            ? "#ffffff"
+            : isHoverNeighbor
+              ? (isObsidian ? "#ede9fe" : "#f0f6ff")
+              : isSharedCat
+                ? (isObsidian ? "#d8e1f0" : "#e3efff")
+                : isRoot
+                  ? (isObsidian ? "#e9d5ff" : "#fff2c9")
+                  : (isObsidian ? "#cfd6e3" : "#ecf2ff"),
+        });
       }
+      nodeCircles3.push({ id: pt.id, x: pt.s.x, y: pt.s.y, r: radius });
       this.hit3.push({ id: pt.id, x: pt.s.x, y: pt.s.y, r: Math.max(15, radius + 6) });
     }
 
+    this._drawNodeLabels(ctx, nodeLabels, nodeCircles3, this.w3, this.h3, isObsidian);
     this._drawEdgeLabels(ctx, labelEdges, isObsidian);
   }
 
@@ -1061,6 +1190,7 @@ export class KnowledgeGraphEngine {
     }
 
     this.drawPoints2 = [];
+    const nodeLabels = [];
     const nodePriority = (n) => {
       if (n.id === hoverId) return 4;
       if (hoverNeighbors && hoverNeighbors.has(n.id)) return 3;
@@ -1140,27 +1270,32 @@ export class KnowledgeGraphEngine {
           ? (selected || linked || this.zoom2 > 0.82)
           : (this.zoom2 > 0.4 || selected);
 
-      if (showLabel) {
-        g.globalAlpha = isDimmed ? 0.3 : (isSharedCat && !isHoverNeighbor ? 0.92 : 1);
-        g.fillStyle = isHovered
-          ? "#ffffff"
-          : isHoverNeighbor
-            ? (isObsidian ? "#ede9fe" : "#f0f6ff")
-            : isSharedCat
-              ? (isObsidian ? "#d8e1f0" : "#e3efff")
-              : selected
-                ? (isObsidian ? "#e9d5ff" : "#ffe7b5")
-                : (isObsidian ? "#cfd6e3" : "#edf4ff");
-        g.font = (selected && !isObsidian ? "bold 14px" : (isHovered || selected) ? "bold 13px" : isHoverNeighbor ? "600 12px" : isSharedCat ? "500 12px" : "12px") + " system-ui,sans-serif";
-        g.textAlign = "center"; g.textBaseline = "top";
-        g.shadowColor = isObsidian ? "#0b0d10" : "#06101c"; g.shadowBlur = isObsidian ? 4 : 5;
-        g.fillText(n.name, p.x, p.y + r + 7);
-        g.shadowBlur = 0;
+      if (this.showLabels && showLabel) {
+        nodeLabels.push({
+          id: n.id,
+          name: n.name,
+          x: p.x,
+          y: p.y,
+          radius: r,
+          priority: isHovered ? 5 : isHoverNeighbor ? 4 : selected ? 3 : isSharedCat ? 2 : linked ? 1 : 0,
+          alpha: isDimmed ? 0.3 : (isSharedCat && !isHoverNeighbor ? 0.92 : 1),
+          font: (selected && !isObsidian ? "bold 14px" : (isHovered || selected) ? "bold 13px" : isHoverNeighbor ? "600 12px" : isSharedCat ? "500 12px" : "12px") + " system-ui,sans-serif",
+          color: isHovered
+            ? "#ffffff"
+            : isHoverNeighbor
+              ? (isObsidian ? "#ede9fe" : "#f0f6ff")
+              : isSharedCat
+                ? (isObsidian ? "#d8e1f0" : "#e3efff")
+                : selected
+                  ? (isObsidian ? "#e9d5ff" : "#ffe7b5")
+                  : (isObsidian ? "#cfd6e3" : "#edf4ff"),
+        });
       }
       g.globalAlpha = 1;
       this.drawPoints2.push({ id: n.id, x: p.x, y: p.y, r });
     }
 
+    this._drawNodeLabels(g, nodeLabels, this.drawPoints2, this.w2, this.h2, isObsidian);
     this._drawEdgeLabels(g, labelEdges2, isObsidian);
   }
 
