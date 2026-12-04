@@ -934,11 +934,6 @@ dialog.modal::backdrop { background: #020611d0; }
   -webkit-user-select: none;
   transition: background .14s ease, border-color .14s ease, color .14s ease;
 }
-.ai-wiki-chip::before {
-  content: "◎";
-  font-size: 10.5px;
-  color: #9ec0ff;
-}
 .ai-wiki-chip:hover {
   background: #2b467b;
   border-color: #8ab4ff;
@@ -950,10 +945,6 @@ dialog.modal::backdrop { background: #020611d0; }
   background: #162339;
   color: #9cb0ce;
   cursor: default;
-}
-.ai-wiki-chip.unresolved::before {
-  content: "◌";
-  color: #7d92b3;
 }
 
 /* Dedicated Code Block Cards */
