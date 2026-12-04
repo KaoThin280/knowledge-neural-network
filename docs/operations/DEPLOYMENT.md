@@ -244,7 +244,7 @@ Browser (Knowledge Orbit 2D/3D)
    ▼
 Vercel Edge (https://your-app.vercel.app)
    │  Serves static frontend/app/ (ES Modules, Zero-innerHTML)
-   │  Configured via <meta name="knn-api-base" content="https://api.yourdomain.com">
+   │  API origin selected by KNN_API_BASE at deployment
    │
    ▼  HTTPS (CORS restricted to Vercel origin)
 VPS (https://api.yourdomain.com)
@@ -267,12 +267,8 @@ In addition to Section 3.2:
 ### 5.2. Deploy Frontend on Vercel
 
 1. In Vercel, import the repository and set **Root Directory** to `frontend/app`.
-2. **Framework Preset:** `Other` (no build step — pure static ES Modules; Output Directory `.`).
-3. Set the backend URL in `frontend/app/index.html`:
-   ```html
-   <meta name="knn-api-base" content="https://api.yourdomain.com" />
-   ```
-   *(Or inject `window.KNN_API_BASE = "https://api.yourdomain.com"` before loading `app.js`.)*
+2. Select **Other** and use the repository build settings. Vercel runs `node configure-vercel.mjs` and publishes `dist`.
+3. Set the Vercel environment variable `KNN_API_BASE` to the HTTPS origin of your VPS. Select Production or Preview as needed and redeploy after changing it. If omitted, the build uses `https://knn-orbit.duckdns.org`. Docker serves the source HTML directly with an empty API base and proxies requests to its local API.
 4. [`frontend/app/vercel.json`](../../frontend/app/vercel.json) automatically applies `cleanUrls`, `Cache-Control: no-cache`, strict `Content-Security-Policy`, `X-Frame-Options: DENY`, and `X-Content-Type-Options: nosniff`.
 5. Confirm `KNN_ALLOWED_ORIGINS` on your VPS matches your exact Vercel origin and recreate `api`:
    ```bash

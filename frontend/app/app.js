@@ -9,8 +9,7 @@ import {
   createImportExportController,
 } from "./account_io.js";
 import {
-  appendTextWithMentions,
-  buildLexiconMatcher,
+  renderRichMarkdown,
   registerMentionPeekHandlers,
 } from "./markdown_renderer.js";
 
@@ -151,20 +150,6 @@ function formatDateTime(raw) {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function normalizeRefKey(raw) {
-  return String(raw || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
-}
-
-function findNodeByRefName(rawName) {
-  const key = normalizeRefKey(rawName);
-  const nodes = state.snapshot?.nodes || [];
-  if (!key || !nodes.length) return null;
-  const exact = nodes.find((n) => normalizeRefKey(n.name) === key);
-  if (exact) return exact;
-  const aliasMatches = nodes.filter((n) => (n.aliases || []).some((a) => normalizeRefKey(a) === key));
-  return aliasMatches.length === 1 ? aliasMatches[0] : null;
 }
 
 function notifyNodeSaved(saved, fallbackName) {
@@ -437,80 +422,22 @@ function renderDescriptionWithRefs(container, text, fallbackText = "", { exclude
     return;
   }
 
-  const matcher = buildLexiconMatcher(
-    state.snapshot?.nodes || [],
-    state.snapshot?.entity_lexicon || null,
-    excludeNodeId
-  );
-  const mentionHandlers = {
-    onHoverStart: (targetNode, spanEl) => showRefHoverPeek(targetNode, spanEl),
-    onHoverEnd: () => {
+  container.append(renderRichMarkdown(src, {
+    nodes: state.snapshot?.nodes || [],
+    entityLexicon: state.snapshot?.entity_lexicon,
+    excludeNodeId,
+    onJumpToNode: (nodeId) => {
+      hidePeek(true);
+      selectNode(nodeId);
+      if ($("nodeSheet").classList.contains("open")) closeNodeSheet();
+    },
+    onMissingWikiNode: (name) => toast(`Không tìm thấy Node "${name}" trong kho hiện tại.`),
+    onMentionHover: showRefHoverPeek,
+    onMentionLeave: () => {
       clearTimeout(peekCloseTimer);
       peekCloseTimer = setTimeout(() => hidePeek(false), 220);
     },
-    onClick: (targetNode) => {
-      if (!targetNode?.id) return;
-      hidePeek(true);
-      selectNode(targetNode.id);
-      if ($("nodeSheet").classList.contains("open")) closeNodeSheet();
-    },
-  };
-
-  /* Skip fenced code blocks and inline code spans while parsing [[wiki]] refs. */
-  const tokenRegex = /```[\s\S]*?```|`[^`\r\n]+`|\[\[([^\[\]\r\n]+?)\]\]/g;
-  let lastIndex = 0;
-  let match;
-  while ((match = tokenRegex.exec(src)) !== null) {
-    if (match.index > lastIndex) {
-      appendTextWithMentions(container, src.slice(lastIndex, match.index), matcher, mentionHandlers, document);
-    }
-
-    if (match[1] === undefined) {
-      container.append(document.createTextNode(match[0]));
-      lastIndex = tokenRegex.lastIndex;
-      continue;
-    }
-
-    const refLabel = match[1].trim();
-    const target = findNodeByRefName(refLabel);
-    const span = el("span", {
-      className: `ref-link${target ? "" : " unresolved"}`,
-      tabindex: "0",
-      role: "link",
-      text: refLabel,
-      title: target ? `Mở Node: ${target.name}` : `Node "${refLabel}" chưa có trong kho`,
-    });
-
-    const activateRef = (e) => {
-      e.preventDefault();
-      if (target) {
-        hidePeek(true);
-        selectNode(target.id);
-        if ($("nodeSheet").classList.contains("open")) closeNodeSheet();
-      } else {
-        toast(`Không tìm thấy Node "${refLabel}" trong kho hiện tại.`);
-      }
-    };
-
-    span.addEventListener("click", activateRef);
-    span.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") activateRef(e);
-    });
-    if (target) {
-      span.addEventListener("mouseover", () => showRefHoverPeek(target, span));
-      span.addEventListener("mouseout", () => {
-        clearTimeout(peekCloseTimer);
-        peekCloseTimer = setTimeout(() => hidePeek(false), 220);
-      });
-    }
-
-    container.append(span);
-    lastIndex = tokenRegex.lastIndex;
-  }
-
-  if (lastIndex < src.length) {
-    appendTextWithMentions(container, src.slice(lastIndex), matcher, mentionHandlers, document);
-  }
+  }));
 }
 
 /* --- OBSIDIAN-STYLE @ MENTION AUTOCOMPLETE CONTROLLER --- */
@@ -1849,7 +1776,7 @@ function renderNodeDetail() {
 
   if (node.sections?.length) {
     for (const sec of node.sections) {
-      const secBody = el("p");
+      const secBody = el("div");
       renderDescriptionWithRefs(secBody, sec.content || "", "", { excludeNodeId: node.id });
       box.append(el("div", { className: "sub-card" }, [
         sec.title ? el("h4", { text: sec.title }) : null,

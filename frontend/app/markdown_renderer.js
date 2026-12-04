@@ -944,11 +944,19 @@ function renderInlineInto(parent, rawText, options, depth = 0, insideLink = fals
             }
           },
         });
+        if (options.onMentionHover) {
+          chip.addEventListener("mouseenter", () => options.onMentionHover(matchedNode, chip));
+        }
+        if (options.onMentionLeave) chip.addEventListener("mouseleave", options.onMentionLeave);
         appendNode(parent, chip, doc);
       } else {
         appendNode(
           parent,
-          domEl(doc, "span", {
+          domEl(doc, options.onMissingWikiNode ? "button" : "span", {
+            ...(options.onMissingWikiNode && {
+              type: "button",
+              onClick: () => options.onMissingWikiNode(targetName),
+            }),
             className: "ai-wiki-chip unresolved",
             title: `Node "${targetName}" chưa có trong kho hiện tại`,
             text: displayLabel || targetName,
@@ -1513,6 +1521,7 @@ export function renderRichMarkdown(markdownText, options = {}) {
     onJumpToNode: typeof options.onJumpToNode === "function" ? options.onJumpToNode : null,
     onCopy: typeof options.onCopy === "function" ? options.onCopy : null,
     autoMentionMatcher,
+    onMissingWikiNode: options.onMissingWikiNode,
     onMentionHover: typeof options.onMentionHover === "function" ? options.onMentionHover : null,
     onMentionLeave: typeof options.onMentionLeave === "function" ? options.onMentionLeave : null,
   };

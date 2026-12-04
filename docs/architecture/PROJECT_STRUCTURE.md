@@ -60,10 +60,7 @@ Deploy only the runtime services on the VPS:
 
 - **Deploy directory:** `frontend/app/` (pure HTML/CSS/ES Modules using relative `./` paths, with `frontend/app/vercel.json` preconfigured for CSP and security headers — no bundler required).
 - **Cross-origin API configuration (e.g., Vercel):**
-  - Set the API domain in `frontend/app/index.html`:
-    ```html
-    <meta name="knn-api-base" content="https://api.your-domain.com" />
-    ```
+  - Set `KNN_API_BASE` in the Vercel deployment environment. The build writes the origin into the published HTML in `dist/`.
   - `frontend/app/api.js` reads `window.KNN_API_BASE` or `<meta name="knn-api-base">` and prefixes `/api/*` and `/mcp` requests automatically.
   - When serving frontend and API behind the same origin (Docker/VPS reverse proxy), leave `content=""`.
   - When hosting on separate origins, set `KNN_ALLOWED_ORIGINS` on the VPS to your frontend HTTPS origin.

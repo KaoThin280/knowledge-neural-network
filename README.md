@@ -172,7 +172,7 @@ api_key = ""
 Knowledge Neural Network runs cleanly on a **2 vCPU / 4 GB RAM / 15 GB disk** Linux VPS via Docker Compose:
 
 - **Track 1 — Personal / Private Single-Owner VPS (Scenario A):** Block `/api/v1/auth/register` and `/api/v1/auth/oauth/*` at Caddy/Nginx, restrict access via Tailscale or firewall allowlist, and self-host the Web UI on the same VPS (or Vercel).
-- **Track 2 — Public Multi-Tenant (Vercel + VPS):** Deploy `frontend/app/` as a zero-build static ES Module app on Vercel ([`frontend/app/vercel.json`](frontend/app/vercel.json)) pointing to `https://api.yourdomain.com`, with `KNN_ENV=production` fail-fast secret checks and `KNN_ALLOWED_ORIGINS=https://your-app.vercel.app`.
+- **Track 2 — Public Multi-Tenant (Vercel + VPS):** Deploy `frontend/app/` as a static ES Module app on Vercel ([`frontend/app/vercel.json`](frontend/app/vercel.json)) using the Vercel environment variable `KNN_API_BASE=https://api.yourdomain.com` (redeploy after changing it), with `KNN_ENV=production` fail-fast secret checks and `KNN_ALLOWED_ORIGINS=https://your-app.vercel.app`.
 
 ```bash
 # On your VPS:
