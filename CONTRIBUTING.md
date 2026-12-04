@@ -19,7 +19,9 @@ Thank you for your interest in contributing to **Knowledge Neural Network (Knowl
 git clone <your-repo-url>
 cd knowledge-neural-network
 
-# 2. Install the CLI in editable mode
+# 2. Install the CLI in editable mode inside a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: py -3.11 -m venv .venv; .\.venv\Scripts\Activate.ps1
 pip install -e .
 
 # 3. Initialize local config & start the Docker stack (Local Solo Mode)

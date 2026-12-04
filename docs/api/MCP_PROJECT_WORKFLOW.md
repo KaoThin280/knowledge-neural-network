@@ -22,8 +22,10 @@ This guide walks through connecting local AI coding agents (**Antigravity, Claud
 ```bash
 # Generate a compact blueprint from your local repository (no LLM tokens used)
 knn scan --dir . --compact > blueprint.json
-# Windows fallback (without knn on PATH):
-# $env:PYTHONPATH="cli"; py -3.11 -m knn_cli.main scan --dir . --compact > blueprint.json
+# Windows PowerShell 5.1 (avoid UTF-16LE redirect by routing through cmd.exe):
+# cmd /c "knn scan --dir . --compact > blueprint.json"
+# Windows fallback without knn on PATH:
+# $env:PYTHONPATH="cli"; cmd /c "py -3.11 -m knn_cli.main scan --dir . --compact > blueprint.json"
 ```
 
 Then ask your connected coding agent to call `ingest_project_blueprint` with the generated blueprint (or send it directly via `POST https://api.yourdomain.com/mcp` as shown in Section 4).

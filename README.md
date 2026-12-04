@@ -37,9 +37,11 @@
 > **Prerequisites:** **Git**, **Docker** (Docker Desktop or Docker Engine + Compose v2), and **Python 3.10+**. PostgreSQL 16, Redis 7, the Backend API, and the Web UI all run cleanly inside Docker containers.
 
 ```bash
-# 1. Clone the repository and install the CLI from source
+# 1. Clone the repository and install the CLI from source inside a virtual environment
 git clone https://github.com/KaoThin280/knowledge-neural-network.git
 cd knowledge-neural-network
+python3 -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 pip install -e .
 
 # 2. Initialize .knn/knn.local.toml and local DB secret files
@@ -49,6 +51,8 @@ knn init
 knn start --build
 ```
 
+> **Why a venv?** Ubuntu 23.04+, Debian 12+, and Homebrew Python block global `pip install` (`externally-managed-environment`). On Windows, create it with `py -3.11 -m venv .venv`; if activation is blocked, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+>
 > **Windows Note:** If `knn` is not on your `PATH`, invoke the CLI module directly in PowerShell:
 > ```powershell
 > $env:PYTHONPATH = "cli"
@@ -71,7 +75,7 @@ knn status                            # Show Docker container health, URLs, and 
 knn logs [api|frontend|db]            # Stream real-time container logs
 knn config show                       # Display the active knn.local.toml configuration
 knn config set limits.max_nodes_per_repo 0
-knn scan --dir . [--compact] [--no-edges] [--no-hashes]   # Zero-LLM blueprint scan with directed edges, file_hashes & Git SHA
+knn scan --dir . [--compact] [--no-edges] [--no-hashes]   # Zero-LLM blueprint scan with directed edges, file_hashes & Git SHA (writes UTF-8 JSON to stdout)
 knn mcp [--url http://127.0.0.1:8000/mcp] [--profile compact|full] [--structured|--no-structured]
 knn stop                              # Stop the local Docker stack
 ```

@@ -25,7 +25,9 @@ In **Local Personal Mode** (`KNN_MODE=local`):
 git clone https://github.com/KaoThin280/knowledge-neural-network.git
 cd knowledge-neural-network
 
-# 2. Install the CLI in editable mode from source
+# 2. Install the CLI in editable mode from source inside a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: py -3.11 -m venv .venv; .\.venv\Scripts\Activate.ps1
 pip install -e .
 
 # 3. Initialize .knn/knn.local.toml, local DB secret files, and .env
@@ -34,6 +36,10 @@ knn init
 # 4. Start PostgreSQL 16, Redis 7, FastAPI + MCP, and the Caddy Web UI
 knn start --build
 ```
+
+> **Run from the repository root.** `knn init`, `knn start`, `knn stop`, `knn status`, and `knn logs` operate on the cloned `knowledge-neural-network/` directory (the folder containing `infra/compose.yaml`), or the directory passed via `--dir` / `KNN_PROJECT_DIR`. Your own codebase does **not** need to be empty or modified: it is only read by `knn scan --dir <path>`.
+>
+> **Why a venv?** Ubuntu 23.04+, Debian 12+, and Homebrew Python reject global `pip install` (`externally-managed-environment`). On Windows, if `Activate.ps1` is blocked, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
 Under the hood, `knn start` launches Docker Compose with all three compose files layered together:
 - `infra/compose.yaml` (PostgreSQL 16)
@@ -54,10 +60,16 @@ knn status                           # Show container health, URLs, and config p
 knn logs api                         # Tail backend API & MCP logs (or: frontend, db, redis)
 knn config show                      # Print active .knn/knn.local.toml
 knn config set limits.max_nodes_per_repo 0
-knn scan --dir /path/to/repo --compact
+knn scan --dir /path/to/repo --compact > blueprint.json   # Bash/zsh/cmd.exe; see the PowerShell note below
 knn mcp --url http://127.0.0.1:8000/mcp --profile compact
 knn stop                             # Stop containers (PostgreSQL volume is preserved)
 ```
+
+> **Windows PowerShell 5.1 encoding:** the `>` redirect re-encodes native command output as UTF-16LE (and may mangle non-ASCII names), which breaks JSON consumers expecting UTF-8. Redirect through `cmd.exe` instead so the scanner's UTF-8 bytes are written unchanged:
+>
+> ```powershell
+> cmd /c "knn scan --dir C:\path\to\repo --compact > blueprint.json"
+> ```
 
 ---
 
@@ -134,27 +146,54 @@ model = "llama3.2"
 
 ## 5. Raw Docker Compose Fallback (Without the `knn` CLI)
 
-If you prefer not to install the Python CLI, you can bootstrap and run the local stack directly with Docker Compose:
+> **Recommended:** use `knn start`. It performs every step below automatically (`_bootstrap_database` in [`cli/knn_cli/docker_ctl.py`](../../cli/knn_cli/docker_ctl.py)). The raw fallback must reproduce all of them; skipping steps 3–4 leaves the API without tables or without the `knn_app` login role, and the health check fails.
+
+Run everything from the repository root (Bash shown; on Windows use Git Bash or WSL):
 
 ```bash
 # 1. Create local env, config, and PostgreSQL secret files (all git-ignored)
-cp .env.example .env
+cp .env.example .env               # then replace KNN_JWT_SECRET with a random value: openssl rand -base64 48
+                                   # (KNN_MODE=local is injected by infra/compose.local.yaml)
 mkdir -p .knn
 cp knn.local.toml.example .knn/knn.local.toml
 openssl rand -base64 32 > infra/.db-password
 openssl rand -base64 32 > infra/.app-db-password
 
-# 2. Start the local stack
-docker compose -p knn-local \
-  -f infra/compose.yaml \
-  -f infra/compose.app.yaml \
-  -f infra/compose.local.yaml up -d --build
+# Shorthand for the layered compose command
+KNN_COMPOSE="docker compose -p knn-local -f infra/compose.yaml -f infra/compose.app.yaml -f infra/compose.local.yaml"
 
-# 3. Verify health
+# 2. Start PostgreSQL and Redis first and wait until healthy
+$KNN_COMPOSE up -d --wait db redis
+
+# 3. Apply idempotent SQL migrations (001-006, tracked in schema_migrations)
+$KNN_COMPOSE exec -T db sh /knn/migrations/apply.sh
+
+# 4. Create/update the least-privilege runtime role knn_app with the password from infra/.app-db-password
+APP_DB_PASSWORD="$(tr -d '\r\n' < infra/.app-db-password)"
+$KNN_COMPOSE exec -T db psql -X -U postgres -d knn -v ON_ERROR_STOP=1 -v app_pw="$APP_DB_PASSWORD" <<'SQL'
+BEGIN;
+SELECT pg_advisory_xact_lock(8091, 4);
+DO $role$ BEGIN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'knn_app') THEN
+        CREATE ROLE knn_app LOGIN;
+    END IF;
+END $role$;
+ALTER ROLE knn_app PASSWORD :'app_pw';
+GRANT CONNECT ON DATABASE knn TO knn_app;
+GRANT USAGE ON SCHEMA public TO knn_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO knn_app;
+GRANT EXECUTE ON FUNCTION refresh_admin_statistics() TO knn_app;
+COMMIT;
+SQL
+
+# 5. Build and start the API + Web UI
+$KNN_COMPOSE up -d --build
+
+# 6. Verify health
 curl -fsS http://127.0.0.1:8000/api/v1/health
 ```
 
-To apply SQL migrations manually if needed, see [backend/migrations/README.md](../../backend/migrations/README.md).
+Repeat steps 3–4 after pulling updates that add new migrations. See [backend/migrations/README.md](../../backend/migrations/README.md) for applying a single migration manually.
 
 ---
 

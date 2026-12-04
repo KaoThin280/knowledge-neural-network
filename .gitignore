@@ -47,6 +47,7 @@ docs/modules/
 docs/architecture/MODULE_BOUNDARIES.md
 docs/operations/BACKUP_RESTORE.md
 docs/operations/KEY_X_END_USER_TEST.md
+docs/operations/HUONG_DAN_CAI_DAT_LOCAL.md
 backend/tests/integration/README.md
 
 # Private benchmark fixtures and local evaluation trace logs
